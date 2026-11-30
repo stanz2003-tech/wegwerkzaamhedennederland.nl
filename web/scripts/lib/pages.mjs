@@ -24,7 +24,7 @@ import {
   bridgeDescription, bridgeFaq, bridgeIntro, bridgeTitle, bridgeVariants,
   clampText, fmtDate, fmtDateTime, hasSameNameKern, mapHref,
   placeDescription, placeFaq, placeHeading, placeIntro, placeTitle, publisherVars,
-  roadDescription, roadFaq, roadIntro, roadKind, roadTitle, todayLabel, weekendLabel,
+  roadDescription, roadFaq, roadIntro, roadKind, roadTitle, todayLabel, weekendLabel, weekendListDescription, weekendListTitle,
 } from './text.mjs';
 
 export const PAGE_TYPES = ['road', 'place', 'province', 'bridge', 'list', 'static'];
@@ -394,6 +394,9 @@ function snapshotVars(model, page, mapHrefValue) {
     snapshotList: snap?.listHtml ?? '',
     hasQuestions: Boolean(snap?.questionsHtml),
     questionsHtml: snap?.questionsHtml ?? '',
+    /** "Is de A2 dit weekend dicht?" and its answer, for the line under the answer card; '' without data. */
+    weekendQ: snap?.weekend?.q ?? '',
+    weekendA: snap?.weekend?.a ?? '',
     /** Who reported this page's meldingen, with the moment of the data (roadFaq / placeFaq); null without data. */
     faqData: snap ? { authorities: snap.authorities ?? [], asOf: snap.asOf ?? '', count: Number.isFinite(snap.count) ? snap.count : null } : null,
     /** Today's answer on a road page, for its meta description (text.mjs roadDescription); null without data. */
@@ -676,8 +679,11 @@ function listContext(model, page) {
   const snap = !prerendered && model.snapshotFor ? model.snapshotFor(page, { mapHref: '/' }) : null;
   // No " | Wegwerk" on list titles: they are written to fit 60 characters, and Google adds the
   // site name itself.
-  const title = data.title ? fillText(data.title, vars) : `${data.heading} | ${model.site.name}`;
-  const description = clampText(data.description ? fillText(data.description, vars) : stripMarkdown(data.lead || data.heading));
+  // /dit-weekend/ names its motorways when the build has them (groei-onderzoek 2026-11 §2.3).
+  const weekend = page.list === 'weekend' ? snap?.motorways : null;
+  const title = weekendListTitle(weekend, vars.weekendLabel) || (data.title ? fillText(data.title, vars) : `${data.heading} | ${model.site.name}`);
+  const description = weekendListDescription(weekend, vars.weekendLabel, snap?.asOf) ||
+    clampText(data.description ? fillText(data.description, vars) : stripMarkdown(data.lead || data.heading));
   const summaryDefault = prerendered
     ? page.list === 'wegen'
       ? `${model.counts.roads} wegen met een eigen pagina`
@@ -700,6 +706,9 @@ function listContext(model, page) {
     summaryFallback: snap ? snap.summary : data.summary ? substituteVars(String(data.summary), vars) : summaryDefault,
     hasSnapshot: Boolean(snap),
     snapshotList: snap?.listHtml ?? '',
+    // The motorways in one sentence under the heading of /vandaag/ and /dit-weekend/; the page script refreshes it.
+    hasListAnswer: page.list === 'vandaag' || page.list === 'weekend',
+    listAnswer: snap?.motorwayAnswer ?? '',
     emptyTitle: data.emptyTitle,
     emptyText: data.emptyText,
     emptyHtml: `<p><strong>${escapeHtml(data.emptyTitle)}</strong> ${escapeHtml(data.emptyText)} <a href="/">Bekijk de kaart</a> voor het volledige beeld.</p>`,

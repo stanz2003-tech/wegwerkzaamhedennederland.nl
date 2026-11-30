@@ -122,6 +122,19 @@
   color: var(--text-2);
 }
 
+/* The motorways in one sentence (ui/motorway-block.ts motorwaySentence): the answer a searcher
+   for "wegafsluitingen dit weekend" came for, above the counts. */
+.page-head__answer {
+  margin: var(--s-3) 0 0;
+  max-width: 72ch;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.page-head__answer[hidden] { display: none; }
+
 .page-head__meta,
 .entity-hero__meta {
   margin: var(--s-3) 0 0;
@@ -1017,6 +1030,25 @@
 /* Wraps, never scrolls sideways: at most six chips, two lines on a 375 px phone, so the map  */
 /* and the list under it move down as little as possible. The label sits on the first line.   */
 /* ---------------------------------------------------------------------------------------- */
+
+/* "Is de A28 dit weekend dicht? Ja. …" under the answer card, with the way to /dit-weekend/
+   (groei-onderzoek 2026-11 §2.3). One short paragraph, no box: the card above is the box. */
+.weekend-line {
+  margin: 0 0 var(--s-4);
+  max-width: 72ch;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.weekend-line__q {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.weekend-line__link {
+  white-space: nowrap;
+}
 
 .quick-links {
   display: flex;

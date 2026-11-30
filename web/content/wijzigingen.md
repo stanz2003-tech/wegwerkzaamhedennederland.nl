@@ -6,10 +6,12 @@ description: Logboek van Wegwerk: nieuwe functies, verbeterde oordelen en herste
 heading: Wijzigingen
 kicker: Over deze site
 lead: Wegwerk wordt elke week beter. Hier staan de belangrijkste veranderingen, de nieuwste bovenaan. De verkeersgegevens zelf worden los daarvan elke {{refreshMinutes}} minuten (actueel beeld) en ongeveer elk kwartier (planning) vernieuwd; de pagina's per weg, plaats en brug twee keer per dag.
-updated: 2026-11-24
+updated: 2026-11-30
 ---
 
 ## November 2026
+
+**30 november** — **Dit weekend** staat nu in het menu. De pagina [dit weekend](/dit-weekend/) begint met één zin die zegt op welke snelwegen er een stuk dicht is en waar één richting dicht is. Op elke weg-, plaats- en gemeentepagina staat direct onder het antwoord of er dit weekend iets dicht is, met een link naar alle afsluitingen van het weekend.
 
 **24 november** — Elke provincie heeft een eigen pagina, zoals [Noord-Brabant](/provincie/noord-brabant/): wat er vandaag dicht is in de provincie, de snelwegen bovenaan, en daaronder alle gemeenten, wegen en bruggen van die provincie met hun stand van nu. Op elke plaats- en gemeentepagina staat de provincie in het pad bovenaan, en op [alle plaatsen](/plaatsen/) kies je eerst een provincie. Direct onder het antwoord op een weg-, plaats- of gemeentepagina staan nu een paar links naar wat je waarschijnlijk daarna zoekt: de wegen in de buurt, de buurgemeenten of de plaatsen langs de weg.
 

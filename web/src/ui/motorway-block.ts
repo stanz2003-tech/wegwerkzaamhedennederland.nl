@@ -91,6 +91,45 @@ export function motorwayLines(
   return lines.sort((a, b) => (a.level === b.level ? num(a.road) - num(b.road) : a.level === 'dicht' ? -1 : 1));
 }
 
+/** Most roads one sentence names per level; the others become "en N andere". */
+const SENTENCE_ROADS = 10;
+
+function namesList(roads: readonly string[]): string {
+  const shown = roads.slice(0, SENTENCE_ROADS);
+  const rest = roads.length - shown.length;
+  const parts = rest > 0 ? [...shown, `${rest} andere`] : shown;
+  return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}`;
+}
+
+/** "op de A2" for one road, "op 3 snelwegen" for more; the names follow after a colon. */
+function onRoads(roads: readonly string[], other = false): { on: string; names: string } {
+  if (roads.length === 1) return { on: `op de ${roads[0]}`, names: '' };
+  return { on: `op ${roads.length} ${other ? 'andere ' : ''}snelwegen`, names: `: ${namesList(roads)}` };
+}
+
+/**
+ * The motorway block in one sentence, for the top of /dit-weekend/ and /vandaag/ and the words a
+ * searcher recognises (groei-onderzoek 2026-11 §2.3): "Dit weekend is op 3 snelwegen een stuk
+ * helemaal dicht: A2, A7 en A15. Op 2 andere snelwegen is één richting dicht: A1 en A4." From the
+ * same lines as the block, so the two never disagree; '' when the block is left out.
+ */
+export function motorwaySentence(lines: readonly MotorwayLine[], when: 'dit weekend' | 'vandaag'): string {
+  const closed = lines.filter((l) => l.level === 'dicht').map((l) => l.road);
+  const oneWay = lines.filter((l) => l.level === 'rijbaan').map((l) => l.road);
+  if (closed.length === 0 && oneWay.length === 0) return '';
+  const When = when.charAt(0).toUpperCase() + when.slice(1);
+  const sentences: string[] = [];
+  if (closed.length > 0) {
+    const { on, names } = onRoads(closed);
+    sentences.push(`${When} is ${on} een stuk helemaal dicht${names}.`);
+  }
+  if (oneWay.length > 0) {
+    const { on, names } = onRoads(oneWay, closed.length > 0);
+    sentences.push(closed.length > 0 ? `${on.charAt(0).toUpperCase()}${on.slice(1)} is één richting dicht${names}.` : `${When} is ${on} één richting dicht${names}.`);
+  }
+  return sentences.join(' ');
+}
+
 /** The block above the list; '' when no motorway has a closure. */
 export function renderMotorwayBlock(title: string, lines: readonly MotorwayLine[]): string {
   if (lines.length === 0) return '';

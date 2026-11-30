@@ -138,6 +138,7 @@ async function renderDataList(id: DataList): Promise<IndexItem[]> {
   const now = Date.now();
   const view = listView(id, rows, now);
   setText('list-summary', view.summary);
+  setListAnswer(view.motorwayAnswer);
   setEmptyVisible('list-empty', view.counts.changes === 0 && view.counts.background === 0);
 
   if (itemsEl) {
@@ -145,6 +146,14 @@ async function renderDataList(id: DataList): Promise<IndexItem[]> {
     if (view.motorwayHtml) itemsEl.insertAdjacentHTML('afterbegin', view.motorwayHtml);
   }
   return rows;
+}
+
+/** The motorways in one sentence under the heading (/vandaag/, /dit-weekend/); hidden when there are none. */
+function setListAnswer(text: string): void {
+  const el = document.getElementById('list-answer');
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = text === '';
 }
 
 /* ----------------------------- pre-rendered lists ---------------------------- */
