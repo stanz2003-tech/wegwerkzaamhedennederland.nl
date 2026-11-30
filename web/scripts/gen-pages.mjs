@@ -92,7 +92,7 @@ export function generate(opts) {
   if (!outDir) {
     const copied = copyLists({ repoRoot, webRoot, listsDir: opts.lists, destDir: publicLists, warn });
     console.log(
-      `[gen-pages] dry run: ${model.pages.length} routes (wegen ${model.counts.roads}, plaatsen ${model.counts.woonplaatsen}, gemeenten ${model.counts.gemeenten}, bruggen ${model.counts.bridges}); ` +
+      `[gen-pages] dry run: ${model.pages.length} routes (wegen ${model.counts.roads}, plaatsen ${model.counts.woonplaatsen}, gemeenten ${model.counts.gemeenten}, bruggen ${model.counts.bridges}, tunnels ${model.counts.tunnels}); ` +
         `lijsten: ${Object.entries(model.lists.sources).map(([f, s]) => `${f}=${s === 'sample' ? 'sample' : 'bestand'}`).join(', ')}; ` +
         `gekopieerd naar public/lists: ${copied.length ? copied.join(', ') : 'niets'}`,
     );
@@ -114,6 +114,7 @@ export function generate(opts) {
   const written = { road: 0, place: 0, province: 0, bridge: 0, list: 0, static: 0 };
   const placeKinds = { woonplaats: 0, gemeente: 0 };
   let failures = 0;
+  let tunnelsWritten = 0;
   const sitemapEntries = [{ path: '/', priority: 1.0, changefreq: 'hourly' }];
   const fingerprints = new Map();
 
@@ -123,6 +124,7 @@ export function generate(opts) {
       const html = renderPage(page, model, templates);
       writeFile(join(outDir, outFileFor(page)), html);
       written[page.type]++;
+      if (page.type === 'bridge' && page.entity?.kind === 'tunnel') tunnelsWritten++;
       if (page.kind) placeKinds[page.kind]++;
       if (page.sitemap) {
         sitemapEntries.push({ path: page.path, priority: page.priority, changefreq: page.changefreq });
@@ -180,7 +182,7 @@ export function generate(opts) {
 
   const total = Object.values(written).reduce((a, b) => a + b, 0);
   const ms = Math.round(performance.now() - t0);
-  console.log(`${total} pagina's gegenereerd (wegen ${written.road}, plaatsen ${placeKinds.woonplaats}, gemeenten ${placeKinds.gemeente}, bruggen ${written.bridge}, provincies ${written.province})`);
+  console.log(`${total} pagina's gegenereerd (wegen ${written.road}, plaatsen ${placeKinds.woonplaats}, gemeenten ${placeKinds.gemeente}, bruggen ${written.bridge - tunnelsWritten}, tunnels ${tunnelsWritten}, provincies ${written.province})`);
   console.log(activitySummary(model, opts.activity));
   if (!opts.quiet) {
     console.log(
