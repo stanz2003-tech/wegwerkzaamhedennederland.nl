@@ -227,7 +227,7 @@ export function createSnapshotter({ mods, live, files, now }) {
     const { html, more } = mods.entityList.renderSectionsHtml(view.sections, now, listOpts, mods.snapshot.SNAPSHOT_ROWS);
     const stamp = `<p class="entity-snapshot__stamp">Stand van ${escapeHtml(asOf)}: ${escapeHtml(listStampText(list, view, mods.format))}</p>`;
     const moreLine = more > 0 ? `<p class="entity-snapshot__more">En nog ${more === 1 ? '1 melding' : `${mods.format.formatCount(more)} meldingen`}: <a href="${escapeHtml(mapHref)}">bekijk ze op de kaart</a>.</p>` : '';
-    return { summary: view.summary, listHtml: `${stamp}${view.motorwayHtml}${html}${moreLine}`, asOf };
+    return { summary: view.summary, listHtml: `${stamp}${view.motorwayHtml}${html}${moreLine}`, asOf, motorways: view.motorways, motorwayAnswer: view.motorwayAnswer };
   };
 
   const bridgeList = Array.isArray(live.bridges?.bridges) ? live.bridges.bridges : null;
@@ -288,6 +288,9 @@ export function createSnapshotter({ mods, live, files, now }) {
     const questionsHtml = questions.length > 0 ? mods.questions.renderRoadQuestions(questions, `stand van ${asOf}`) : '';
     // "Ja. Rijbaan dicht bij …" for the meta description of a motorway page (text.mjs roadDescription).
     const todayAnswer = page.type === 'road' ? questions.find((q) => q.id === 'vandaag')?.a ?? '' : '';
-    return { ...snap, questionsHtml, todayAnswer, asOf };
+    // The weekend question and answer, for the line under the answer card (groei-onderzoek 2026-11 §2.3).
+    const weekendQ = questions.find((q) => q.id === 'weekend');
+    const weekend = weekendQ ? { q: weekendQ.q, a: weekendQ.a } : null;
+    return { ...snap, questionsHtml, todayAnswer, weekend, asOf };
   };
 }

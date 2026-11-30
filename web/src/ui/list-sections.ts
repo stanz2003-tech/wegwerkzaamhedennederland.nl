@@ -11,7 +11,7 @@ import { MEDIUM_RUN_MS, timeWindowBounds, toMs } from '../data/time';
 import type { VerdictLevel } from '../data/verdict';
 import { rowVerdict, type EntitySection } from './entity-list';
 import { BACKGROUND_TITLE, LIST_TITLES, LIST_WINDOW, MOTORWAY_TITLES, listSummary, windowOrder, type DataList, type ListCounts } from './list-summary';
-import { motorwayLines, renderMotorwayBlock } from './motorway-block';
+import { motorwayLines, motorwaySentence, renderMotorwayBlock, type MotorwayLine } from './motorway-block';
 
 /** Which items a list page shows. */
 export const LIST_MATCH: Record<DataList, (it: IndexItem) => boolean> = {
@@ -27,6 +27,10 @@ export interface ListView {
   sections: EntitySection[];
   /** The motorway block above the list on /vandaag/ and /dit-weekend/; '' elsewhere. */
   motorwayHtml: string;
+  /** The lines of that block, for the title of /dit-weekend/ (scripts/lib/text.mjs); [] elsewhere. */
+  motorways: MotorwayLine[];
+  /** The block in one sentence, for the top of the page; '' when the block is left out. */
+  motorwayAnswer: string;
   /** Extra query on every row link (`cat=file` on /files/). */
   linkQuery?: string;
 }
@@ -67,8 +71,13 @@ export function listView(id: DataList, rows: readonly IndexItem[], now: number):
   const sections: EntitySection[] = [{ title: titles.active, items: activeRows }];
   if (titles.upcoming) sections.push({ title: titles.upcoming, items: upcomingRows });
   sections.push({ title: BACKGROUND_TITLE, items: background, collapsed: true, note: titles.backgroundNote });
-  const motorwayHtml = motorway
-    ? renderMotorwayBlock(motorway.title, motorwayLines([...activeRows, ...upcomingRows, ...background], levelOf, timeWindowBounds(LIST_WINDOW[id], now), motorway.whole, now))
-    : '';
-  return { counts, summary: listSummary(id, counts), sections, motorwayHtml, ...(id === 'files' ? { linkQuery: 'cat=file' } : {}) };
+  const motorways = motorway
+    ? motorwayLines([...activeRows, ...upcomingRows, ...background], levelOf, timeWindowBounds(LIST_WINDOW[id], now), motorway.whole, now)
+    : [];
+  const motorwayHtml = motorway ? renderMotorwayBlock(motorway.title, motorways) : '';
+  const motorwayAnswer = motorway ? motorwaySentence(motorways, id === 'weekend' ? 'dit weekend' : 'vandaag') : '';
+  return {
+    counts, summary: listSummary(id, counts), sections, motorwayHtml, motorways, motorwayAnswer,
+    ...(id === 'files' ? { linkQuery: 'cat=file' } : {}),
+  };
 }

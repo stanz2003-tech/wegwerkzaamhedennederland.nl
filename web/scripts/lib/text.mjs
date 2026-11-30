@@ -180,6 +180,49 @@ export function weekendLabel(iso) {
 }
 
 /**
+ * Title of /dit-weekend/ with the motorways of the build (groei-onderzoek 2026-11 §2.3): the
+ * search term and the weekend first, then up to three roads from the "Snelwegen dit weekend"
+ * block, in its order ("weg dicht" first): "Wegafsluitingen dit weekend (4–7 dec): A2, A7 en A15".
+ * The weekend in the title dates the roads, so an old copy at Google reads as last weekend's, not
+ * as wrong. '' without motorways or without a usable date: the page keeps its own title.
+ * @param {readonly { road: string }[]} lines   ListView.motorways
+ * @param {string} label                       weekendLabel() of the build
+ */
+export function weekendListTitle(lines, label) {
+  const roads = (lines ?? []).map((l) => l.road).filter(Boolean);
+  if (!label || roads.length === 0) return '';
+  const head = `Wegafsluitingen dit weekend (${label})`;
+  const variants = [3, 2, 1].filter((n) => n <= roads.length).map((n) => `${head}: ${joinDutch(roads.slice(0, n))}`);
+  return fitTitle([...variants, `${head}: wat is dicht?`]);
+}
+
+/**
+ * Description of /dit-weekend/ with the motorways: where the first ones are closed, how many more,
+ * and the moment of the data ("Stand ma 30 nov 17:04.", never left out: Google shows a description
+ * for days). '' without motorways or without that moment: the page keeps its own description.
+ * @param {readonly { road: string, place?: string }[]} lines   ListView.motorways
+ * @param {string} label   weekendLabel() of the build
+ * @param {string} asOf    the snapshot's moment ("ma 30 nov 17:04")
+ */
+export function weekendListDescription(lines, label, asOf) {
+  const list = (lines ?? []).filter((l) => l?.road);
+  if (!label || !asOf || list.length === 0) return '';
+  const head = `Wegafsluitingen dit weekend (${label}) op`;
+  const tail = 'Alle afsluitingen van vrijdagavond tot maandagochtend.';
+  const stamp = `Stand ${asOf}.`;
+  const named = (n, withPlace) => {
+    const shown = list.slice(0, n).map((l) => `de ${l.road}${withPlace && l.place ? ` ${l.place}` : ''}`);
+    const rest = list.length - shown.length;
+    return joinDutch(rest > 0 ? [...shown, `${rest} ${rest === 1 ? 'andere snelweg' : 'andere snelwegen'}`] : shown);
+  };
+  const variants = [];
+  for (const n of [3, 2, 1]) variants.push(`${head} ${named(n, true)}. ${tail} ${stamp}`, `${head} ${named(n, true)}. ${stamp}`);
+  for (const n of [3, 2, 1]) variants.push(`${head} ${named(n, false)}. ${stamp}`);
+  const fits = variants.map((v) => v.replace(/\s+/g, ' ').trim()).find((v) => v.length <= DESCRIPTION_MAX);
+  return fits ?? '';
+}
+
+/**
  * Endpoint names that need an article in running text: borders/coasts ("de Duitse grens") and
  * road numbers, which VILD sometimes uses as a route endpoint ("de N842/s106").
  */

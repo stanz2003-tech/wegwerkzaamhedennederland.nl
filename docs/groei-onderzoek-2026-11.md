@@ -160,6 +160,27 @@ titel ("Wegafsluitingen dit weekend (27–30 nov): A2, A12, A28 dicht"), uit de 
 al staat, en een zichtbare link naar deze pagina's op elke weg- en gemeentepagina. In het menu
 staan ze nu niet.
 
+**Gebouwd op 30 november** (Stan: "je mag ze alle 4 doen"). Aanleiding: het weekend levert de helft
+op van een werkdag (AdSense week 48: € 2,80 tegen € 5,60 per dag).
+
+- /dit-weekend/ begint direct onder de kop met één zin uit het snelwegblok: *"Dit weekend is op 7
+  snelwegen een stuk helemaal dicht: A2, A7, A15, A28, A37, A44 en A73. Op 8 andere snelwegen is
+  één richting dicht: A1, A4, …"* (`ui/motorway-block.ts` `motorwaySentence`; /vandaag/ krijgt
+  dezelfde zin). De pagina werkt hem bij met de live gegevens.
+- Titel en beschrijving uit dezelfde regels: *"Wegafsluitingen dit weekend (4–7 dec): A2, A7 en
+  A15"* en *"Wegafsluitingen dit weekend (4–7 dec) op de A2 bij Utrecht, de A7 bij Súdwest-Fryslân
+  en 13 andere snelwegen. Stand ma 30 nov 18:49."* Het weekend staat in de titel, dus een oude kopie
+  bij Google leest als het vorige weekend, niet als fout (`text.mjs` `weekendListTitle`). Zonder
+  snelwegen blijft de oude titel.
+- Op elke weg-, plaats- en gemeentepagina met meldingen staat onder het antwoord (en de dagstrook)
+  de weekendvraag met antwoord en de link "Alle afsluitingen dit weekend". Het antwoord stond al op
+  de pagina, maar onder de lijst; op een telefoon staat het nu ±1.060 px van boven (A28) in plaats
+  van 5 tot 9 schermen diep.
+- "Dit weekend" staat in het menu, direct na Kaart, ook op de kaart zelf.
+
+Meten: Search Console voor `/dit-weekend/` (kliks, CTR; was 14 kliks bij 299 vertoningen op
+23–28 november) en Cloudflare-paginaweergaven van /dit-weekend/, rond half december.
+
 ### 2.4 Kanalen buiten Google
 
 Onderzocht op 23 november met zoeksuggesties van Google en DuckDuckGo, de sitemaps van de

@@ -17,6 +17,7 @@
   <header class="page-head page-head--{{list}}">
     {{#if kicker}}<p class="page-head__kicker">{{kicker}}</p>{{/if}}
     <h1>{{heading}}</h1>
+    {{#if hasListAnswer}}<p class="page-head__answer" id="list-answer"{{#unless listAnswer}} hidden{{/unless}}>{{listAnswer}}</p>{{/if}}
     {{#if lead}}<p class="page-head__lead">{{lead}}</p>{{/if}}
     <p class="page-head__meta"><span id="list-summary">{{summaryFallback}}</span>{{#if isLive}} <span class="page-head__sep" aria-hidden="true">·</span> <span>Pagina bijgewerkt <time id="list-updated" datetime="{{buildIso}}">{{buildLabel}}</time></span>{{/if}}</p>
   </header>
