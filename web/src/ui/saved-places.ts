@@ -9,6 +9,11 @@
 import { chipClass, isSaved, otherSaved, parseSaved, SAVED_KEY, serializeSaved, toggleSaved, type SavedPlace } from '../data/saved-places';
 import { showToast } from './toast';
 
+/** This page's address with its trailing slash ("/weg/a28/"), also when it was opened as "/weg/a28". */
+function pagePath(): string {
+  return window.location.pathname.replace(/\/?$/, '/');
+}
+
 function readSaved(): SavedPlace[] {
   try {
     return parseSaved(window.localStorage.getItem(SAVED_KEY));
@@ -29,7 +34,7 @@ function writeSaved(list: readonly SavedPlace[]): boolean {
 
 /** Fill "Jouw plekken" with every saved place but this page; without any, the row is hidden. */
 export function renderSavedRow(list: readonly SavedPlace[] = readSaved()): void {
-  const others = otherSaved(list, window.location.pathname);
+  const others = otherSaved(list, pagePath());
   const root = document.documentElement;
   if (others.length > 0) root.dataset.saved = String(others.length);
   else delete root.dataset.saved;
@@ -60,7 +65,7 @@ export function mountSavedPlaces(): void {
   const button = document.querySelector<HTMLButtonElement>('[data-save-place]');
   if (!button) return;
   const name = button.dataset.name ?? '';
-  const place: SavedPlace = { href: window.location.pathname, name, ...(button.dataset.badge ? { badge: button.dataset.badge } : {}) };
+  const place: SavedPlace = { href: pagePath(), name, ...(button.dataset.badge ? { badge: button.dataset.badge } : {}) };
   showState(button, isSaved(readSaved(), place.href));
   button.addEventListener('click', () => {
     const next = toggleSaved(readSaved(), place);

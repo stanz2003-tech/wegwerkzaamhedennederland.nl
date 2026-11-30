@@ -112,6 +112,25 @@ describe('the pages', () => {
     assert.match(read('index.html'), row);
   });
 
+  // Review 2026-11-30: a head script that counted any object reserved an empty row for a stored
+  // value the page script then threw away, and the page shifted when the row went again.
+  it('the head script counts only what the page script would show', () => {
+    const script = /<script>([\s\S]*?)<\/script>/.exec(read('templates', 'partials', 'head-theme.html'))[1];
+    const run = (stored, pathname) => {
+      const html = { dataset: {} };
+      const localStorage = { getItem: (k) => (k === SAVED_KEY ? stored : null) };
+      new Function('localStorage', 'document', 'location', script)(localStorage, { documentElement: html }, { pathname });
+      return html.dataset.saved;
+    };
+    assert.equal(run(JSON.stringify([{ href: 'x' }, { href: '/weg/a2/' }, { href: 'javascript:1', name: 'x' }]), '/'), undefined);
+    assert.equal(run(JSON.stringify([a28, almkerk]), '/weg/a28'), '1', 'this page, also without its trailing slash, does not count');
+    assert.equal(run('{nope', '/'), undefined);
+    const many = Array.from({ length: 9 }, (_, i) => ({ href: `/weg/a${i + 1}/`, name: `A${i + 1}` }));
+    assert.equal(run(JSON.stringify(many), '/'), String(MAX_SAVED));
+    const savedPart = script.slice(script.indexOf('try{var s='), script.lastIndexOf('})();'));
+    assert.ok(savedPart.length > 100 && read('index.html').includes(savedPart), 'the map counts the same way');
+  });
+
   it('the head reserves the row before the first paint, with the same key the script writes', () => {
     for (const source of [read('templates', 'partials', 'head-theme.html'), read('index.html')]) {
       assert.ok(source.includes(`localStorage.getItem('${SAVED_KEY}')`), 'reads the saved list');

@@ -42,7 +42,7 @@
           }
         } catch (e) {}
         // Saved places ("Jouw plekken", ui/saved-places.ts): reserve the row before the first paint.
-        try{var s=JSON.parse(localStorage.getItem('wegwerk:plekken')||'[]'),n=0,i;for(i=0;i<s.length;i++){if(s[i]&&s[i].href!==location.pathname){n++;}}if(n){document.documentElement.dataset.saved=String(n);}}catch(e){}
+        try{var s=JSON.parse(localStorage.getItem('wegwerk:plekken')||'[]'),n=0,i,p=location.pathname.replace(/\/?$/,'/'),r=/^\/(weg|gemeente|plaats|brug|tunnel)\/[a-z0-9]+(-[a-z0-9]+)*\/$/;for(i=0;i<s.length&&i<6;i++){if(s[i]&&typeof s[i].href==='string'&&r.test(s[i].href)&&typeof s[i].name==='string'&&s[i].name&&s[i].href!==p){n++;}}if(n){document.documentElement.dataset.saved=String(n);}}catch(e){}
       })();
     </script>
 
