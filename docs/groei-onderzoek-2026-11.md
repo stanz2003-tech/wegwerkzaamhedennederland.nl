@@ -18,7 +18,7 @@ erbij is dus ± € 2 per dag. Bezoekers zijn de grote hefboom; doorlinken is de
 |---|---|---|---|---|
 | 1 | **Hoger in Google met de pagina's die er al staan.** 456 pagina's staan op plek 5 tot 8 en halen 4,7% van de kijkers; op plek 3 tot 5 is dat 11,4% | Groot: tot + 480 klikken per dag als de helft opschuift | Doorlopend | Voorstel, §2 |
 | 2 | **Linkrij onder het antwoord** op weg-, plaats- en gemeentepagina's | Klein in geld (+ 5 tot 15% paginaweergaven), wel links naar de wegpagina's vanaf 2.700 pagina's | Klaar | **Gebouwd**, wacht op merge, §3 |
-| 3 | **Titels van de 25 snelwegpagina's** met datum en een feit ("A28 afgesloten? Werkzaamheden vandaag (ma 23 nov)") | Middel: 74.600 vertoningen per 28 dagen, nu 1,5% klikt | 2 uur | **Gebouwd** 23 nov, wacht op merge, §2.2 |
+| 3 | **Titels van de 25 snelwegpagina's** met datum en een feit ("A28 afgesloten? Werkzaamheden vandaag (ma 23 nov)") | Middel: 74.600 vertoningen per 28 dagen, nu 1,5% klikt | 2 uur | **Gebouwd** 23 nov; datum er weer uit op 30 nov (CTR 2,0% → 1,4%), §2.2 |
 | 4 | **Provinciepagina's** (12 stuks) als tussenlaag en als kruimelpad | Klein in Google, middel als wegwijzer en voor het vinden van pagina's door Google | 1 dag | **Gebouwd** 23 nov, wacht op merge, §3.4 |
 | 5 | **Vermeld worden** waar mensen met dezelfde data werken (NDW, open-dataportalen), en lokale pers | Onbekend, maar het enige dat plek 5 tot 8 structureel omhoog duwt | Een paar uur, jouw naam eronder | Voorstel, §2.4 |
 
@@ -150,6 +150,20 @@ voorbeelden uit de bouw van 23 november 23:14:
 Kanttekening: Google ververst een titel pas als het de pagina opnieuw ophaalt. Staat er
 "vandaag (ma 23 nov)" op donderdag in de zoekresultaten, dan ziet de lezer wel dat het oud is. Meten:
 CTR van `/weg/a` tegen `/weg/n` in Search Console, vier weken na live.
+
+**Meting 30 november: de datum gaat er weer uit.** Search Console, 23–28 tegen 16–21 november
+(zes dagen elk):
+
+| | Kliks | Vertoningen | CTR | Positie |
+|---|---|---|---|---|
+| A-wegen (nieuwe titel met datum) | 354 → 271 | 17.431 → 19.170 | 2,0% → **1,4%** | 7,1 → 7,5 |
+| N-wegen (titel ongewijzigd) | 471 → 528 | 8.256 → 8.153 | 5,7% → 6,5% | 5,3 → 5,0 |
+
+Op maandag 30 november toonde Google nog "A16 afgesloten? Werkzaamheden vandaag (zo 29 nov)": de
+kanttekening hierboven gebeurt dus echt. Zes dagen is kort en de positie zakte iets, maar er is geen
+spoor van winst. Sinds 30 november is de titel `A28 afgesloten? Werkzaamheden vandaag en dit
+weekend`: de vraag die mensen intypen, zonder datum. De beschrijving met het antwoord van vandaag
+en "Stand …" blijft. Opnieuw meten rond 21 december, weer tegen de N-wegen.
 
 ### 2.3 De landelijke pagina's (/dit-weekend/, /vandaag/, /afsluitingen/)
 

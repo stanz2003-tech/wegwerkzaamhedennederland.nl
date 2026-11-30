@@ -49,23 +49,32 @@ describe('road titles and descriptions', () => {
   });
 });
 
-describe('motorway titles with the build day (groei-onderzoek 2026-11 §2.2)', () => {
+describe('motorway titles (groei-onderzoek 2026-11 §2.2, measured 2026-11-30)', () => {
   const a28 = { road: 'A28', type: 'A', names: [] };
   const answer = 'Ja. Rijbaan dicht bij Assen-Noord, richting Zwolle (vannacht 21:00 tot 06:00).';
 
-  it('ask the question people type and name the day of the build', () => {
-    const title = roadTitle(a28, { today: 'ma 23 nov' });
-    assert.equal(title, 'A28 afgesloten? Werkzaamheden vandaag (ma 23 nov)');
+  it('ask the question people type', () => {
+    const title = roadTitle(a28);
+    assert.equal(title, 'A28 afgesloten? Werkzaamheden vandaag en dit weekend');
     assert.ok(title.length <= TITLE_MAX);
   });
 
-  it('keep the fixed title for other roads and without a build day', () => {
-    assert.equal(roadTitle({ road: 'N57', type: 'N', names: [] }, { today: 'ma 23 nov' }), 'N57 afsluitingen & werkzaamheden: vandaag en dit weekend');
-    assert.equal(roadTitle(a28, { today: '' }), 'A28 afsluitingen & werkzaamheden: vandaag en dit weekend');
+  // 2026-11-30: with "(ma 23 nov)" in the title the A-road CTR fell from 2.0% to 1.4% in a week
+  // (N-roads, unchanged: 5.7% to 6.5%), and on Monday Google still showed "(zo 29 nov)". Google's
+  // copy of a title is often a day or more old, so a date in it reads as stale.
+  it('never carry a day or date that Google would go on showing after it has passed', () => {
+    const dated = /\b(ma|di|wo|do|vr|za|zo) \d|\d+ (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/;
+    for (const road of ['A1', 'A28', 'A270']) assert.doesNotMatch(roadTitle({ road, type: 'A', names: [] }), dated);
+    assert.doesNotMatch(ctx('/weg/a2/').title, dated);
   });
 
-  it('use the build day on the generated motorway pages', () => {
-    assert.equal(ctx('/weg/a2/').title, `A2 afgesloten? Werkzaamheden vandaag (${todayLabel(BUILD.toISOString())})`);
+  it('keep the fixed title for N- and S-roads, the comparison group', () => {
+    assert.equal(roadTitle({ road: 'N57', type: 'N', names: [] }), 'N57 afsluitingen & werkzaamheden: vandaag en dit weekend');
+    assert.equal(roadTitle({ road: 'S100', type: 'S', names: [] }), 'S100 afsluitingen & werkzaamheden: vandaag en dit weekend');
+  });
+
+  it('use the question title on the generated motorway pages', () => {
+    assert.equal(ctx('/weg/a2/').title, 'A2 afgesloten? Werkzaamheden vandaag en dit weekend');
     assert.match(ctx('/weg/n57/').title, /^N57 afsluitingen/);
   });
 

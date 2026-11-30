@@ -429,7 +429,7 @@ function roadContext(model, page) {
     ...snapVars,
     emptyHtml: emptyHtml(`Geen meldingen voor de ${r.road}.`, 'Op dit moment zijn er bij NDW geen actuele of geplande werkzaamheden, afsluitingen of files op deze weg bekend.', href),
     ...baseContext(model, page, {
-      title: roadTitle(r, { today: todayLabel(model.buildIso) }),
+      title: roadTitle(r),
       description: roadDescription(r, snapVars.descriptionData),
       crumbs,
       current: `Wegwerkzaamheden ${r.road}`,
