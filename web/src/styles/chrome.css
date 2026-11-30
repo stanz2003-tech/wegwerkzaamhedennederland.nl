@@ -43,9 +43,10 @@
   color: inherit;
 }
 
+/* The barrier mark is 120×88, so it is drawn a little wider than tall. */
 .brand__mark {
   grid-row: span 2;
-  width: 26px;
+  width: 36px;
   height: 26px;
 }
 
@@ -54,7 +55,8 @@
   font-weight: 800;
   font-size: 1.0625rem;
   line-height: 1;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--geel);
   align-self: end;
 }
@@ -296,7 +298,7 @@
   }
 
   .brand__mark {
-    width: 30px;
+    width: 41px;
     height: 30px;
   }
 
@@ -326,12 +328,28 @@
   }
 
   .brand__word {
-    font-size: 1rem;
+    font-size: 0.9375rem;
+    letter-spacing: 0.02em;
     align-self: center;
   }
 
   .brand__mark {
     grid-row: span 1;
+  }
+}
+
+/* The full name must leave room for the live dot and both buttons (measured: 360 px overflowed
+   by 14 px at the 480 px size). Below 340 px only the barrier mark is left. */
+@media (max-width: 400px) {
+  .brand__word {
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .brand__word {
+    display: none;
   }
 }
 
