@@ -290,18 +290,18 @@ export function roadRouteShort(entry) {
 export const FRESHNESS = 'Elk kwartier bijgewerkt.';
 
 /**
- * Motorway pages carry the build day in their title since 2026-11-23: "A28 afgesloten?
- * Werkzaamheden vandaag (ma 23 nov)". People search motorways with a "now" question ("a28
- * afgesloten vandaag"), and the 25 A-road pages got 74,600 impressions in 28 days at 1.5% CTR
- * under one fixed title (docs/groei-onderzoek-2026-11.md §2.2). The site is built at 05:41 and
- * 15:41 (deploy.yml), so the date holds for the day; N- and S-roads keep the fixed title, so the
- * two groups can be compared in Search Console. Without a usable build day: the fixed title.
+ * Motorway pages ask the question people type: "A28 afgesloten? Werkzaamheden vandaag en dit
+ * weekend". People search motorways with a "now" question ("a28 afgesloten vandaag"), and the
+ * 25 A-road pages got 74,600 impressions in 28 days at 1.5% CTR under one fixed title
+ * (docs/groei-onderzoek-2026-11.md §2.2). From 23 to 30 November 2026 the title carried the
+ * build day ("… vandaag (ma 23 nov)"); the CTR fell from 2.0% to 1.4% while the N-roads rose, and
+ * Google kept showing yesterday's day, so the date is gone again. N- and S-roads keep the fixed
+ * title, so the two groups can still be compared in Search Console.
  * @param {{ road: string, type?: string }} entry
- * @param {{ today?: string }} [opts]   todayLabel() of the build
  */
-export function roadTitle(entry, { today = '' } = {}) {
+export function roadTitle(entry) {
   const fixed = [`${entry.road} afsluitingen & werkzaamheden: vandaag en dit weekend`, `${entry.road} afsluitingen & werkzaamheden`];
-  if (entry.type === 'A' && today) return fitTitle([`${entry.road} afgesloten? Werkzaamheden vandaag (${today})`, ...fixed]);
+  if (entry.type === 'A') return fitTitle([`${entry.road} afgesloten? Werkzaamheden vandaag en dit weekend`, ...fixed]);
   return fitTitle(fixed);
 }
 
