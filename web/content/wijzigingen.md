@@ -17,6 +17,8 @@ updated: 2026-11-30
 
 **30 november** — **Bewaar deze plek**: op de pagina van een weg, plaats, brug of tunnel staat nu een knop om hem te bewaren. Je bewaarde plekken staan daarna onder **Jouw plekken** bovenaan elke pagina en op de kaart, zodat je met één tik bij je eigen route bent. Ze blijven in je eigen browser; er is geen account voor nodig en wij krijgen ze niet te zien. Nog een keer op de knop drukken haalt een plek weg.
 
+**30 november** — Wegwerk heeft een **nieuw logo**: een geel-zwart afzetbord op twee poten, zoals je het langs de weg ziet. Bovenaan elke pagina staat nu de volledige naam, Wegwerkzaamheden Nederland, en ook het icoontje in je browsertabblad en op je beginscherm is vernieuwd.
+
 **24 november** — Elke provincie heeft een eigen pagina, zoals [Noord-Brabant](/provincie/noord-brabant/): wat er vandaag dicht is in de provincie, de snelwegen bovenaan, en daaronder alle gemeenten, wegen en bruggen van die provincie met hun stand van nu. Op elke plaats- en gemeentepagina staat de provincie in het pad bovenaan, en op [alle plaatsen](/plaatsen/) kies je eerst een provincie. Direct onder het antwoord op een weg-, plaats- of gemeentepagina staan nu een paar links naar wat je waarschijnlijk daarna zoekt: de wegen in de buurt, de buurgemeenten of de plaatsen langs de weg.
 
 **23 november** — Op de kaart staat nu **één advertentie**: onder de tekst van een melding die je opent, nooit over de kaart zelf. Op de tekstpagina's kan Google daarnaast een smalle advertentiebalk onderaan het scherm tonen, die je kunt wegklikken, en op brede schermen advertenties naast de pagina. Uit die advertenties wordt de site betaald; het antwoord of je erdoor kunt, staat altijd bovenaan.
