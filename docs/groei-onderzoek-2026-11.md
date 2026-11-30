@@ -233,6 +233,29 @@ N3 Papendrechtsebrug, de A15 Noordtunnel, de A12 en de A20 op de bronpagina gele
 bij A2 Vonderen–Kerensheide, Zuidasdok en ViA15 zijn alleen in een zoekresultaat gezien en moeten
 nog worden nagekeken. Hetzelfde geldt voor het aandeel van Bing en DuckDuckGo in rij 5.
 
+**Rij 4, gebouwd op 30 november: tunnels.** De bruggen met naam uit rij 4 (Haringvlietbrug,
+Ketelbrug, Spijkenisserbrug, Botlekbrug, Algerabrug) hadden al een pagina; in week 48 gingen de
+brugpagina's van 37 naar 120 kliks. Tunnels hadden er geen. Nu hebben de 40 tunnels met naam uit de
+VILD-tabel (`P3.1`-rijen, `pipeline/src/tunnels.js`, `pipeline/static/tunnels.json`) een pagina
+op /tunnel/<slug>/ met dezelfde opzet als een brug in een weg: *"Kan ik door de Coentunnel?"*, per
+voertuig en per dag, met de meldingen in en rond de tunnel. Altijd in Google (zoals de bruggen in
+een A-weg), gelinkt vanaf de wegpagina ("Bruggen en tunnels op de A10"), de plaats- en
+provinciepagina's, de zoekbalk en de kaart. Lange tunnels tellen verder door (radiusKm in
+`web/src/data/bridge-aliases.json`: Westerscheldetunnel 4 km, KWA-tunnel 1,8 km enzovoort).
+
+Bij de eerste bouw met echte data vielen twee fouten op, allebei hersteld en vastgelegd in
+`web/test/tunnel-pages.test.mjs`:
+
+- De Velsertunnel stond op "dicht tot 2031" door een afgesloten sluisweg in IJmuiden (3,4 km verder)
+  waarvan de tekst eindigt met "Via Velsertunnel": de tunnel als omleiding. Een naam direct na "via"
+  telt nu niet meer mee, ook niet voor bruggen.
+- De Botlektunnel stond op "dicht" omdat de Botlekbrug (80 m verder, ook A15) openstond voor de
+  scheepvaart. Een brugopening telt nu nooit voor een tunnel.
+
+Niet gedaan: de Maastunnel (Rotterdam) en de Gaasperdammertunnel (A9) staan in VILD niet als
+tunnelpunt met een wegnummer dat meldingen dragen. Meten: Search Console, filter `/tunnel/`, half
+december.
+
 **Waar een verwijzing te halen valt** (nagezocht)
 
 - data.overheid.nl heeft een open formulier "toepassing aanmelden". Of de vermelding een link naar

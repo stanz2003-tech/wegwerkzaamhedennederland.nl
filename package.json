@@ -15,7 +15,7 @@
   "scripts": {
     "data": "node pipeline/bin/run.js --out web/public/data --cache pipeline/cache",
     "data:offline": "node pipeline/bin/run.js --out web/public/data --cache pipeline/cache --no-geocode",
-    "lists": "node pipeline/bin/build-wegen.js && node pipeline/bin/build-plaatsen.js && node pipeline/bin/build-bruggen.js",
+    "lists": "node pipeline/bin/build-wegen.js && node pipeline/bin/build-plaatsen.js && node pipeline/bin/build-bruggen.js && node pipeline/bin/build-tunnels.js",
     "vild": "node pipeline/bin/build-vild.js",
     "road-lines": "node pipeline/bin/build-road-lines.js",
     "dev": "npm run dev -w @wegwerk/web",

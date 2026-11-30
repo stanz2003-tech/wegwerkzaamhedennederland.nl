@@ -24,6 +24,7 @@
  * Pure; unit-tested in web/test/bridge-select.test.mjs.
  */
 import { BRIDGE_EXTRAS, DEFAULT_BRIDGE_RADIUS_KM, type BridgeExtra } from './bridge-aliases';
+import { crossingKind } from './crossing';
 import { matchesRoad, roadKey } from './entity';
 import { normalizeText } from './filter';
 import type { ForecastItem } from './forecast';
@@ -65,9 +66,9 @@ export function coreBridgeName(name: string): string {
     .trim();
 }
 
-/** A core name that says "bridge" and is long enough to mean one bridge ("De Mark" is neither). */
+/** A core name that says "bridge" or "tunnel" and is long enough to mean one ("De Mark" is neither). */
 function usableCore(core: string): boolean {
-  return core.length >= 6 && /brug/i.test(core);
+  return core.length >= 6 && /brug|tunnel/i.test(core);
 }
 
 export function bridgeProfile(b: BridgeRef, extras: Readonly<Record<string, BridgeExtra>> = BRIDGE_EXTRAS): BridgeProfile {
@@ -148,10 +149,28 @@ function itemText(item: ForecastItem): string {
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** True when the text names one of the terms; a term must start at a word ("merwedebruggen" counts). */
+/**
+ * "via de Velsertunnel", "omgeleid via Velsertunnel": the bridge or tunnel as the way round, which
+ * says it is open, not closed. On 2026-11-30 a closed lock road in IJmuiden, 3.4 km from the
+ * Velsertunnel, ended its text with "Via pont Velsen / Via Velsertunnel" and made the tunnel's
+ * page say "Dicht tot 2031".
+ */
+const DETOUR_BEFORE = /(^|[^a-z0-9])via (de |het )?$/;
+
+/**
+ * True when the text names one of the terms; a term must start at a word ("merwedebruggen"
+ * counts). A mention right after "via" does not count; another mention in the same text does.
+ */
 export function textNamesBridge(text: string, terms: readonly string[]): boolean {
   const hay = normalizeText(text).replace(/\s+/g, ' ');
-  return terms.some((t) => new RegExp(`(^|[^a-z0-9])${escapeRe(t)}`).test(hay));
+  return terms.some((t) => {
+    const re = new RegExp(`(^|[^a-z0-9])${escapeRe(t)}`, 'g');
+    for (let m = re.exec(hay); m !== null; m = re.exec(hay)) {
+      const start = m.index + (m[1] ?? '').length;
+      if (!DETOUR_BEFORE.test(hay.slice(Math.max(0, start - 12), start))) return true;
+    }
+    return false;
+  });
 }
 
 /** True when the text names the road number as a word ("A10, Amsterdam", "afrit A 27"). */
@@ -170,6 +189,9 @@ export type BridgeMatch = 'afstand' | 'naam' | null;
 
 export function bridgeMatch(item: ForecastItem, profile: BridgeProfile): BridgeMatch {
   const p = item.f.properties;
+  // A bridge opening closes the bridge, never a tunnel: the Botlekbrug opens 80 m from the
+  // Botlektunnel on the same A15 (2026-11-30), while traffic in the tunnel goes on.
+  if (p.cat === 'brug' && crossingKind({ name: profile.name }) === 'tunnel') return null;
   const road = typeof p.road === 'string' && p.road.trim() !== '' ? p.road : null;
   if (road && (!profile.road || !matchesRoad(road, profile.road))) return null;
   const km = distanceToGeometryKm(item.f.geometry, profile.point);
@@ -209,7 +231,7 @@ export function bridgeSubject(profile: BridgeProfile): { kind: 'road'; name: str
  */
 export function bridgeWithArticle(name: string): string {
   if (/^(de|het)\s/i.test(name)) return name;
-  if (/^brug\s/i.test(name)) return `de ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  if (/^(brug|tunnel)\s/i.test(name)) return `de ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
   return `de ${name}`;
 }
 

@@ -3,6 +3,7 @@
  * Locatieserver suggest/lookup. The local part is pure; the PDOK part uses fetch + AbortSignal.
  */
 import { BRIDGE_EXTRAS, type BridgeExtra } from './bridge-aliases';
+import { crossingKind } from './crossing';
 import { normalizeRoad, normalizeText } from './filter';
 import type { IndexItem } from './index';
 import type { Category, RoadType } from './types';
@@ -358,7 +359,8 @@ export function orderOptions(input: OrderInput): OrderedOptions {
   }
 
   if (bridges.length > 0) {
-    rows.push({ kind: 'heading', label: 'Bruggen' });
+    const tunnels = bridges.filter((b) => crossingKind(b) === 'tunnel').length;
+    rows.push({ kind: 'heading', label: tunnels === 0 ? 'Bruggen' : tunnels === bridges.length ? 'Tunnels' : 'Bruggen en tunnels' });
     for (const b of bridges) {
       const i = add(b);
       if (active < 0 && b.score >= 100) active = i;

@@ -63,7 +63,8 @@ describe('a bridge in a road', () => {
   it('/bruggen/ has the road bridges per road and still every bridge exactly once', () => {
     const page = html(model, '/bruggen/');
     assert.match(page, /Bruggen in snelwegen en provinciale wegen/);
-    for (const b of model.lists.bridges) {
+    // Tunnels travel in the same list but have their own pages (tunnel-pages.test.mjs).
+    for (const b of model.lists.bridges.filter((x) => x.kind !== 'tunnel')) {
       const n = page.split(`href="/brug/${b.slug}/"`).length - 1;
       assert.equal(n, 1, `${b.slug} listed ${n} times`);
     }

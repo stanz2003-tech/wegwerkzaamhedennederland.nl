@@ -24,10 +24,14 @@ export interface GemeentePage {
   name: string;
 }
 
-/** A /brug/<slug>/ page; `road` only for a bridge in a road (its page answers "kan ik erover?"). */
+/**
+ * A /brug/<slug>/ page, or a /tunnel/<slug>/ page with `kind: 'tunnel'` (data/crossing.ts);
+ * `road` only for a bridge or tunnel in a road (its page answers "kan ik erover / erdoor?").
+ */
 export interface BridgePage {
   slug: string;
   name: string;
+  kind?: 'tunnel';
   road: string | null;
   gemeente: string | null;
   lon: number;
@@ -76,7 +80,7 @@ function bridgeOf(v: unknown): BridgePage | null {
   const o = v as Record<string, unknown>;
   if (!isStr(o.slug) || !isStr(o.name) || typeof o.lon !== 'number' || typeof o.lat !== 'number') return null;
   if (!Number.isFinite(o.lon) || !Number.isFinite(o.lat)) return null;
-  return { slug: o.slug, name: o.name, road: isStr(o.road) ? o.road : null, gemeente: isStr(o.gemeente) ? o.gemeente : null, lon: o.lon, lat: o.lat };
+  return { slug: o.slug, name: o.name, ...(o.kind === 'tunnel' ? { kind: 'tunnel' as const } : {}), road: isStr(o.road) ? o.road : null, gemeente: isStr(o.gemeente) ? o.gemeente : null, lon: o.lon, lat: o.lat };
 }
 
 function group<T>(list: readonly T[], key: (t: T) => string): Map<string, T[]> {

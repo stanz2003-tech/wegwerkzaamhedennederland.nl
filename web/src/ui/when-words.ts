@@ -4,6 +4,7 @@
  * for the map panel and the entity pages, so both ask the same question the same way (vooruit-10).
  * Pure; unit-tested in web/test/when-words.test.mjs.
  */
+import { crossingKind, crossingPrep } from '../data/crossing';
 import { DAY_PARTS, TIME_ZONE, dayWindow, startOfDay, timeWindowBounds, timeWindowRange, type DayPart, type TimeWindowId } from '../data/time';
 import { fmtTime } from './format';
 
@@ -70,10 +71,10 @@ export function windowQuestionWords(id: TimeWindowId, now: number): string {
 /**
  * The question itself: "Kan ik zaterdag 3 oktober om 08:00 over de A27?" (`when` from the helpers
  * above). A bridge page asks about the bridge, with its article: "Kan ik nu over de Merwedebrug
- * bij Gorinchem?" (`bridge` from data/bridge-select.ts bridgeWithArticle).
+ * bij Gorinchem?" (`bridge` from data/bridge-select.ts bridgeWithArticle); a tunnel page asks "door".
  */
 export function questionText(subject: { road?: string | null; subject?: string; bridge?: string }, mode: 'auto' | 'vracht' | 'fiets', when: string): string {
   const at = when ? ` ${when}` : '';
-  if (subject.bridge) return `Kan ik${at} over ${subject.bridge}?`;
+  if (subject.bridge) return `Kan ik${at} ${crossingPrep(crossingKind({ name: subject.bridge }))} ${subject.bridge}?`;
   return subject.road ? `Kan ik${at} ${mode === 'fiets' ? 'langs' : 'over'} de ${subject.road}?` : `Kan ik${at} door ${subject.subject ?? 'dit gebied'}?`;
 }

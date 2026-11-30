@@ -10,6 +10,7 @@
  * around, before the background. The time parts live in ui/detail-when.ts.
  */
 import { bridgeWithArticle } from '../data/bridge-select';
+import { crossingHref } from '../data/crossing';
 import type { BridgePage, EntityPages } from '../data/entity-pages';
 import { closedBothWays, itemVerdict, type ForecastItem } from '../data/forecast';
 import { toMs } from '../data/time';
@@ -221,7 +222,7 @@ export function detailPageLinks(
       : null;
   if (place) top.push({ kind: 'place', href: placePageHref(place, q), label: `Alles in ${placeSubject(place)}, per dag →` });
   // Road bridge pages read the vehicle and day as the road and place pages do (pages/bridge-road.ts).
-  for (const b of bridges) top.push({ kind: 'bridge', href: entityPageHref(`/brug/${b.slug}/`, q), label: `Alles over ${bridgeWithArticle(b.name)} →` });
+  for (const b of bridges) top.push({ kind: 'bridge', href: entityPageHref(crossingHref(b), q), label: `Alles over ${bridgeWithArticle(b.name)} →` });
   const gemeenteLink: PageLink | null =
     village && gemeente ? { kind: 'place', href: placePageHref({ kind: 'gemeente', slug: gemeente.slug }, q), label: `Gemeente ${gemeente.name}` } : null;
   return { top, gemeente: gemeenteLink };
