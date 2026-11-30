@@ -322,6 +322,19 @@
 }
 
 
+/* Laptop widths: the full name plus ten menu items pushed "Over" out of view at 1280 px
+   (85 px). A slightly smaller name and tighter menu links make the menu fit again. */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .brand__word {
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+
+  .topbar__nav a {
+    padding: 0 var(--s-2);
+  }
+}
+
 @media (max-width: 480px) {
   .brand__sub {
     display: none;
