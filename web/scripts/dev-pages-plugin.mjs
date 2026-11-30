@@ -17,6 +17,7 @@ const ENTITY_PREFIXES = new Map([
   ['plaats', '/plaatsen/'],
   ['gemeente', '/plaatsen/'],
   ['brug', '/bruggen/'],
+  ['tunnel', '/wegen/'],
   ['provincie', '/plaatsen/'],
 ]);
 const FLAT_ROUTES = new Set([...LIST_ROUTES.map((r) => r.path), ...STATIC_ROUTES.map((r) => r.path)]);
@@ -44,7 +45,7 @@ export function matchRoute(pathname) {
     const canonical = `/uitleg/${guide[1]}/`;
     return pathname === canonical ? { path: canonical } : { redirect: canonical };
   }
-  const entity = /^\/(weg|plaats|gemeente|brug|provincie)\/([^/]+)\/?$/.exec(pathname);
+  const entity = /^\/(weg|plaats|gemeente|brug|tunnel|provincie)\/([^/]+)\/?$/.exec(pathname);
   if (entity) {
     const canonical = `/${entity[1]}/${entity[2]}/`;
     return pathname === canonical ? { path: canonical } : { redirect: canonical };

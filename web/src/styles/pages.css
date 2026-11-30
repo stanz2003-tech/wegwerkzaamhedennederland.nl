@@ -195,6 +195,8 @@
 .entity-hero--s,
 .entity-hero--lokaal { border-left: 4px solid var(--lokaal-badge); }
 .entity-hero--brug { border-left: 4px solid var(--c-brug); }
+/* A tunnel (templates/bridge.html isTunnel): the grey of a road sign, the same in both themes. */
+.entity-hero--tunnel { border-left: 4px solid var(--lokaal-badge); }
 .entity-hero--place { border-left: 4px solid var(--accent); }
 
 .entity-hero__text {
@@ -434,6 +436,7 @@
 .entity-hero .badge--e, .page .chips .badge--e, .related .badge--e { background: var(--e-badge); color: var(--e-badge-ink); }
 .entity-hero .badge--s, .page .chips .badge--s, .related .badge--s { background: var(--lokaal-badge); color: var(--lokaal-badge-ink); text-transform: none; }
 .entity-hero .badge--brug { background: var(--c-brug); color: var(--papier-2); }
+.entity-hero .badge--tunnel { background: var(--lokaal-badge); color: var(--lokaal-badge-ink); }
 .entity-hero .badge--place { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
 
 .entity-hero .badge--xl {

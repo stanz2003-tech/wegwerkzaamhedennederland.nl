@@ -3,7 +3,7 @@
 <head>
 <!-- @head -->
 </head>
-<body data-page="bridge" data-bridge-id="{{id}}" data-lon="{{lon}}" data-lat="{{lat}}"{{#if isRoadBridge}} data-road="{{road}}" data-road-type="{{roadType}}" data-road-slug="{{roadSlug}}" data-gemeente-slug="{{gemeenteSlug}}" data-bridge-slug="{{slug}}" data-bridge-name="{{name}}"{{/if}}>
+<body data-page="bridge" data-crossing="{{#if isTunnel}}tunnel{{else}}bridge{{/if}}" data-bridge-id="{{id}}" data-lon="{{lon}}" data-lat="{{lat}}"{{#if isRoadBridge}} data-road="{{road}}" data-road-type="{{roadType}}" data-road-slug="{{roadSlug}}" data-gemeente-slug="{{gemeenteSlug}}" data-bridge-slug="{{slug}}" data-bridge-name="{{name}}"{{/if}}>
 <a class="skip-link" href="#main">Naar de inhoud</a>
 <!-- @header -->
 <main id="main" class="page page--wide">
@@ -14,8 +14,8 @@
     </ol>
   </nav>
 
-  <header class="entity-hero entity-hero--brug">
-    <span class="badge badge--brug badge--xl" aria-hidden="true">Brug</span>
+  <header class="entity-hero entity-hero--{{#if isTunnel}}tunnel{{else}}brug{{/if}}">
+    {{#if isTunnel}}<span class="badge badge--tunnel badge--xl" aria-hidden="true">Tunnel</span>{{else}}<span class="badge badge--brug badge--xl" aria-hidden="true">Brug</span>{{/if}}
     <div class="entity-hero__text">
       <p class="entity-hero__kicker">{{kicker}}</p>
       <h1>{{heading}}</h1>
@@ -23,7 +23,7 @@
       <div class="entity-hero__intro">{{{intro}}}</div>
       <dl class="entity-facts">
         {{#if road}}<div class="entity-facts__item"><dt>Weg</dt><dd>{{#if roadHref}}<a href="{{roadHref}}">{{road}}</a>{{else}}{{road}}{{/if}}</dd></div>{{/if}}
-        {{#if water}}<div class="entity-facts__item"><dt>Vaarweg</dt><dd>{{water}}</dd></div>{{/if}}
+        {{#if water}}<div class="entity-facts__item"><dt>{{#if isTunnel}}Onder{{else}}Vaarweg{{/if}}</dt><dd>{{water}}</dd></div>{{/if}}
         {{#if woonplaats}}<div class="entity-facts__item"><dt>Plaats</dt><dd>{{#if placeHref}}<a href="{{placeHref}}">{{woonplaats}}</a>{{else}}{{woonplaats}}{{/if}}</dd></div>{{/if}}
         {{#if gemeente}}<div class="entity-facts__item"><dt>Gemeente</dt><dd>{{#if gemeenteHref}}<a href="{{gemeenteHref}}">{{gemeente}}</a>{{else}}{{gemeente}}{{/if}}</dd></div>{{/if}}
         {{#if prov}}<div class="entity-facts__item"><dt>Provincie</dt><dd>{{prov}}</dd></div>{{/if}}
@@ -43,7 +43,7 @@
   <section class="entity-live" aria-label="Meldingen op en rond {{theName}}">
     <div class="entity-mapcol">
       <div id="entity-map" class="entity-map">
-        <p class="entity-map__fallback">Kaart met de meldingen op en rond {{theName}}. <a href="{{mapHref}}">Open de brug op de grote kaart</a>.</p>
+        <p class="entity-map__fallback">Kaart met de meldingen op en rond {{theName}}. <a href="{{mapHref}}">Open de {{#if isTunnel}}tunnel{{else}}brug{{/if}} op de grote kaart</a>.</p>
       </div>
       <a class="btn btn--secondary entity-mapcol__open" id="entity-map-link" href="{{mapHref}}">Op de grote kaart</a>
     </div>
@@ -62,7 +62,7 @@
   </section>{{/if}}
   {{else}}<section class="entity-live" aria-label="Openingen van {{name}}">
     <div id="entity-map" class="entity-map">
-      <p class="entity-map__fallback">Kaart met de ligging van {{name}}. <a href="{{mapHref}}">Open de brug op de grote kaart</a>.</p>
+      <p class="entity-map__fallback">Kaart met de ligging van {{name}}. <a href="{{mapHref}}">Open de {{#if isTunnel}}tunnel{{else}}brug{{/if}} op de grote kaart</a>.</p>
     </div>
     <div class="ad-row">
       <div class="ad-slot ad-slot--article ad-slot--top" data-ad-slot="top" aria-hidden="true"></div>
@@ -93,7 +93,7 @@
   </article>
 
   {{#if hasRelatedBridges}}<section class="related" aria-labelledby="related-title">
-    <h2 id="related-title">Andere bruggen in de buurt</h2>
+    <h2 id="related-title">{{relatedBridgesTitle}}</h2>
     <ul class="related__list entity-links">
       {{#each relatedBridges}}<li><a href="{{href}}"><span class="entity-links__name">{{name}}</span>{{#if sub}}<span class="entity-links__sub">{{sub}}</span>{{/if}}</a></li>
       {{/each}}

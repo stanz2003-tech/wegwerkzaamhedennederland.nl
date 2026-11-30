@@ -1,5 +1,5 @@
 {
-  "uitleg": "Gegevens over grote bruggen in een weg die het bruggenregister (pipeline/static/bruggen.json) niet heeft: de namen waaronder mensen zoeken (aliases) en, voor lange bruggen, tot hoe ver van het brugpunt een melding op die weg nog meetelt (radiusKm: de halve lengte van de brug plus de standaardmarge, naar boven afgerond). Sleutel is de slug van de brugpagina. Alleen namen waarvan we zeker zijn. Een brug in deze lijst is altijd indexeerbaar. Zie web/src/data/bridge-select.ts.",
+  "uitleg": "Gegevens over grote bruggen en tunnels in een weg die het bruggenregister (pipeline/static/bruggen.json) niet heeft: de namen waaronder mensen zoeken (aliases) en, voor lange bruggen, tot hoe ver van het brugpunt een melding op die weg nog meetelt (radiusKm: de halve lengte van de brug plus de standaardmarge, naar boven afgerond). Sleutel is de slug van de brug- of tunnelpagina (tunnels: pipeline/static/tunnels.json, lengte van de tunnel bepaalt radiusKm). Alleen namen waarvan we zeker zijn. Een brug in deze lijst is altijd indexeerbaar. Zie web/src/data/bridge-select.ts.",
   "defaultRadiusKm": 1.2,
   "bridges": {
     "merwedebrug-bij-gorinchem": { "aliases": ["Gorkumse brug", "Gorinchemse brug", "Merwedebrug A27"] },
@@ -15,6 +15,13 @@
     "stichtse-brug": { "aliases": ["Stichtsebrug"] },
     "galecopperbrug": { "aliases": ["Galecopper brug"] },
     "brug-in-de-rijksweg-a15-bij-botlek-rotterdam": {},
-    "kreekrakbrug": {}
+    "kreekrakbrug": {},
+    "westerscheldetunnel": { "radiusKm": 4 },
+    "koning-willem-alexandertunnel": { "aliases": ["KWA-tunnel"], "radiusKm": 1.8 },
+    "salland-twentetunnel": { "radiusKm": 2 },
+    "roertunnel": { "radiusKm": 1.8 },
+    "rottemerentunnel": { "radiusKm": 1.8 },
+    "maasdeltatunnel": { "radiusKm": 1.6 },
+    "leidsche-rijntunnel": { "radiusKm": 1.5 }
   }
 }

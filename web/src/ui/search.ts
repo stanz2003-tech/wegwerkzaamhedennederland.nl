@@ -8,6 +8,7 @@
  * them. A status line tells screen readers what Enter does and how many suggestions there are.
  */
 import { bridgeWithArticle } from '../data/bridge-select';
+import { crossingHref, crossingKind } from '../data/crossing';
 import { loadEntityPages } from '../data/entity-pages';
 import type { IndexItem } from '../data/index';
 import {
@@ -147,7 +148,8 @@ function renderOption(o: SearchOption, i: number, active: boolean, ctx: SearchCo
     return `<li ${base} data-kind="road">${roadBadge(o.road, null, { size: 'sm' })}<span class="search__opt-main">Alleen de ${esc(o.road)}: kan ik erdoor?</span><span class="search__opt-sub">weg</span></li>`;
   }
   if (o.kind === 'bridge') {
-    const sub = [o.alias ? `ook: ${o.alias}` : '', o.road ? `brug in de ${o.road}` : 'brug'].filter(Boolean).join(' · ');
+    const noun = crossingKind(o) === 'tunnel' ? 'tunnel' : 'brug';
+    const sub = [o.alias ? `ook: ${o.alias}` : '', o.road ? `${noun} in de ${o.road}` : noun].filter(Boolean).join(' · ');
     return `<li ${base} data-kind="bridge">${ICONS.ship}<span class="search__opt-main">${esc(o.name)}</span><span class="search__opt-sub">${esc(sub)}</span></li>`;
   }
   if (o.kind === 'item') {
@@ -298,7 +300,7 @@ export function mountSearch(root: HTMLElement, cb: SearchCallbacks): SearchBox {
       input.value = o.name;
       close();
       if (cb.onPickBridge) cb.onPickBridge(o);
-      else window.location.assign(`/brug/${encodeURIComponent(o.slug)}/`);
+      else window.location.assign(crossingHref({ ...o, slug: encodeURIComponent(o.slug) }));
       return;
     }
     if (o.kind === 'item') {

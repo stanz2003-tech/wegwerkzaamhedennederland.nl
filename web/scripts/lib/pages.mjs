@@ -17,14 +17,14 @@ import { placesAlongRoad, roadPlacesFor, roadsThroughPlace } from './road-places
 import { MAX_QUICK_ROADS, placeQuickLinks, roadQuickLinks } from './quick-links.mjs';
 import { provinceContext, provinceHref, provinceLabel, provinceRoutes, provincesFrom, renderProvinceNav } from './province-pages.mjs';
 import {
-  alwaysIndexedBridge, bridgesInPlace, bridgesOnRoad, isRoadBridge, loadBridgeExtras, roadBridgeDescription, roadBridgeFaq, roadBridgeTitle, roadBridgeVars,
+  alwaysIndexedBridge, bridgesInPlace, bridgesOnRoad, crossingHref, isRoadBridge, isTunnel, loadBridgeExtras, roadBridgeDescription, roadBridgeFaq, roadBridgeTitle, roadBridgeVars,
 } from './bridge-pages.mjs';
 import {
   PLANNING_REFRESH_MINUTES,
   bridgeDescription, bridgeFaq, bridgeIntro, bridgeTitle, bridgeVariants,
   clampText, fmtDate, fmtDateTime, hasSameNameKern, mapHref,
   placeDescription, placeFaq, placeHeading, placeIntro, placeTitle, publisherVars,
-  roadDescription, roadFaq, roadIntro, roadKind, roadTitle, todayLabel, weekendLabel, weekendListDescription, weekendListTitle,
+  roadDescription, roadFaq, roadIntro, roadKind, roadTitle, todayLabel, waterWithArticle, weekendLabel, weekendListDescription, weekendListTitle,
 } from './text.mjs';
 
 export const PAGE_TYPES = ['road', 'place', 'province', 'bridge', 'list', 'static'];
@@ -180,7 +180,7 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
     const road = isRoadBridge(b) ? roadByNumber.get(b.road.toUpperCase()) ?? null : null;
     const gemeente = b.gemeente ? gemeenteByName.get(b.gemeente.toLowerCase()) ?? null : null;
     routes.push({
-      type: 'bridge', path: `/brug/${b.slug}/`, entity: b, sitemap: true, priority: isRoadBridge(b) ? 0.6 : 0.5, changefreq: 'daily',
+      type: 'bridge', path: crossingHref(b), entity: b, sitemap: true, priority: isRoadBridge(b) ? 0.6 : 0.5, changefreq: 'daily',
       ...(isRoadBridge(b) ? { roadSlug: road?.slug ?? null, roadType: road?.type ?? null, gemeenteSlug: gemeente?.slug ?? null } : {}),
     });
   }
@@ -198,7 +198,7 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
   routes.push({ type: 'static', path: '/404.html', slug: NOT_FOUND_SLUG, sitemap: false, outFile: '404.html', noindex: true });
 
   // Bridges in an A-road and the curated ones carry the road's status: indexable on a quiet day too.
-  const bridgesAlways = lists.bridges.filter((b) => alwaysIndexedBridge(b, bridgeExtras)).map((b) => `/brug/${b.slug}/`);
+  const bridgesAlways = lists.bridges.filter((b) => alwaysIndexedBridge(b, bridgeExtras)).map(crossingHref);
   // A motorway page answers "is er iets op de A28?" also when the answer is no: never out of Google.
   const motorwaysAlways = lists.roads.filter((r) => r.type === 'A').map((r) => `/weg/${r.slug}/`);
   const { thin, quiet, lastActive } = thinPaths({ routes, activity, indexState, indexStateFailed, site, alsoAlways: [...bridgesAlways, ...motorwaysAlways], today: now.toISOString().slice(0, 10), gemeenteCount: lists.gemeenten.length, warn });
@@ -208,7 +208,8 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
     roads: lists.roads.length,
     gemeenten: lists.gemeenten.length,
     woonplaatsen: lists.woonplaatsen.length,
-    bridges: lists.bridges.length,
+    bridges: lists.bridges.filter((b) => !isTunnel(b)).length,
+    tunnels: lists.bridges.filter(isTunnel).length,
     provinces: provinces.length,
     lists: pages.filter((p) => p.type === 'list').length,
     statics: pages.filter((p) => p.type === 'static').length,
@@ -281,7 +282,8 @@ export function buildEntityManifest(model) {
     gemeenten: model.lists.gemeenten.map((g) => ({ slug: g.slug, name: g.naam })),
     // Every bridge page, for the search box ("Gorkumse brug") and the map's detail view, which
     // links a melding to the page of the road bridge it touches (web/src/data/entity-pages.ts).
-    bridges: model.lists.bridges.map((b) => ({ slug: b.slug, name: b.name, ...(isRoadBridge(b) ? { road: b.road } : {}), gemeente: b.gemeente ?? null, lon: b.lon, lat: b.lat })),
+    // A tunnel carries `kind: 'tunnel'`: its page is /tunnel/<slug>/ (web/src/data/crossing.ts).
+    bridges: model.lists.bridges.map((b) => ({ slug: b.slug, name: b.name, ...(isTunnel(b) ? { kind: 'tunnel' } : {}), ...(isRoadBridge(b) ? { road: b.road } : {}), gemeente: b.gemeente ?? null, lon: b.lon, lat: b.lat })),
   };
 }
 
@@ -466,6 +468,7 @@ function roadContext(model, page) {
     hasAlong: alongGemeenten.length + alongPlaces.length > 0,
     roadBridges,
     hasRoadBridges: roadBridges.length > 0,
+    roadBridgesTitle: `${crossingsTitle(roadBridges)} op de ${r.road}`,
     mapHref: href,
   };
 }
@@ -553,9 +556,15 @@ function placeContext(model, page) {
     nearbyRoadsTitle: isGemeente ? `Wegen in en rond ${p.naam}` : `Wegen bij ${p.naam}`,
     placeBridges,
     hasPlaceBridges: placeBridges.length > 0,
-    placeBridgesTitle: isGemeente ? `Bruggen in de gemeente ${p.naam}` : `Bruggen bij ${p.naam}`,
+    placeBridgesTitle: isGemeente ? `${crossingsTitle(placeBridges)} in de gemeente ${p.naam}` : `${crossingsTitle(placeBridges)} bij ${p.naam}`,
     mapHref: href,
   };
+}
+
+/** "Bruggen", "Tunnels" or "Bruggen en tunnels" for a list of bridge and tunnel links. */
+export function crossingsTitle(links) {
+  const tunnels = links.filter((l) => l.href.startsWith('/tunnel/')).length;
+  return tunnels === 0 ? 'Bruggen' : tunnels === links.length ? 'Tunnels' : 'Bruggen en tunnels';
 }
 
 function bridgeContext(model, page) {
@@ -565,13 +574,16 @@ function bridgeContext(model, page) {
   if (pool.length < 7 && b.prov) for (const o of model.index.bridgesByProv.get(b.prov) ?? []) if (!pool.includes(o)) pool.push(o);
   const relatedBridges = nearestByCentroid(b, pool, 8).map((o) => ({
     name: o.name,
-    href: `/brug/${o.slug}/`,
+    href: crossingHref(o),
     sub: [o.road, o.woonplaats || o.gemeente].filter(Boolean).join(' · '),
   }));
   const road = b.road ? model.index.roadByNumber.get(b.road.toUpperCase()) : null;
   const place = b.woonplaats ? model.lists.woonplaatsen.find((w) => w.naam === b.woonplaats && (!b.gemeente || w.gemeente === b.gemeente)) : null;
   const gem = b.gemeente ? model.index.gemeenteByName.get(b.gemeente.toLowerCase()) : null;
-  const crumbs = [{ name: 'Kaart', href: '/' }, { name: 'Bruggen', href: '/bruggen/' }];
+  // A tunnel hangs under its road (there is no list of tunnels); a bridge under /bruggen/.
+  const crumbs = isTunnel(b) && road
+    ? [{ name: 'Kaart', href: '/' }, { name: 'Wegen', href: '/wegen/' }, { name: b.road, href: `/weg/${road.slug}/` }]
+    : [{ name: 'Kaart', href: '/' }, { name: 'Bruggen', href: '/bruggen/' }];
   const href = mapHref(b.lon, b.lat, 14);
   const snap = model.snapshotFor ? model.snapshotFor(page, { mapHref: href }) : null;
   // Its own openings answer "Wanneer gaat … open?" (text.mjs bridgeFaq); without data the general sentence.
@@ -592,6 +604,7 @@ function bridgeContext(model, page) {
     lat: b.lat,
     relatedBridges,
     hasRelatedBridges: relatedBridges.length > 0,
+    relatedBridgesTitle: isTunnel(b) || relatedBridges.some((o) => o.href.startsWith('/tunnel/')) ? 'Bruggen en tunnels in de buurt' : 'Andere bruggen in de buurt',
     mapHref: href,
   };
   if (isRoadBridge(b)) {
@@ -610,7 +623,7 @@ function bridgeContext(model, page) {
       // not the openings. On 2026-11-12 the Merwedebrug page (29 meldingen, no openings) had ads off
       // while a page with one opening and nothing else had them on.
       adsOff: snap && Number.isFinite(snap.lasting) ? snap.lasting === 0 : page.quiet === true,
-      kicker: [`Brug in de ${b.road}`, b.water ? `over ${b.water}` : '', variant ? variant.charAt(0).toUpperCase() + variant.slice(1) : '', b.prov ?? ''].filter(Boolean).join(' · '),
+      kicker: [isTunnel(b) ? `Tunnel in de ${b.road}` : `Brug in de ${b.road}`, b.water ? (isTunnel(b) ? `onder ${waterWithArticle(b.water)}` : `over ${b.water}`) : '', variant ? variant.charAt(0).toUpperCase() + variant.slice(1) : '', b.prov ?? ''].filter(Boolean).join(' · '),
       faq: roadBridgeFaq(b, { radiusKm: vars.radiusKm, roadHref: common.roadHref, openingsFaq: faq }),
     };
   }
@@ -675,7 +688,7 @@ function listContext(model, page) {
   let prerendered = '';
   if (page.list === 'wegen') prerendered = renderWegenList(model.lists.roads);
   else if (page.list === 'plaatsen') prerendered = renderProvinceNav(model.index.provinces) + renderPlaatsenList(model.lists.gemeenten, model.index.woonplaatsenByGemeente, model.index.merged);
-  else if (page.list === 'bruggen') prerendered = renderBruggenList(model.lists.bridges);
+  else if (page.list === 'bruggen') prerendered = renderBruggenList(model.lists.bridges.filter((b) => !isTunnel(b)));
   const snap = !prerendered && model.snapshotFor ? model.snapshotFor(page, { mapHref: '/' }) : null;
   // No " | Wegwerk" on list titles: they are written to fit 60 characters, and Google adds the
   // site name itself.

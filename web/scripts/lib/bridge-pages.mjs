@@ -40,6 +40,23 @@ export function loadBridgeExtras(webRoot, warn = console.warn) {
 
 export const isRoadBridge = (b) => typeof b.road === 'string' && b.road.trim() !== '';
 
+/**
+ * A tunnel in a road (pipeline/static/tunnels.json, lists.mjs marks it `kind: 'tunnel'`) gets the
+ * page of a bridge in a road at /tunnel/<slug>/, with its own words: "Kan ik door de Coentunnel?".
+ * web/src/data/crossing.ts has the same rules for the browser.
+ */
+export const isTunnel = (b) => b?.kind === 'tunnel';
+
+/** /brug/<slug>/ or /tunnel/<slug>/. */
+export const crossingHref = (b) => `/${isTunnel(b) ? 'tunnel' : 'brug'}/${b.slug}/`;
+
+/** The words that differ between a bridge and a tunnel. */
+function crossingWords(b) {
+  return isTunnel(b)
+    ? { noun: 'tunnel', prep: 'door', around: 'in en rond', on: 'in', under: 'onder', through: 'door', kicker: 'Tunnel in de' }
+    : { noun: 'brug', prep: 'over', around: 'op en rond', on: 'op', under: 'over', through: 'overheen', kicker: 'Brug in de' };
+}
+
 /** RIS bridges can carry openings; a `VILD-` bridge (named from the AlertC table) never does. */
 export const isMovableBridge = (b) => !String(b.id).startsWith('VILD-');
 
@@ -58,7 +75,9 @@ export function bridgeRadiusKm(b, extras) {
  * and the day strip, also on a quiet day) and every bridge in bridge-aliases.json.
  */
 export function alwaysIndexedBridge(b, extras) {
-  return (isRoadBridge(b) && /^A\s*\d/i.test(b.road)) || Object.prototype.hasOwnProperty.call(extras.bridges, b.slug);
+  // A tunnel never has openings to keep it active (activity.mjs), and every one is a named
+  // structure people search for: always in Google, like the bridges of an A-road.
+  return isTunnel(b) || (isRoadBridge(b) && /^A\s*\d/i.test(b.road)) || Object.prototype.hasOwnProperty.call(extras.bridges, b.slug);
 }
 
 /** "Merwedebrug Gorinchem" from "Merwedebrug bij Gorinchem"; "Maasbrug" from "Maasbrug (A2)" when the road follows. */
@@ -72,7 +91,7 @@ export function shortBridgeName(b) {
 /** Same as bridgeWithArticle in web/src/data/bridge-select.ts: "de Merwedebrug bij Gorinchem", "De Mark". */
 export function bridgeWithArticle(name) {
   if (/^(de|het)\s/i.test(name)) return name;
-  if (/^brug\s/i.test(name)) return `de ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  if (/^(brug|tunnel)\s/i.test(name)) return `de ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
   return `de ${name}`;
 }
 
@@ -105,12 +124,13 @@ export function roadBridgeTitle(b, variant = '', movable = isMovableBridge(b)) {
  * on every bridge), what the page holds, an alias when it fits.
  */
 export function roadBridgeDescription(b, { variant = '', aliases = [], headline = '', asOf = '', movable = isMovableBridge(b) } = {}) {
-  const ask = `Kan ik over ${bridgeWithArticle(b.name)}${roadParen(b, variant)}?`;
+  const w = crossingWords(b);
+  const ask = `Kan ik ${w.prep} ${bridgeWithArticle(b.name)}${roadParen(b, variant)}?`;
   const now = headline ? ` Stand ${asOf ? `${asOf}: ` : ''}${headline.replace(/[.\s]+$/, '')}.` : '';
   const what = movable
-    ? ' Afsluitingen, werk en brugopeningen op en rond de brug, vandaag en de komende 30 dagen.'
-    : ' Afsluitingen en werk op en rond de brug, vandaag en de komende 30 dagen.';
-  const short = ' Afsluitingen en werk op en rond de brug.';
+    ? ` Afsluitingen, werk en brugopeningen ${w.around} de brug, vandaag en de komende 30 dagen.`
+    : ` Afsluitingen en werk ${w.around} de ${w.noun}, vandaag en de komende 30 dagen.`;
+  const short = ` Afsluitingen en werk ${w.around} de ${w.noun}.`;
   const aka = aliases.length ? ` Ook: ${aliases[0]}.` : '';
   return fitText([
     `${ask}${now}${what}${aka} ${FRESHNESS}`,
@@ -126,7 +146,7 @@ export function roadBridgeDescription(b, { variant = '', aliases = [], headline 
 /** Where the bridge is and what the page answers. */
 export function roadBridgeIntro(b, movable = isMovableBridge(b)) {
   const bits = [`in de ${escapeHtml(b.road)}`];
-  if (b.water) bits.push(`over ${escapeHtml(waterWithArticle(b.water))}`);
+  if (b.water) bits.push(`${crossingWords(b).under} ${escapeHtml(waterWithArticle(b.water))}`);
   let where = bits.join(' ');
   const place = b.woonplaats && b.woonplaats !== b.gemeente ? `bij ${escapeHtml(b.woonplaats)}, gemeente ${escapeHtml(b.gemeente)}` : b.gemeente ? `in ${escapeHtml(b.gemeente)}` : '';
   const paren = [place, b.prov ? escapeHtml(b.prov) : ''].filter(Boolean).join(', ');
@@ -134,29 +154,33 @@ export function roadBridgeIntro(b, movable = isMovableBridge(b)) {
   const opens = movable
     ? ' Het is een beweegbare brug: gaat hij open voor de scheepvaart, dan staat het verkeer erover stil. De aangemelde openingen staan onder de meldingen.'
     : '';
-  return `<p>${escapeHtml(capitalize(bridgeWithArticle(b.name)))} ligt ${where}. Hieronder zie je of je er nu en de komende twee weken overheen kunt, met de auto, met vrachtverkeer of op de fiets.${opens}</p>`;
+  return `<p>${escapeHtml(capitalize(bridgeWithArticle(b.name)))} ligt ${where}. Hieronder zie je of je er nu en de komende twee weken ${crossingWords(b).through} kunt, met de auto, met vrachtverkeer of op de fiets.${opens}</p>`;
 }
 
 /** The sentence that says plainly what counts: also work just before or after the bridge. */
 export function roadBridgeScope(b, radiusKm) {
-  return `Werk vlak voor en na de brug telt mee: alle meldingen op de ${escapeHtml(b.road)} binnen ${radiusText(radiusKm)} van de brug, en meldingen die de brug bij naam noemen. Zo mis je ook een dichte op- of afrit of een afgesloten rijbaan in de aanloop naar de brug.`;
+  const n = crossingWords(b).noun;
+  return `Werk vlak voor en na de ${n} telt mee: alle meldingen op de ${escapeHtml(b.road)} binnen ${radiusText(radiusKm)} van de ${n}, en meldingen die de ${n} bij naam noemen. Zo mis je ook een dichte op- of afrit of een afgesloten rijbaan in de aanloop naar de ${n}.`;
 }
 
 /** Questions about the bridge itself; a movable bridge keeps its two questions about openings. */
 export function roadBridgeFaq(b, { radiusKm, roadHref = '', movable = isMovableBridge(b), openingsFaq = [] }) {
   const the = bridgeWithArticle(b.name);
+  const w = crossingWords(b);
   const r = escapeHtml(b.road);
   const authority = /^A/i.test(b.road)
-    ? `De ${r} is een rijksweg; de brug is in beheer bij Rijkswaterstaat. Vragen over de brug zelf kun je kwijt bij de gratis Landelijke Informatielijn 0800-8002.`
+    ? isTunnel(b)
+      ? `De ${r} is een rijksweg; Rijkswaterstaat is de wegbeheerder. Vragen over de weg kun je kwijt bij de gratis Landelijke Informatielijn 0800-8002.`
+      : `De ${r} is een rijksweg; de brug is in beheer bij Rijkswaterstaat. Vragen over de brug zelf kun je kwijt bij de gratis Landelijke Informatielijn 0800-8002.`
     : `Bij elke melding staat welke wegbeheerder haar heeft aangemeld; bij hem kun je terecht met vragen over de uitvoering.`;
   return [
     {
       q: `Is ${the} dicht?`,
-      a: `Het antwoord staat bovenaan deze pagina, voor nu en voor elke dag van de komende twee weken. Een afsluiting van de brug zelf telt mee, ook als maar één richting dicht is. Is alleen een op- of afrit vlak ervoor dicht, dan staat dat er apart bij en kun je over de brug zelf gewoon door. ${authority}`,
+      a: `Het antwoord staat bovenaan deze pagina, voor nu en voor elke dag van de komende twee weken. Een afsluiting van de ${w.noun} zelf telt mee, ook als maar één richting dicht is. Is alleen een op- of afrit vlak ervoor dicht, dan staat dat er apart bij en kun je ${w.prep} de ${w.noun} zelf gewoon door. ${authority}`,
     },
     {
       q: `Welke meldingen tellen mee voor ${the}?`,
-      a: `Alle meldingen op de ${r} binnen ${radiusText(radiusKm)} van de brug, gemeten tot de dichtstbijzijnde plek van het traject, en meldingen die ${escapeHtml(the)} bij naam noemen. Werk op een andere weg vlakbij telt niet mee.${roadHref ? ` De hele ${r} staat op <a href="${escapeHtml(roadHref)}">de pagina van de ${r}</a>.` : ''}`,
+      a: `Alle meldingen op de ${r} binnen ${radiusText(radiusKm)} van de ${w.noun}, gemeten tot de dichtstbijzijnde plek van het traject, en meldingen die ${escapeHtml(the)} bij naam noemen. Werk op een andere weg vlakbij telt niet mee.${roadHref ? ` De hele ${r} staat op <a href="${escapeHtml(roadHref)}">de pagina van de ${r}</a>.` : ''}`,
     },
     ...(movable ? openingsFaq : []),
   ];
@@ -188,14 +212,14 @@ export function orderAlong(bridges) {
   return [...bridges].sort(height >= width ? (a, b) => b.lat - a.lat : (a, b) => a.lon - b.lon);
 }
 
-const linkOf = (b, sub) => ({ name: b.name, href: `/brug/${b.slug}/`, sub });
+const linkOf = (b, sub) => ({ name: b.name, href: crossingHref(b), sub });
 
 /** "Bruggen op de A27" on /weg/a27/: the road's bridges along the road, with their water. */
 export function bridgesOnRoad(model, road) {
   const own = model.lists.bridges.filter((b) => isRoadBridge(b) && b.road.toUpperCase() === road.road.toUpperCase());
   return orderAlong(own)
-    .filter((b) => linkable(model, `/brug/${b.slug}/`))
-    .map((b) => linkOf(b, [b.water ? `over ${waterWithArticle(b.water)}` : '', b.woonplaats || b.gemeente].filter(Boolean).join(' · ')));
+    .filter((b) => linkable(model, crossingHref(b)))
+    .map((b) => linkOf(b, [b.water ? `${crossingWords(b).under} ${waterWithArticle(b.water)}` : '', b.woonplaats || b.gemeente].filter(Boolean).join(' · ')));
 }
 
 /** Bridges in a gemeente, or at a woonplaats: road bridges first, then by name. */
@@ -204,7 +228,7 @@ export function bridgesInPlace(model, page) {
   const pool = page.kind === 'gemeente' ? model.index.bridgesByGemeente.get(p.naam) ?? [] : (model.index.bridgesByGemeente.get(p.gemeente) ?? []).filter((b) => b.woonplaats === p.naam);
   return [...pool]
     .sort((a, b) => Number(isRoadBridge(b)) - Number(isRoadBridge(a)) || a.name.localeCompare(b.name, 'nl'))
-    .filter((b) => linkable(model, `/brug/${b.slug}/`))
+    .filter((b) => linkable(model, crossingHref(b)))
     .map((b) => linkOf(b, [b.road, b.water].filter(Boolean).join(' · ')));
 }
 
@@ -233,7 +257,9 @@ export function roadBridgeVars(model, page, { variant, snap, href, roadEntry }) 
     roadSlug: roadEntry?.slug ?? '',
     gemeenteSlug: gem?.slug ?? '',
     heading: `${b.name}${variant ? ` (${variant})` : ''}`,
-    question: `Kan ik over ${the}?`,
+    question: `Kan ik ${crossingWords(b).prep} ${the}?`,
+    isTunnel: isTunnel(b),
+    crossing: isTunnel(b) ? 'tunnel' : 'bridge',
     theName: the,
     hasAliases: aliases.length > 0,
     aliasText: joinDutch(aliases),
@@ -244,7 +270,7 @@ export function roadBridgeVars(model, page, { variant, snap, href, roadEntry }) 
     snapshotList: snap?.listHtml ?? '',
     hasOpeningsSnapshot: openings !== '',
     snapshotOpenings: openings,
-    emptyHtml: `<p><strong>Geen meldingen voor ${escapeHtml(the)}.</strong> Op dit moment zijn er bij NDW geen actuele of geplande werkzaamheden, afsluitingen of files op de brug of op de ${escapeHtml(b.road)} vlak ervoor en erna bekend. Kijk op <a href="${escapeHtml(href)}">de kaart</a> voor de omgeving.</p>`,
+    emptyHtml: `<p><strong>Geen meldingen voor ${escapeHtml(the)}.</strong> Op dit moment zijn er bij NDW geen actuele of geplande werkzaamheden, afsluitingen of files ${crossingWords(b).on} de ${crossingWords(b).noun} of op de ${escapeHtml(b.road)} vlak ervoor en erna bekend. Kijk op <a href="${escapeHtml(href)}">de kaart</a> voor de omgeving.</p>`,
     radiusKm,
     aliases,
   };

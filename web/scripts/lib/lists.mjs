@@ -1,5 +1,5 @@
 /**
- * Static lists (roads, places/municipalities, bridges) for the page generator.
+ * Static lists (roads, places/municipalities, bridges, tunnels) for the page generator.
  *
  * Lookup order: `--lists <dir>` → `pipeline/static/` → `web/public/lists/` → built-in sample.
  * The `slug` fields in the files are final (produced by A with `slugify()`); never re-slug.
@@ -8,7 +8,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const LIST_FILES = ['wegen.json', 'plaatsen.json', 'bruggen.json'];
+export const LIST_FILES = ['wegen.json', 'plaatsen.json', 'bruggen.json', 'tunnels.json'];
 
 /* ------------------------------------------------------------------------------------------ */
 /* Built-in sample (used until A's generators have produced the real files)                   */
@@ -169,11 +169,15 @@ export function loadLists({ repoRoot, webRoot, listsDir, warn = console.warn }) 
   const wegen = pick('wegen.json', 'roads', (j) => Array.isArray(j?.roads));
   const plaatsen = pick('plaatsen.json', 'plaatsen', (j) => Array.isArray(j?.gemeenten) && Array.isArray(j?.woonplaatsen));
   const bruggen = pick('bruggen.json', 'bridges', (j) => Array.isArray(j?.bridges));
+  const tunnelFile = pick('tunnels.json', 'tunnels', (j) => Array.isArray(j?.tunnels));
 
   const roads = (wegen ? wegen.roads : sample.roads).filter(validRoad);
   const gemeenten = (plaatsen ? plaatsen.gemeenten : sample.gemeenten).filter(validPlace);
   const woonplaatsen = (plaatsen ? plaatsen.woonplaatsen : sample.woonplaatsen).filter(validPlace);
-  const bridges = (bruggen ? bruggen.bridges : sample.bridges).filter(validBridge);
+  // Tunnels share the page of a bridge in a road (/tunnel/<slug>/, bridge-pages.mjs isTunnel): they
+  // travel in the same list, marked `kind: 'tunnel'`. Without the file there are none (no sample).
+  const tunnels = (tunnelFile ? tunnelFile.tunnels : []).filter((t) => validBridge(t) && nonEmpty(t.road)).map((t) => ({ ...t, kind: 'tunnel' }));
+  const bridges = [...(bruggen ? bruggen.bridges : sample.bridges).filter(validBridge), ...tunnels];
 
   return { roads, gemeenten, woonplaatsen, bridges, sources, isSample: !wegen && !plaatsen && !bruggen };
 }

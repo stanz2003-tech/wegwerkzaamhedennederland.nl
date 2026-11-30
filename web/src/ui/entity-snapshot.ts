@@ -8,6 +8,7 @@
  * fase 2). Every snapshot names the moment of its data, so it never passes for the live state.
  * Pure, no DOM; the page script replaces it with the live answer and list.
  */
+import { crossingAround } from '../data/crossing';
 import { answerFor, type AnswerSubject } from '../data/answer';
 import { splitForEntity } from '../data/entity';
 import { indexItemFromFeature } from '../data/entity-file';
@@ -122,7 +123,7 @@ export function entitySnapshot(input: SnapshotInput): EntitySnapshot {
   const sections = entitySections({ subjectKind: subject.kind, mode: 'auto', active, upcoming, now, listOpts });
   const { html, more } = renderSectionsHtml(sections, now, listOpts, input.limit ?? SNAPSHOT_ROWS);
   const where = input.bridge
-    ? `op en rond ${input.bridge}`
+    ? crossingAround(input.bridge)
     : subject.kind === 'road'
       ? `op de ${subject.name}`
       : subject.kind === 'gemeente'

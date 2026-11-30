@@ -16,7 +16,7 @@
 import { roadNumber } from './lists.mjs';
 import { escapeHtml } from './render.mjs';
 import { bridgesProvAnchor } from './fragments.mjs';
-import { isRoadBridge } from './bridge-pages.mjs';
+import { crossingHref, isRoadBridge } from './bridge-pages.mjs';
 import { FRESHNESS, fitText, fitTitle, mapHref, roadKind } from './text.mjs';
 
 /** Bridges listed on a province page; the rest stand on /bruggen/ under the province's heading. */
@@ -113,9 +113,9 @@ export function roadsInProvince(model, province) {
 /** Bridges of the province with a page in Google: bridges in a road first, then by name. */
 export function bridgesInProvince(model, province) {
   return [...(model.index.bridgesByProv.get(province.name) ?? [])]
-    .filter((b) => linkable(model, `/brug/${b.slug}/`))
+    .filter((b) => linkable(model, crossingHref(b)))
     .sort((a, b) => Number(isRoadBridge(b)) - Number(isRoadBridge(a)) || a.name.localeCompare(b.name, 'nl'))
-    .map((b) => ({ name: b.name, href: `/brug/${b.slug}/`, sub: [b.road, b.water, b.woonplaats || b.gemeente].filter(Boolean).join(' · ') }));
+    .map((b) => ({ name: b.name, href: crossingHref(b), sub: [b.road, b.water, b.woonplaats || b.gemeente].filter(Boolean).join(' · ') }));
 }
 
 /**
@@ -164,7 +164,7 @@ export function provinceContext(model, page, { base }) {
     roadCount: roads.length,
     bridges,
     hasBridges: bridges.length > 0,
-    bridgesTitle: `Bruggen in ${province.name}`,
+    bridgesTitle: `${allBridges.some((l) => l.href.startsWith('/tunnel/')) ? 'Bruggen en tunnels' : 'Bruggen'} in ${province.name}`,
     bridgeCount: allBridges.length,
     moreBridges: allBridges.length > bridges.length,
     moreBridgesHref: `/bruggen/#${bridgesProvAnchor(province.name)}`,
