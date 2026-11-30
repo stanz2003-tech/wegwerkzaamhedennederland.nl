@@ -303,6 +303,15 @@ niet vanzelf terug. Twee dingen die bij "gemak voorop" passen en geen account vr
 Meldingen per mail of pushbericht ("mail me als mijn straat dichtgaat") is de sterkste vorm, maar
 vraagt een dienst die adressen bewaart en berichten stuurt. Dat is een eigen project.
 
+**"Bewaar deze plek", gebouwd op 30 november.** Een knop in de kop van elke weg-, plaats-, brug- en
+tunnelpagina bewaart de pagina in de browser (localStorage `wegwerk:plekken`, hooguit zes, alleen
+adres en naam; `web/src/data/saved-places.ts`, `web/src/ui/saved-places.ts`). "Jouw plekken" staat
+daarna onder het kruimelpad van elke tekstpagina en in het paneel van de kaart. Een klein script in
+de kop zet de ruimte voor die rij klaar vóór de eerste weergave, dus de pagina verspringt niet.
+Cookie- en privacypagina noemen de opslag. Nog niet gedaan: het oordeel van nu bij elke bewaarde
+plek ("A27 · dicht"); dat vraagt per bewaarde plek een extra databestand op elke pagina.
+Meten: Cloudflare, paginaweergaven per bezoek en terugkerende bezoeken, half december.
+
 ---
 
 ## 3. Meer pagina's per bezoek

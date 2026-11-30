@@ -1053,6 +1053,59 @@
   white-space: nowrap;
 }
 
+/* ---------------------------------------------------------------------------------------- */
+/* "Bewaar deze plek" and "Jouw plekken" (ui/saved-places.ts, data/saved-places.ts)          */
+/*                                                                                           */
+/* The row is shown only when the head's inline script found saved places other than this    */
+/* page (:root[data-saved]), before the first paint: it never pushes the page down later.     */
+/* ---------------------------------------------------------------------------------------- */
+
+.saved-places {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  min-height: var(--touch);
+  margin: 0 0 var(--s-4);
+}
+
+:root[data-saved] .saved-places {
+  display: flex;
+}
+
+.saved-places__label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.save-place {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+.save-place__icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.save-place[aria-pressed="true"] .save-place__icon path {
+  fill: var(--accent);
+  stroke: var(--accent-ink);
+}
+
+@media print {
+  .saved-places, .save-place { display: none; }
+}
+
 .quick-links {
   display: flex;
   flex-wrap: wrap;

@@ -4,6 +4,7 @@
  * stamp. Everything is defensive: a page must keep working (pre-rendered) when data or a
  * single widget fails, so nothing here throws.
  */
+import { mountSavedPlaces } from './saved-places';
 import { loadMeta } from '../data/load';
 import { toMs } from '../data/time';
 import { slugify, type Meta } from '../data/types';
@@ -47,6 +48,7 @@ export function bootPage(): PageBoot {
   wireCmpLinks(() => showToast(NO_CMP_TEXT));
   mountAnalytics();
   wireDetailsDeepLinks();
+  mountSavedPlaces();
 
   const meta: Promise<Meta | null> = topbar
     ? hydrateLivePill(topbar)

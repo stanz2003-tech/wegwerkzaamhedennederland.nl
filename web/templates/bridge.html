@@ -14,12 +14,15 @@
     </ol>
   </nav>
 
+<!-- @saved-places -->
+
   <header class="entity-hero entity-hero--{{#if isTunnel}}tunnel{{else}}brug{{/if}}">
     {{#if isTunnel}}<span class="badge badge--tunnel badge--xl" aria-hidden="true">Tunnel</span>{{else}}<span class="badge badge--brug badge--xl" aria-hidden="true">Brug</span>{{/if}}
     <div class="entity-hero__text">
       <p class="entity-hero__kicker">{{kicker}}</p>
       <h1>{{heading}}</h1>
       {{#if hasAliases}}<p class="entity-hero__aka">Ook bekend als {{aliasText}}</p>{{/if}}
+      <button class="btn btn--secondary save-place" type="button" data-save-place data-name="{{name}}" aria-pressed="false"><svg class="save-place__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span data-save-label>Bewaar deze plek</span></button>
       <div class="entity-hero__intro">{{{intro}}}</div>
       <dl class="entity-facts">
         {{#if road}}<div class="entity-facts__item"><dt>Weg</dt><dd>{{#if roadHref}}<a href="{{roadHref}}">{{road}}</a>{{else}}{{road}}{{/if}}</dd></div>{{/if}}
