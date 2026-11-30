@@ -5,7 +5,7 @@ title: Cookiebeleid
 description: Welke cookies en browseropslag Wegwerk gebruikt, en hoe je toestemming voor advertentiecookies geeft, weigert en op elk moment weer intrekt.
 heading: Cookiebeleid
 kicker: Juridisch
-lead: Wegwerk werkt zonder tracking. De site slaat één voorkeur op in je browser en plaatst advertentiecookies alleen nadat je daar toestemming voor hebt gegeven. Weigeren is net zo makkelijk als accepteren en heeft geen gevolgen voor het gebruik van de kaart.
+lead: Wegwerk werkt zonder tracking. De site slaat je voorkeuren op in je eigen browser en plaatst advertentiecookies alleen nadat je daar toestemming voor hebt gegeven. Weigeren is net zo makkelijk als accepteren en heeft geen gevolgen voor het gebruik van de kaart.
 updated: 2026-10-16
 ---
 
@@ -18,6 +18,7 @@ Een cookie is een klein tekstbestand dat een website in je browser zet en bij ee
 | Naam | Soort | Geplaatst door | Doel | Bewaartermijn |
 |---|---|---|---|---|
 | `theme` | localStorage | Wegwerk (first party) | Onthoudt of je het lichte of donkere thema hebt gekozen. Kies je niets, dan volgt de site de instelling van je apparaat. | Tot je de browsergegevens wist |
+| `wegwerk:plekken` | localStorage | Wegwerk (first party) | De wegen, plaatsen, bruggen en tunnels die je met **Bewaar deze plek** hebt bewaard (hooguit zes), zodat ze bovenaan elke pagina onder **Jouw plekken** staan. Alleen het adres en de naam van de pagina; het blijft in je eigen browser. Nog een keer op de knop drukken haalt een plek weg. | Tot je de plek weghaalt of de browsergegevens wist |
 
 Meer bewaren we niet. De kaartpositie, filters en de geselecteerde melding staan in het webadres (de URL), zodat je ze kunt delen; ze worden niet opgeslagen.
 

@@ -570,6 +570,65 @@
 /* ------------------------------------------------------------------ closed motorways */
 /* "Nu dicht op snelwegen: [A2] [A27] …" at national zoom (ui/closed-roads.ts). Every badge is a
    44 px link to the road page (or, without a known page, a button that opens road mode). */
+/* "Jouw plekken" on the map (ui/saved-places.ts): the same rule as the text pages (pages.css),
+   shown only when the head's inline script found saved places. */
+.saved-places {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: 0 0 var(--s-3);
+}
+
+:root[data-saved] .saved-places {
+  display: flex;
+}
+
+/* Laid out like "Nu dicht op snelwegen" right under it (.closed-roads). */
+.panel__saved {
+  gap: var(--s-1) var(--s-2);
+  padding: var(--s-1) var(--s-3) 0 var(--s-4);
+}
+
+.panel__saved .saved-places__label {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.panel__saved [data-saved-list] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel__saved a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  text-decoration: none;
+}
+
+.panel__saved .chip {
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.panel__saved a:hover .chip,
+.panel__saved .chip:hover { border-color: var(--text-3); }
+.panel__saved a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 .closed-roads {
   display: flex;
   flex-wrap: wrap;

@@ -41,6 +41,8 @@
             document.documentElement.dataset.theme = t;
           }
         } catch (e) {}
+        // Saved places ("Jouw plekken", ui/saved-places.ts): reserve the row before the first paint.
+        try{var s=JSON.parse(localStorage.getItem('wegwerk:plekken')||'[]'),n=0,i;for(i=0;i<s.length;i++){if(s[i]&&s[i].href!==location.pathname){n++;}}if(n){document.documentElement.dataset.saved=String(n);}}catch(e){}
       })();
     </script>
 
@@ -162,6 +164,10 @@
             <div class="panel__stale" data-stale hidden></div>
             <!-- National zoom only: the motorways with a closure, each a button into road mode. Right
                  under the header, so it is in view on a phone's half-open sheet (review 2026-10-16). -->
+            <nav class="saved-places panel__saved" id="saved-places" aria-labelledby="saved-places-title">
+              <p class="saved-places__label" id="saved-places-title">Jouw plekken</p>
+              <ul class="chips chips--badges" data-saved-list></ul>
+            </nav>
             <div class="panel__roads closed-roads" data-closed-roads hidden></div>
             <!-- Route mode (ui/route-controller.ts): the "Route plannen" bar, its form, the route card. -->
             <div class="panel__route" id="route-panel" data-route hidden></div>

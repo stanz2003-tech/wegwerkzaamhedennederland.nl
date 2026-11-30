@@ -83,3 +83,4 @@ export const deepLink = await load('ui/deep-link.ts');
 export const mapData = await load('ui/map-data.ts');
 export const panelAd = await load('ui/panel-ad.ts');
 export const bottomAnchor = await load('ui/bottom-anchor.ts');
+export const savedPlaces = await load('data/saved-places.ts');

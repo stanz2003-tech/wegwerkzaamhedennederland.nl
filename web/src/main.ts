@@ -40,6 +40,7 @@ import { adoptHashState, normalizeRoadParam, readStoredMode, readUrlState, store
 import { verdictFor } from './data/verdict';
 import { AppMap, NL_CENTER, NL_LAND_BOUNDS, NL_ZOOM } from './map/map';
 import { renewableSlot, wireCmpLinks } from './ui/ads';
+import { mountSavedPlaces } from './ui/saved-places';
 import { createPanelAd } from './ui/panel-ad';
 import { announce } from './ui/announce';
 import { mountAnalytics } from './ui/analytics';
@@ -123,6 +124,7 @@ const roadOutline = createRoadOutline(() => map);
 
 const topbar = mountTopbar();
 mountAnalytics();
+mountSavedPlaces();
 wireCmpLinks(() => showToast('Er worden nu geen advertenties of advertentiecookies gebruikt.'));
 
 const stageEl = el<HTMLElement>('[data-stage]');
