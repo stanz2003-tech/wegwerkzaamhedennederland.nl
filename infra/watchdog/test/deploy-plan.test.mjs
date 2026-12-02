@@ -40,3 +40,32 @@ test(`only within ${DEPLOY_WINDOW_MS / 3_600_000} hours after a slot; GitHub's o
 test('without the run list it never starts a build blind', () => {
   assert.equal(deployDecision({ nowMs: at('2026-12-02T04:46:00Z'), deployRuns: null }).action, 'none');
 });
+
+// Review 2026-12-02: one Intl.DateTimeFormat per call cost 42 ms on a cold start and 2.7 ms a
+// tick warm, against the 10 ms CPU of the Workers Free plan, which would also stop the chain
+// restart. The offset is plain arithmetic now (the EU rule); this proves it matches Intl.
+test('the Amsterdam offset matches Intl every half hour around both switches, 2026–2028', async () => {
+  const { amsterdamOffsetMs } = await import('../deploy-plan.mjs');
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const intlOffset = (ms) => {
+    const p = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(ms / 60_000) * 60_000;
+  };
+  for (const around of ['2026-03-29', '2026-10-25', '2027-03-28', '2027-10-31', '2028-03-26', '2028-10-29', '2026-12-31', '2027-07-01']) {
+    const mid = Date.parse(`${around}T01:00:00Z`);
+    for (let ms = mid - 36 * 3_600_000; ms <= mid + 36 * 3_600_000; ms += 1_800_000) {
+      assert.equal(amsterdamOffsetMs(ms), intlOffset(ms), new Date(ms).toISOString());
+    }
+  }
+});
+
+test('a tick costs well under a millisecond of slot maths', async () => {
+  const { inDeployWindow } = await import('../deploy-plan.mjs');
+  const now = Date.parse('2026-12-02T04:46:00Z');
+  const t = performance.now();
+  for (let i = 0; i < 1000; i++) {
+    inDeployWindow(now + i * 300_000);
+    deployDecision({ nowMs: now + i * 300_000, deployRuns: [] });
+  }
+  assert.ok((performance.now() - t) / 1000 < 0.2, 'average per tick under 0.2 ms');
+});

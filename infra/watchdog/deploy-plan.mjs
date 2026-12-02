@@ -26,16 +26,23 @@ export const DEPLOY_WINDOW_MS = 3 * 3_600_000;
 const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'requested', 'pending']);
 const DAY_MS = 86_400_000;
 
-/** Amsterdam's offset from UTC at `ms`, in ms. */
-function amsterdamOffsetMs(ms) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Amsterdam', hourCycle: 'h23',
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-    }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]),
-  );
-  const local = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-  return local - Math.floor(ms / 60_000) * 60_000;
+const HOUR_MS = 3_600_000;
+
+/** 01:00 UTC on the last Sunday of `month` (0-based) of `year`: when EU summer time starts or ends. */
+function lastSundayOneUtc(year, month) {
+  const last = new Date(Date.UTC(year, month + 1, 0));
+  return Date.UTC(year, month, last.getUTCDate() - last.getUTCDay(), 1);
+}
+
+/**
+ * Amsterdam's offset from UTC at `ms`: +2 h from the last Sunday of March to the last Sunday of
+ * October (01:00 UTC both), +1 h otherwise. Plain arithmetic on purpose: one Intl.DateTimeFormat
+ * per call cost 42 ms on a cold Worker start, against 10 ms of CPU on the Free plan (review
+ * 2026-12-02). test/deploy-plan.test.mjs checks it against Intl around every switch to 2028.
+ */
+export function amsterdamOffsetMs(ms) {
+  const year = new Date(ms).getUTCFullYear();
+  return ms >= lastSundayOneUtc(year, 2) && ms < lastSundayOneUtc(year, 9) ? 2 * HOUR_MS : HOUR_MS;
 }
 
 /** The UTC instant of hh:mm Amsterdam time on the Amsterdam day of `dayMs`. */
