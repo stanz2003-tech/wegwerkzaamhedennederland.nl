@@ -21,7 +21,8 @@
 .app__stage {
   position: relative;
   height: calc(100dvh - var(--topbar-h) - var(--anchor-h, 0px));
-  min-height: 380px;
+  /* The floor gives way to the anchor too: a fixed 380 px would push the stage back under it. */
+  min-height: calc(380px - var(--anchor-h, 0px));
   overflow: hidden;
   /* `clip` also refuses programmatic scrolling: a focus() in the sheet used to scroll the stage
      itself and push the map out while the sheet said 'half' (toeg-8). */

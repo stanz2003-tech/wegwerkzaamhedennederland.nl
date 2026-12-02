@@ -236,7 +236,7 @@ export function mountPanel(panel: HTMLElement, handle: HTMLElement, host: HTMLEl
       const h = hostHeight();
       if (h === lastHost) return;
       lastHost = h;
-      apply(false);
+      if (!dragging) apply(false);
     }).observe(host);
   }
   apply(false);

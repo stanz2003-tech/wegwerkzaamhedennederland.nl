@@ -26,6 +26,7 @@ interface FocusRow {
   closest(selector: string): unknown;
   scrollIntoView(options: ScrollIntoViewOptions): void;
   setAttribute(name: string, value: string): void;
+  focus(options: FocusOptions): void;
 }
 
 interface Foldable {
@@ -68,5 +69,7 @@ export function focusMelding(root: FocusRoot, id: string): FocusRow | null {
   row.classList.add('is-focus');
   row.setAttribute('aria-current', 'true');
   row.scrollIntoView({ block: 'center' });
+  // "Toon meer" moves the keyboard focus to its next row; it belongs on this one.
+  row.focus({ preventScroll: true });
   return row;
 }

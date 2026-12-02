@@ -133,8 +133,9 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
   let map: EntityMap | null = null;
   const byId = new Map(rows.map((r) => [r.id, r]));
 
-  const renderList = (state: ForecastState): void => {
-    if (!listEl) return;
+  /** Renders the list for `state`; returns the ids it lists (also those behind "Toon meer"). */
+  const renderList = (state: ForecastState): ReadonlySet<string> => {
+    if (!listEl) return new Set();
     const listOpts = {
       mode: state.mode,
       at: state.at,
@@ -147,7 +148,7 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
     if (state.items === null) {
       const sections = entitySections({ subjectKind: opts.subject.kind, mode: state.mode, active, upcoming, now, listOpts });
       renderEntityList(listEl, sections, now, listOpts);
-      return;
+      return new Set(sections.flatMap((s) => s.items.map((it) => it.id)));
     }
     const listed = state.items.map((it) => byId.get(it.f.properties.id)).filter((it): it is IndexItem => it !== undefined);
     const title =
@@ -158,6 +159,7 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
     if (listed.length === 0) {
       renderEntityNotice(listEl, `Niets gemeld ${title.toLowerCase()} voor ${state.mode === 'auto' ? "auto's" : state.mode === 'vracht' ? 'vrachtverkeer' : 'fietsers'}.`);
     }
+    return new Set(listed.map((it) => it.id));
   };
 
   // "Op de grote kaart" next to the small map: the same question on the big map (zoek-10).
@@ -209,12 +211,13 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
     });
     state = block.getState();
   }
-  renderList(state);
+  const shown = renderList(state);
   syncMapLink(state);
   syncBar(state);
   // Came from "Meer over deze werkzaamheden" on the map (#melding=<id>): open on that melding.
+  // Only when this list shows it: one that ended, or falls on another day, leaves the list as it is.
   const fromMap = meldingFromHash(location.hash);
-  if (fromMap && listEl) focusMelding(listEl, fromMap);
+  if (fromMap && listEl && shown.has(fromMap)) focusMelding(listEl, fromMap);
 
   map = await mountPageMap(judged(source.items, state.mode, state.at, state.window), opts.view, {
     contextQuery: () => mapContextQuery(state.mode, state.selection),

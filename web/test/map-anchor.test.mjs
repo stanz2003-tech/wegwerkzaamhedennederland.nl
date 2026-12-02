@@ -67,10 +67,14 @@ describe('the map page around the anchor', () => {
   it('the stage ends above the anchor (also without dvh support)', () => {
     assert.match(app, /height: calc\(100dvh - var\(--topbar-h\) - var\(--anchor-h, 0px\)\);/);
     assert.match(app, /height: calc\(100vh - var\(--topbar-h\) - var\(--anchor-h, 0px\)\);/);
+    // Review 2026-12-02: a fixed 380 px floor would push the stage back under the anchor on a short screen.
+    assert.match(app, /min-height: calc\(380px - var\(--anchor-h, 0px\)\);/);
+    assert.doesNotMatch(app, /min-height: 380px;/);
   });
 
   it('the sheet follows a stage that changes height (its snap heights come from the stage)', () => {
     assert.match(panel, /new ResizeObserver\(\(\) => \{[^}]*hostHeight\(\)/);
+    assert.match(panel, /lastHost = h;\s*if \(!dragging\) apply\(false\);/, 'never under a finger that drags the sheet');
   });
 
   it('the map page reserves the room and loads the AdSense script after its own start-up', () => {

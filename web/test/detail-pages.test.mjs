@@ -7,6 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { entityPages, uiDetail } from './helpers/src.mjs';
 
 const NOW = Date.parse('2026-11-16T10:00:00Z');
@@ -185,6 +186,15 @@ describe('detail: one clear button to more about this melding', () => {
 });
 
 describe('the melding from the map on its page', () => {
+  // Review 2026-12-02: a melding the page does not list (ended, another day picked) made
+  // focusMelding press every "Toon meer" and leave the whole list open with nothing marked.
+  it('looks for the melding only when the list shows it', () => {
+    const page = readFileSync(new URL('../src/pages/entity-page.ts', import.meta.url), 'utf8');
+    assert.ok(page.includes('const renderList = (state: ForecastState): ReadonlySet<string> =>'), 'renderList tells which ids it lists');
+    assert.ok(page.includes('const shown = renderList(state);'));
+    assert.ok(page.includes('if (fromMap && listEl && shown.has(fromMap)) focusMelding(listEl, fromMap);'));
+  });
+
   it('reads only a plain melding id from the address', async () => {
     const { meldingFocus } = await import('./helpers/src.mjs');
     assert.equal(meldingFocus.meldingFromHash('#melding=a27-1'), 'a27-1');
@@ -201,11 +211,13 @@ describe('the melding from the map on its page', () => {
     const details = { open: false, parentElement: null };
     const classes = new Set();
     let scrolled = null;
+    let focused = null;
     const row = {
       classList: { add: (c) => classes.add(c) },
       closest: (sel) => (sel === 'details' ? details : null),
       scrollIntoView: (opts) => { scrolled = opts; },
       setAttribute() {},
+      focus: (opts) => { focused = opts; },
     };
     let asked = '';
     const root = { querySelector: (sel) => { asked = sel; return sel.includes('a27-1') ? row : null; }, querySelectorAll: () => [] };
@@ -214,12 +226,13 @@ describe('the melding from the map on its page', () => {
     assert.equal(details.open, true);
     assert.ok(classes.has('is-focus'));
     assert.deepEqual(scrolled, { block: 'center' });
+    assert.deepEqual(focused, { preventScroll: true }, 'keyboard focus on the row, not on a row "Toon meer" left it on');
     assert.equal(meldingFocus.focusMelding(root, 'other'), null, 'not on this page: nothing happens');
   });
 
   it('presses "Toon meer" until the melding shows, and stops when there is no more', async () => {
     const { meldingFocus } = await import('./helpers/src.mjs');
-    const row = { classList: { add() {} }, closest: () => null, scrollIntoView() {}, setAttribute() {} };
+    const row = { classList: { add() {} }, closest: () => null, scrollIntoView() {}, setAttribute() {}, focus() {} };
     let batches = 0;
     const more = { click: () => { batches += 1; } };
     // The melding is in the third batch: two presses of "Toon meer" bring it in.
