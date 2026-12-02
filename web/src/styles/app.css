@@ -15,11 +15,14 @@
 }
 
 /* The map stage is exactly one viewport minus the top bar, so the text section starts
-   right at the fold and the page scrolls naturally into it. */
+   right at the fold and the page scrolls naturally into it. While Google's anchor ad stands at
+   the bottom of the screen (`--anchor-h`, ui/bottom-anchor.ts) the stage ends above it: the sheet
+   with the search box and the map controls never lie under the ad. */
 .app__stage {
   position: relative;
-  height: calc(100dvh - var(--topbar-h));
-  min-height: 380px;
+  height: calc(100dvh - var(--topbar-h) - var(--anchor-h, 0px));
+  /* The floor gives way to the anchor too: a fixed 380 px would push the stage back under it. */
+  min-height: calc(380px - var(--anchor-h, 0px));
   overflow: hidden;
   /* `clip` also refuses programmatic scrolling: a focus() in the sheet used to scroll the stage
      itself and push the map out while the sheet said 'half' (toeg-8). */
@@ -39,7 +42,7 @@
 /* Fallback for browsers without dvh support (older Safari). */
 @supports not (height: 100dvh) {
   .app__stage {
-    height: calc(100vh - var(--topbar-h));
+    height: calc(100vh - var(--topbar-h) - var(--anchor-h, 0px));
   }
 }
 

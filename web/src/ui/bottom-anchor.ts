@@ -87,3 +87,23 @@ export function watchBottomAnchor(report: (px: number) => void, env: AnchorEnv =
   env.onChange(check);
   check();
 }
+
+/** The custom property the map page lays out with: px of the bottom edge the anchor takes. */
+export const ANCHOR_ROOM_VAR = '--anchor-h';
+
+interface StyleTarget {
+  style: { setProperty(name: string, value: string): void; removeProperty(name: string): void };
+}
+
+/**
+ * The map page (Stan, 2026-12-02): publishes the anchor's height as `--anchor-h` on `target`, so
+ * the stage with the map and the sheet ends above the anchor (styles/app.css). Nothing of the
+ * page lies under the ad and no button stands against it. Folded away, the anchor leaves a sliver
+ * and the stage grows back; gone, the property goes too.
+ */
+export function reserveAnchorRoom(target: StyleTarget, env?: AnchorEnv): void {
+  watchBottomAnchor((px) => {
+    if (px > 0) target.style.setProperty(ANCHOR_ROOM_VAR, `${px}px`);
+    else target.style.removeProperty(ANCHOR_ROOM_VAR);
+  }, env);
+}

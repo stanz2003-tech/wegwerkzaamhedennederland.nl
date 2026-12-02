@@ -228,6 +228,17 @@ export function mountPanel(panel: HTMLElement, handle: HTMLElement, host: HTMLEl
   // so a resize that does not cross the mobile breakpoint (rotation, the mobile URL bar) leaves
   // both stale: the sheet lands at the wrong height and the map controls no longer sit above it.
   window.addEventListener('resize', () => apply(false));
+  // The stage itself also changes height without a window resize: it ends above Google's anchor
+  // ad while that is there (styles/app.css), and the snap heights are fractions of the stage.
+  if ('ResizeObserver' in window) {
+    let lastHost = hostHeight();
+    new ResizeObserver(() => {
+      const h = hostHeight();
+      if (h === lastHost) return;
+      lastHost = h;
+      if (!dragging) apply(false);
+    }).observe(host);
+  }
   apply(false);
 
   const scrollTo = (target: HTMLElement, align: 'start' | 'nearest' = 'start'): void => {

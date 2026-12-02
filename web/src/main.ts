@@ -39,7 +39,8 @@ import type { Category, ItemFeature } from './data/types';
 import { adoptHashState, normalizeRoadParam, readStoredMode, readUrlState, storeMode, writeUrlState, type HistoryMarker, type UrlState } from './data/url-state';
 import { verdictFor } from './data/verdict';
 import { AppMap, NL_CENTER, NL_LAND_BOUNDS, NL_ZOOM } from './map/map';
-import { renewableSlot, wireCmpLinks } from './ui/ads';
+import { loadAdsForMap, renewableSlot, wireCmpLinks } from './ui/ads';
+import { reserveAnchorRoom } from './ui/bottom-anchor';
 import { mountSavedPlaces } from './ui/saved-places';
 import { createPanelAd } from './ui/panel-ad';
 import { announce } from './ui/announce';
@@ -448,6 +449,8 @@ const paintDetail = detail.paint;
 /* ------------------------------------------------------------------ UI mounts */
 
 const panel = mountPanel(panelEl, handleEl, stageEl);
+// Google's anchor ad at the bottom of the screen: the stage (map and sheet) ends above it.
+reserveAnchorRoom(document.documentElement);
 panel.onChange(() => {
   updatePadding();
   map?.resize();
@@ -862,4 +865,7 @@ window.addEventListener('popstate', () => {
   if (panel.isMobile()) panel.snap('half');
 });
 
-void boot();
+// The AdSense script (Google's anchor ad, and the ad in an opened melding) only once the map and
+// its data are there (ui/ads.ts `loadAdsForMap`).
+const booted = boot();
+loadAdsForMap(booted);

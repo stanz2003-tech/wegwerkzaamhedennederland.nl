@@ -1,8 +1,10 @@
 /**
- * The one ad of the map page: inside an opened melding, under its answer (verdict, when, detour
+ * The ad slot of the map page: inside an opened melding, under its answer (verdict, when, detour
  * and the route buttons; ui/detail.ts writes the melding around the slot), never on the map
- * itself. Measured in the week to 16 Nov 2026: some 700 readers a day click from a text page on
- * to the map and click about 10,000 times a day inside it, and none of that showed an ad.
+ * itself. Since 2 Dec 2026 Google's anchor ad stands at the bottom of the map page as well
+ * (ui/ads.ts `loadAdsForMap`, ui/bottom-anchor.ts `reserveAnchorRoom`). Measured in the week to
+ * 16 Nov 2026: some 700 readers a day click from a text page on to the map and click about 10,000
+ * times a day inside it, and none of that showed an ad.
  *
  * When it asks for an ad:
  *   - only after the reader opened a melding, and only once the slot is within reach (an ad

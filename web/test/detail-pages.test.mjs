@@ -7,6 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { entityPages, uiDetail } from './helpers/src.mjs';
 
 const NOW = Date.parse('2026-11-16T10:00:00Z');
@@ -51,7 +52,7 @@ describe('detail: links on to the road, place and bridge pages', () => {
   it('links the road page and the village page in one block, labelled as pages', () => {
     const block = pagesBlock(render());
     assert.match(block, /aria-label="Meer over deze plek"/);
-    assert.match(block, /href="\/weg\/a27\/"[^>]*>[\s\S]*?Alles op de A27, per dag →/);
+    assert.match(block, /href="\/weg\/a27\/#melding=a27-1"[^>]*>[\s\S]*?Alles op de A27, per dag/);
     assert.match(block, /href="\/plaats\/almkerk\/"[^>]*>[\s\S]*?Alles in Almkerk, per dag →/);
   });
 
@@ -73,7 +74,7 @@ describe('detail: links on to the road, place and bridge pages', () => {
 
   it('links each page once: no second road link further down', () => {
     const html = render();
-    assert.equal(count(html, 'href="/weg/a27/"'), 1);
+    assert.equal(count(html, 'href="/weg/a27/'), 1);
     assert.equal(count(html, 'href="/plaats/almkerk/"'), 1);
     assert.doesNotMatch(html, /Wegpagina A27/);
   });
@@ -93,7 +94,7 @@ describe('detail: links on to the road, place and bridge pages', () => {
   it('links no road page that does not exist', () => {
     const html = render({}, { road: 'N999', title: 'N999 · Almkerk' });
     assert.doesNotMatch(html, /\/weg\/n999\//);
-    assert.match(pagesBlock(html), /href="\/plaats\/almkerk\/"/);
+    assert.match(pagesBlock(html), /href="\/plaats\/almkerk\/#melding=a27-1"/);
   });
 
   it('shows no page links before the manifest has arrived (hidden, never broken)', () => {
@@ -106,7 +107,7 @@ describe('detail: links on to the road, place and bridge pages', () => {
   it('carries the vehicle and the picked day of the map', () => {
     const question = { mode: 'fiets', time: 'nu', moment: null, day: '2026-11-20', part: null };
     const block = pagesBlock(render({ mode: 'fiets', question }));
-    assert.match(block, /href="\/weg\/a27\/\?v=fiets&amp;dag=2026-11-20"/);
+    assert.match(block, /href="\/weg\/a27\/\?v=fiets&amp;dag=2026-11-20#melding=a27-1"/);
     assert.match(block, /href="\/plaats\/almkerk\/\?[^"]*dag=2026-11-20[^"]*"/);
     assert.match(block, /href="\/plaats\/almkerk\/\?[^"]*v=fiets[^"]*"/);
   });
@@ -143,5 +144,108 @@ describe('detailPageLinks', () => {
   it('returns nothing without a manifest', () => {
     const links = uiDetail.detailPageLinks(props, null, q, []);
     assert.deepEqual(links, { top: [], gemeente: null });
+  });
+});
+
+// Stan, 2026-12-02: "als je daar op zo'n melding ook gewoon nog even een knop hebt, dat je kan
+// doorklikken en dat je dan extra informatie gaat zien". The links existed, but as two equal
+// buttons that read as "go somewhere else" and sat at the bottom edge of the panel on a laptop.
+describe('detail: one clear button to more about this melding', () => {
+  it('makes the first page link the main button, saying what it is for and where it goes', () => {
+    const block = pagesBlock(render());
+    const main = /<a class="btn btn--primary detail__page detail__page--main"[^>]*>[\s\S]*?<\/a>/.exec(block)?.[0] ?? '';
+    assert.ok(main, 'a main button');
+    assert.match(main, /href="\/weg\/a27\/#melding=a27-1"/);
+    assert.match(main, /<strong>Meer over deze afsluiting<\/strong>/, 'a closure in the test melding');
+    assert.match(main, /Alles op de A27, per dag/);
+    assert.ok(block.indexOf('detail__page--main') < block.indexOf('/plaats/almkerk/'), 'first in the block');
+    assert.match(block, /<a class="btn btn--secondary detail__page" href="\/plaats\/almkerk\/"/, 'the others stay as they were');
+  });
+
+  it('keeps the map question in front of the melding', () => {
+    const question = { mode: 'fiets', time: 'nu', moment: null, day: '2026-11-20', part: null };
+    assert.match(pagesBlock(render({ mode: 'fiets', question })), /href="\/weg\/a27\/\?v=fiets&amp;dag=2026-11-20#melding=a27-1"/);
+  });
+
+  it('points to the place page when the road has none, and escapes an odd id', () => {
+    const block = pagesBlock(render({}, { road: 'N999', title: 'N999 · Almkerk', id: 'NDW03_1:2' }));
+    assert.match(block, /detail__page--main" href="\/plaats\/almkerk\/#melding=NDW03_1%3A2"/);
+    assert.match(block, /Alles in Almkerk, per dag/);
+  });
+
+  it('names what the melding is: a jam is no roadwork (seen on a file on the A27, 2026-12-02)', () => {
+    const label = (cat) => /<strong>([^<]*)<\/strong>/.exec(pagesBlock(render({}, { cat })))?.[1];
+    assert.equal(label('werk'), 'Meer over deze werkzaamheden');
+    assert.equal(label('afsluiting'), 'Meer over deze afsluiting');
+    assert.equal(label('file'), 'Meer over deze file');
+    assert.equal(label('incident'), 'Meer over dit incident');
+    assert.equal(label('brug'), 'Meer over deze brugopening');
+    assert.equal(label('evenement'), 'Meer over dit evenement');
+    assert.equal(label('overig'), 'Meer over deze melding');
+  });
+});
+
+describe('the melding from the map on its page', () => {
+  // Review 2026-12-02: a melding the page does not list (ended, another day picked) made
+  // focusMelding press every "Toon meer" and leave the whole list open with nothing marked.
+  it('looks for the melding only when the list shows it', () => {
+    const page = readFileSync(new URL('../src/pages/entity-page.ts', import.meta.url), 'utf8');
+    assert.ok(page.includes('const renderList = (state: ForecastState): ReadonlySet<string> =>'), 'renderList tells which ids it lists');
+    assert.ok(page.includes('const shown = renderList(state);'));
+    assert.ok(page.includes('if (fromMap && listEl && shown.has(fromMap)) focusMelding(listEl, fromMap);'));
+  });
+
+  it('reads only a plain melding id from the address', async () => {
+    const { meldingFocus } = await import('./helpers/src.mjs');
+    assert.equal(meldingFocus.meldingFromHash('#melding=a27-1'), 'a27-1');
+    assert.equal(meldingFocus.meldingFromHash('#melding=NDW03_1%3A2'), 'NDW03_1:2');
+    assert.equal(meldingFocus.meldingFromHash(''), null);
+    assert.equal(meldingFocus.meldingFromHash('#melding='), null);
+    assert.equal(meldingFocus.meldingFromHash('#melding=a"]%20,x'), null, 'nothing that could break out of a selector');
+    assert.equal(meldingFocus.meldingFromHash('#melding=%E0%A4%A'), null, 'broken escapes');
+    assert.equal(meldingFocus.meldingFromHash('#related-title'), null);
+  });
+
+  it('opens a folded group, marks the row and brings it into view', async () => {
+    const { meldingFocus } = await import('./helpers/src.mjs');
+    const details = { open: false, parentElement: null };
+    const classes = new Set();
+    let scrolled = null;
+    let focused = null;
+    const row = {
+      classList: { add: (c) => classes.add(c) },
+      closest: (sel) => (sel === 'details' ? details : null),
+      scrollIntoView: (opts) => { scrolled = opts; },
+      setAttribute() {},
+      focus: (opts) => { focused = opts; },
+    };
+    let asked = '';
+    const root = { querySelector: (sel) => { asked = sel; return sel.includes('a27-1') ? row : null; }, querySelectorAll: () => [] };
+    assert.equal(meldingFocus.focusMelding(root, 'a27-1'), row);
+    assert.equal(asked, '[data-id="a27-1"]');
+    assert.equal(details.open, true);
+    assert.ok(classes.has('is-focus'));
+    assert.deepEqual(scrolled, { block: 'center' });
+    assert.deepEqual(focused, { preventScroll: true }, 'keyboard focus on the row, not on a row "Toon meer" left it on');
+    assert.equal(meldingFocus.focusMelding(root, 'other'), null, 'not on this page: nothing happens');
+  });
+
+  it('presses "Toon meer" until the melding shows, and stops when there is no more', async () => {
+    const { meldingFocus } = await import('./helpers/src.mjs');
+    const row = { classList: { add() {} }, closest: () => null, scrollIntoView() {}, setAttribute() {}, focus() {} };
+    let batches = 0;
+    const more = { click: () => { batches += 1; } };
+    // The melding is in the third batch: two presses of "Toon meer" bring it in.
+    const root = {
+      querySelector: () => (batches >= 2 ? row : null),
+      querySelectorAll: () => (batches >= 2 ? [] : [more]),
+    };
+    assert.equal(meldingFocus.focusMelding(root, 'a27-1'), row);
+    assert.equal(batches, 2);
+
+    let presses = 0;
+    const endless = { querySelector: () => null, querySelectorAll: () => [{ click: () => { presses += 1; } }] };
+    assert.equal(meldingFocus.focusMelding(endless, 'a27-1'), null);
+    assert.ok(presses <= 50, `gives up (${presses} presses)`);
   });
 });

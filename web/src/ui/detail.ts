@@ -16,7 +16,7 @@ import { closedBothWays, itemVerdict, type ForecastItem } from '../data/forecast
 import { toMs } from '../data/time';
 import { OPEN_END_PHRASE, phraseAt, phraseIn } from '../data/time-phrase';
 import { parseTimeline, segmentAt } from '../data/timeline';
-import type { ItemDetail, ItemGeometry, ItemProperties } from '../data/types';
+import type { Category, ItemDetail, ItemGeometry, ItemProperties } from '../data/types';
 import { slugify } from '../data/types';
 import { DEFAULT_URL_STATE, type PlaceRef } from '../data/url-state';
 import { PERIOD_HINT, othersNoun, verdictMeaning, type Verdict, type VehicleMode } from '../data/verdict';
@@ -230,10 +230,29 @@ export function detailPageLinks(
 
 const PAGE_ICON: Record<PageLink['kind'], string> = { road: ICONS.milestone, place: ICONS.mapPin, bridge: ICONS.ship };
 
-function pagesNav(links: readonly PageLink[]): string {
-  if (!links.length) return '';
-  const items = links.map((l) => `<a class="btn btn--secondary detail__page" href="${esc(l.href)}">${PAGE_ICON[l.kind]}<span>${esc(l.label)}</span></a>`);
-  return `<nav class="detail__pages" aria-label="Meer over deze plek">${items.join('')}</nav>`;
+/** The main button's words: what this melding is, so a jam never reads as roadwork. */
+const MORE_LABEL: Record<Category, string> = {
+  werk: 'Meer over deze werkzaamheden',
+  afsluiting: 'Meer over deze afsluiting',
+  file: 'Meer over deze file',
+  incident: 'Meer over dit incident',
+  brug: 'Meer over deze brugopening',
+  evenement: 'Meer over dit evenement',
+  overig: 'Meer over deze melding',
+};
+
+/**
+ * The page links, the first as the main button "Meer over deze werkzaamheden" (Stan, 2026-12-02:
+ * two equal buttons read as "go somewhere else"). It opens that page on this melding
+ * (`#melding=<id>`, ui/melding-focus.ts); its small line still says where it goes.
+ */
+function pagesNav(links: readonly PageLink[], meldingId: string, cat: Category): string {
+  const [main, ...rest] = links;
+  if (!main) return '';
+  const where = main.label.replace(/^Alles /, '').replace(/\s*→$/, '');
+  const first = `<a class="btn btn--primary detail__page detail__page--main" href="${esc(`${main.href}#melding=${encodeURIComponent(meldingId)}`)}"><span class="detail__page-text"><strong>${MORE_LABEL[cat]}</strong><span>Alles ${esc(where)}</span></span>${ICONS.chevronRight}</a>`;
+  const items = rest.map((l) => `<a class="btn btn--secondary detail__page" href="${esc(l.href)}">${PAGE_ICON[l.kind]}<span>${esc(l.label)}</span></a>`);
+  return `<nav class="detail__pages" aria-label="Meer over deze plek">${first}${items.join('')}</nav>`;
 }
 
 /**
@@ -328,7 +347,7 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
           <h2 class="detail__title" id="detail-title">${esc(p.title)}</h2>
         </div>
       </header>
-      ${pagesNav(pageLinks.top)}
+      ${pagesNav(pageLinks.top, p.id, p.cat)}
       ${notes
         .map(
           (n) =>
