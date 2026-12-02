@@ -296,9 +296,9 @@ Toegepast op 23 november ±19:40; een kwartier later stond het anker al gevuld o
 - Geavanceerd: *dynamische ankeradvertenties* **uit** (die veranderen van grootte); anker op
   brede schermen aan; positie **alleen onderkant**. Boven het antwoord komt dus niets.
 - In-page indelingen 0/2 (banner en multiplex uit), op intentie gerichte indelingen 0/1.
-- **Uitgesloten pagina's:** `wegwerkzaamhedennederland.nl` → "Alleen deze pagina". Dat is de
-  kaart. Zonder die regel zou het anker over het uitschuifpaneel van de kaart komen zodra de
-  kaart het AdSense-script laadt (§7b).
+- **Uitgesloten pagina's:** tot 2 december `wegwerkzaamhedennederland.nl` → "Alleen deze
+  pagina" (de kaart), zodat het anker niet over het uitschuifpaneel kwam. Sinds 2 december
+  **geen**: de kaart maakt zelf ruimte voor het anker (§7d).
 - *Automatisch optimaliseren* blijft **uit**.
 
 **Het anker en de eigen balk.** Gemeten op de live site, telefoon 375 × 812: het anker is 139 px
@@ -392,9 +392,16 @@ kaart (±1.100 bezoeken per dag) toonde alleen een advertentie in een geopende m
   onderaan staat, eindigt de kaart met het uitschuifpaneel erboven (`--anchor-h` in
   `web/src/styles/app.css`). Zoekveld, knoppen en kaartknoppen liggen nooit onder de advertentie.
   Klapt de bezoeker het anker in, dan groeit de kaart terug.
-- **In AdSense** (na de merge): de uitsluiting van de kaart (§7a) maakt plaats voor eigen
-  instellingen voor alleen de kaart: ankeradvertenties aan, zijrails uit, vignetten uit, geen
-  advertenties in de pagina. Zonder die stap laadt het script wel, maar toont Google op de kaart
-  geen anker.
+- **In AdSense** (2 december ±20:35, Stan akkoord): de uitsluiting van de kaart (§7a) is
+  weggehaald. Eigen instellingen voor één pagina bestaan niet in AdSense: een uitsluiting zet
+  álle automatische advertenties op die pagina uit, of geen. De kaart volgt dus de instellingen
+  van de hele site: anker aan, vignetten uit, in-page uit, en **zijrails aan**. Google zet een
+  zijrail alleen waar naast de inhoud ruimte vrij is; de kaart vult het scherm, en de
+  voorbeeldweergave in AdSense toonde op telefoon en laptop alleen het anker. Komt er toch een
+  zijrail over het paneel of de kaart: de uitsluiting terugzetten (Advertenties → Op site →
+  potlood → Uitgesloten pagina's → Advertentie-uitsluiting → "Alleen deze pagina").
+- **AdSense-scherm, let op:** "Toepassen op site" vraagt nog om een bevestiging ("Nu
+  toepassen" → Opslaan). Staat het Chrome-venster op de achtergrond, dan verschijnt die niet en
+  wordt er niets opgeslagen. Controleer altijd door de pagina opnieuw te laden.
 - **Meten** (een week later): Rapporten → *Ad formats* (anker), en de snelheid van de kaart in
   Cloudflare Web Analytics (telefoon: INP was 96 ms, CLS 0,16).
