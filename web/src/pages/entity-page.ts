@@ -19,6 +19,7 @@ import { renderEntityList, renderEntityNotice } from '../ui/entity-list';
 import { entitySections } from '../ui/entity-sections';
 import { mountForecastBlock, type ForecastState } from '../ui/forecast-block';
 import { fmtDay } from '../ui/format';
+import { focusMelding, meldingFromHash } from '../ui/melding-focus';
 import { cameraParams, dayFromUrl, entityMapHref, mapContextQuery, mapHashHref, whenParamsOf, type MapTarget } from '../ui/map-link';
 import { setEmptyVisible } from '../ui/page-boot';
 
@@ -211,6 +212,9 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
   renderList(state);
   syncMapLink(state);
   syncBar(state);
+  // Came from "Meer over deze werkzaamheden" on the map (#melding=<id>): open on that melding.
+  const fromMap = meldingFromHash(location.hash);
+  if (fromMap && listEl) focusMelding(listEl, fromMap);
 
   map = await mountPageMap(judged(source.items, state.mode, state.at, state.window), opts.view, {
     contextQuery: () => mapContextQuery(state.mode, state.selection),
