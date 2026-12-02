@@ -155,7 +155,7 @@ describe('detail: one clear button to more about this melding', () => {
     const main = /<a class="btn btn--primary detail__page detail__page--main"[^>]*>[\s\S]*?<\/a>/.exec(block)?.[0] ?? '';
     assert.ok(main, 'a main button');
     assert.match(main, /href="\/weg\/a27\/#melding=a27-1"/);
-    assert.match(main, /Meer over deze werkzaamheden/);
+    assert.match(main, /<strong>Meer over deze afsluiting<\/strong>/, 'a closure in the test melding');
     assert.match(main, /Alles op de A27, per dag/);
     assert.ok(block.indexOf('detail__page--main') < block.indexOf('/plaats/almkerk/'), 'first in the block');
     assert.match(block, /<a class="btn btn--secondary detail__page" href="\/plaats\/almkerk\/"/, 'the others stay as they were');
@@ -170,6 +170,17 @@ describe('detail: one clear button to more about this melding', () => {
     const block = pagesBlock(render({}, { road: 'N999', title: 'N999 · Almkerk', id: 'NDW03_1:2' }));
     assert.match(block, /detail__page--main" href="\/plaats\/almkerk\/#melding=NDW03_1%3A2"/);
     assert.match(block, /Alles in Almkerk, per dag/);
+  });
+
+  it('names what the melding is: a jam is no roadwork (seen on a file on the A27, 2026-12-02)', () => {
+    const label = (cat) => /<strong>([^<]*)<\/strong>/.exec(pagesBlock(render({}, { cat })))?.[1];
+    assert.equal(label('werk'), 'Meer over deze werkzaamheden');
+    assert.equal(label('afsluiting'), 'Meer over deze afsluiting');
+    assert.equal(label('file'), 'Meer over deze file');
+    assert.equal(label('incident'), 'Meer over dit incident');
+    assert.equal(label('brug'), 'Meer over deze brugopening');
+    assert.equal(label('evenement'), 'Meer over dit evenement');
+    assert.equal(label('overig'), 'Meer over deze melding');
   });
 });
 
