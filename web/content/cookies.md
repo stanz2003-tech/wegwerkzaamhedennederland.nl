@@ -6,7 +6,7 @@ description: Welke cookies en browseropslag Wegwerk gebruikt, en hoe je toestemm
 heading: Cookiebeleid
 kicker: Juridisch
 lead: Wegwerk werkt zonder tracking. De site slaat je voorkeuren op in je eigen browser en plaatst advertentiecookies alleen nadat je daar toestemming voor hebt gegeven. Weigeren is net zo makkelijk als accepteren en heeft geen gevolgen voor het gebruik van de kaart.
-updated: 2026-10-16
+updated: 2026-12-02
 ---
 
 ## Wat zijn cookies en browseropslag?
@@ -24,7 +24,7 @@ Meer bewaren we niet. De kaartpositie, filters en de geselecteerde melding staan
 
 ## Toestemmingsbeheer
 
-Advertenties staan op de tekstpagina's en, op de kaart, alleen onder de tekst van een geopende melding. De eerste keer dat je een tekstpagina bezoekt of op de kaart een melding opent, vraagt een toestemmingsbanner of je akkoord gaat met advertentiecookies en gepersonaliseerde advertenties. We gebruiken daarvoor de door Google gecertificeerde toestemmingstool (Google Privacy & messaging, volgens het IAB Transparency & Consent Framework). De banner heeft gelijkwaardige knoppen om te **accepteren** en te **weigeren** en een knop om per doel en per partner te kiezen. Vóór je keuze worden geen advertentiecookies geplaatst. Je keuze zelf wordt onthouden in een cookie:
+Advertenties staan op de tekstpagina's en op de kaart. Op de kaart is dat een smalle balk onderaan het scherm en een advertentie onder de tekst van een geopende melding. De eerste keer dat je een tekstpagina bezoekt of de kaart opent, vraagt een toestemmingsbanner of je akkoord gaat met advertentiecookies en gepersonaliseerde advertenties. We gebruiken daarvoor de door Google gecertificeerde toestemmingstool (Google Privacy & messaging, volgens het IAB Transparency & Consent Framework). De banner heeft gelijkwaardige knoppen om te **accepteren** en te **weigeren** en een knop om per doel en per partner te kiezen. Vóór je keuze worden geen advertentiecookies geplaatst. Je keuze zelf wordt onthouden in een cookie:
 
 | Naam | Soort | Geplaatst door | Doel | Bewaartermijn |
 |---|---|---|---|---|

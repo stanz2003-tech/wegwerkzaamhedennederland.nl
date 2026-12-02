@@ -203,7 +203,8 @@ Regels die in de code vastliggen (`web/src/ui/ads.ts`, `web/src/ui/ad-lazy.ts`):
   schermhoogte pagina ertussen (op een korte brugpagina blijft het dus weg). Op een telefoon is er
   dus nooit meer dan één tegelijk te zien; op een breed scherm staan er twee naast elkaar in één rij.
 - Geen advertenties op lege pagina's en op pagina's die uit Google zijn (ongewijzigd). Op de
-  kaart staat sinds 23 november één blok, in een geopende melding (§7); nooit over de kaart zelf.
+  kaart staat sinds 23 november één blok, in een geopende melding (§7b), en sinds 2 december
+  Google's anker onderaan (§7d); nooit over de kaart zelf.
 - Geen eigen "meeschuivende" advertentie. Op een breed scherm schuift het kaartje mee; daarom
   staat het blok daar boven kaart en lijst, niet in de kaartkolom. Google's hulppagina's noemen
   zelfgebouwde meeschuivende blokken niet als toegestaan.
@@ -245,7 +246,8 @@ oplossing: de scrollpositie zelf corrigeren op het moment dat het vak inklapt (`
    op een telefoon: in Den Bosch stond de volgende advertentie na de bovenste op 9.990 px, nu op
    3.100 px. Een telefoon ziet daarmee hooguit drie advertenties per pagina, een breed scherm ook
    (twee naast elkaar en één onderaan).
-5. **De kaart.** Sinds 23 november één blok in een geopende melding, zie §7.
+5. **De kaart.** Sinds 23 november één blok in een geopende melding, sinds 2 december ook het
+   anker, zie §7b en §7d.
 
 **Niet doen:** vignetten (schermvullend bij doorklikken), "Automatisch optimaliseren" aanzetten
 zonder die te blokkeren, advertenties verversen, of het blok boven het antwoord zetten.
@@ -319,9 +321,9 @@ kaart apart in de rapporten staat (Rapporten → Ad units).
   routeknoppen) en boven "Zo meldt de wegbeheerder het". Onderaan de hele melding stond het vak
   1.500 px diep in een paneel van 680 px: dan ziet niemand het. Nooit in de lijst, nooit over de
   kaart zelf. Op telefoon en breed scherm.
-- **Wanneer:** pas als het vak in beeld komt (wie niet scrolt, vraagt geen advertentie aan). Het
-  AdSense-script en de toestemmingsmelding laden pas bij de eerste geopende melding; wie alleen
-  de kaart bekijkt, laadt niets van Google.
+- **Wanneer:** pas als het vak in beeld komt (wie niet scrolt, vraagt geen advertentie aan). Tot 2
+  december laadde het AdSense-script pas bij de eerste geopende melding; sinds het anker op de
+  kaart staat, laadt het altijd, maar pas als de kaart en de gegevens er zijn (§7d).
 - **Een nieuwe advertentie** alleen als de bezoeker zelf een andere melding opent, en hooguit
   één keer per 30 seconden (`RENEW_AFTER_MS` in `web/src/ui/panel-ad.ts`). Nooit op een timer.
 - **Terug naar de lijst:** de advertentie gaat uit de pagina (niet verborgen: AdSense verbiedt
@@ -377,3 +379,22 @@ moet uit meer bezoekers komen: Search Console groeide in november 6 tot 8% per w
 **Staat los hiervan, wel doen:** AdSense meldt "Er geldt momenteel een betalingsstop omdat u uw
 adres moet bevestigen". Google stuurt een brief met een pincode; zonder die code wordt er niet
 uitbetaald (Betalingen → Verificatie).
+
+### 7d. De kaart: Google's anker (2 december)
+
+Stan, 2 december: het anker levert het meest op (week tot 1 december € 14,25 van € 31,58), en de
+kaart (±1.100 bezoeken per dag) toonde alleen een advertentie in een geopende melding.
+
+- **De code** (`loadAdsForMap` in `web/src/ui/ads.ts`): het AdSense-script laadt op de kaart
+  altijd, maar pas na `load`, na de kaart en de gegevens, in een rustig moment. Eerst staat de
+  kaart er en reageert hij op tikken.
+- **Ruimte maken** (`reserveAnchorRoom` in `web/src/ui/bottom-anchor.ts`): zolang het anker
+  onderaan staat, eindigt de kaart met het uitschuifpaneel erboven (`--anchor-h` in
+  `web/src/styles/app.css`). Zoekveld, knoppen en kaartknoppen liggen nooit onder de advertentie.
+  Klapt de bezoeker het anker in, dan groeit de kaart terug.
+- **In AdSense** (na de merge): de uitsluiting van de kaart (§7a) maakt plaats voor eigen
+  instellingen voor alleen de kaart: ankeradvertenties aan, zijrails uit, vignetten uit, geen
+  advertenties in de pagina. Zonder die stap laadt het script wel, maar toont Google op de kaart
+  geen anker.
+- **Meten** (een week later): Rapporten → *Ad formats* (anker), en de snelheid van de kaart in
+  Cloudflare Web Analytics (telefoon: INP was 96 ms, CLS 0,16).

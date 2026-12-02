@@ -6,8 +6,14 @@ description: Logboek van Wegwerk: nieuwe functies, verbeterde oordelen en herste
 heading: Wijzigingen
 kicker: Over deze site
 lead: Wegwerk wordt elke week beter. Hier staan de belangrijkste veranderingen, de nieuwste bovenaan. De verkeersgegevens zelf worden los daarvan elke {{refreshMinutes}} minuten (actueel beeld) en ongeveer elk kwartier (planning) vernieuwd; de pagina's per weg, plaats en brug twee keer per dag.
-updated: 2026-11-30
+updated: 2026-12-02
 ---
+
+## December 2026
+
+**2 december** — Open je op de kaart een melding, dan brengt de knop **Meer over deze werkzaamheden** je naar de pagina van de weg of plaats, met die melding gemarkeerd in de lijst. Daar zie je per dag wat er nog meer speelt.
+
+**2 december** — Op de kaart kan Google nu ook de smalle advertentiebalk onderaan het scherm tonen die op de tekstpagina's al stond. De kaart en het paneel schuiven daarvoor omhoog, zodat er niets onder de balk verdwijnt; je kunt hem wegklikken. Over de kaart zelf komt nooit een advertentie.
 
 ## November 2026
 

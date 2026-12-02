@@ -78,6 +78,16 @@ describe('the map page around the anchor', () => {
     assert.match(main, /const booted = boot\(\);\s*loadAdsForMap\(booted\);/);
   });
 
+  it('the pages that describe the ads name the bar at the bottom of the map', () => {
+    for (const name of ['colofon', 'cookies', 'over', 'privacy']) {
+      const text = read(`../content/${name}.md`);
+      assert.doesNotMatch(text, /op de kaart,? alleen onder de tekst van een geopende melding/i, name);
+      assert.doesNotMatch(text, /geen melding opent, laadt geen advertentiecode/i, name);
+      assert.match(text, /onderaan het scherm/i, name);
+    }
+    assert.match(read('../content/wijzigingen.md'), /^\*\*\d+ december\*\* — [^\n]*onderaan het scherm[^\n]*kaart/m);
+  });
+
   it('the script for the anchor waits for the page, and only where the page shows ads', () => {
     const fn = ads.slice(ads.indexOf('export function loadAdsForMap'));
     assert.match(fn, /if \(!pageShowsAds\(\)\) return;/);
