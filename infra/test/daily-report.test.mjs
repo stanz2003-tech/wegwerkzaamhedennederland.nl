@@ -312,3 +312,18 @@ test('still impossible after asking again: unknown, never a made-up percentage',
   assert.deepEqual(v.unknown.sort(), ['weekBefore', 'yesterday']);
   assert.match(v.note, /onbekend/);
 });
+
+// Wed 2026-12-02: Cloudflare's own dashboard gave every day back as "0 visits, 30,000 page views"
+// (a sample interval of 10,000), 23 November as "0 visits, 200,000 page views", 16 November as
+// nothing at all, where on 30 November the same questions gave 2,340 visits and 18,120 page views.
+test('page views without a single visit, or page views in exact tens of thousands, are not a count', async () => {
+  const { implausibleVisitorPeriods } = await import('../daily-report.mjs');
+  const coarse = (pv) => [row(0, pv)];
+  const all = {
+    today: coarse(10000), todayLastWeek: coarse(10000), yesterday: coarse(40000), yesterdayLastWeek: coarse(30000),
+    thisWeek: coarse(50000), thisWeekLastWeek: coarse(70000), lastWeek: coarse(130000), weekBefore: [],
+  };
+  const bad = implausibleVisitorPeriods(all, new Date('2026-12-02T18:00:00Z'));
+  assert.deepEqual([...bad].sort(), ['lastWeek', 'thisWeek', 'thisWeekLastWeek', 'today', 'todayLastWeek', 'weekBefore', 'yesterday', 'yesterdayLastWeek']);
+  assert.equal(implausibleVisitorPeriods({ ...all, today: [row(100, 750)] }, new Date('2026-12-02T18:00:00Z')).has('today'), false, 'an hour-sized count is fine');
+});

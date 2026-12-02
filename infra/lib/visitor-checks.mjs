@@ -21,9 +21,15 @@ const SAMPLE_SLACK_ABS = 10;
 
 const totals = (rows) => ({ visits: rows?.[0]?.sum?.visits ?? 0, pageviews: rows?.[0]?.count ?? 0 });
 
-/** 20,000 visits and 30,000 page views: a handful of sampled events times a huge interval. */
+/**
+ * 20,000 visits and 30,000 page views, or 0 visits and 40,000 page views: a handful of sampled
+ * events times a huge interval. Every page view belongs to a visit, so a whole period of page
+ * views without one cannot be a count (Cloudflare gave every day back that way on 2026-12-02).
+ */
 function coarse({ visits, pageviews }) {
-  return visits >= 1000 && visits % 1000 === 0 && pageviews % 1000 === 0;
+  if (visits >= 1000 && visits % 1000 === 0 && pageviews % 1000 === 0) return true;
+  if (pageviews >= 10_000 && pageviews % 10_000 === 0) return true;
+  return visits === 0 && pageviews >= 100;
 }
 
 /**
@@ -37,7 +43,8 @@ export function implausibleVisitorPeriods(account, isMonday) {
   const bad = new Set();
   const names = ['today', 'todayLastWeek', ...NEVER_EMPTY];
   for (const name of names) if (coarse(t(name))) bad.add(name);
-  const busy = names.some((name) => !bad.has(name) && t(name).visits >= BUSY_VISITS);
+  // Busy: some believable period with real traffic, or page views that, however coarse, are many.
+  const busy = names.some((name) => (!bad.has(name) && t(name).visits >= BUSY_VISITS) || t(name).pageviews >= BUSY_VISITS * 4);
   if (busy) for (const name of NEVER_EMPTY) if (t(name).visits === 0) bad.add(name);
   // A day cannot have more visits than the week it lies in. When neither number was caught above,
   // there is no telling which one is wrong, so both are asked again.
