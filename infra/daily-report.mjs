@@ -33,6 +33,7 @@ import { fetchAdsense, GOOGLE_TOKEN } from './lib/adsense.mjs';
 import {
   addDays, amsterdamDate, amsterdamMidnight, changePct, isoWeek, mondayOf, weekdayIndex, weekdayName,
 } from './lib/amsterdam-time.mjs';
+import { implausibleVisitorPeriods as implausible } from './lib/visitor-checks.mjs';
 
 export { amsterdamDate, amsterdamMidnight } from './lib/amsterdam-time.mjs';
 
@@ -110,10 +111,14 @@ function rumGroup(alias, [from, to], { country, countryNot, dims, limit = 10, si
 
 const NL_PERIODS = ['today', 'todayLastWeek', 'yesterday', 'yesterdayLastWeek', 'thisWeek', 'thisWeekLastWeek', 'lastWeek', 'weekBefore'];
 
-/** One GraphQL query for every number of the visitors section of one site (Wegwerk by default). */
-export function visitorsQuery(now, siteTag = CF_SITE_TAG) {
+/**
+ * One GraphQL query for every number of the visitors section of one site (Wegwerk by default).
+ * With `only`: just those periods, to ask a number again that could not be right.
+ */
+export function visitorsQuery(now, siteTag = CF_SITE_TAG, only = null) {
   const p = visitorPeriods(now);
   const nl = { country: 'NL', siteTag };
+  if (only) return `{viewer{accounts(filter:{accountTag:"${CF_ACCOUNT}"}){${only.map((name) => rumGroup(name, p[name], nl)).join(' ')}}}}`;
   const groups = [
     ...NL_PERIODS.map((name) => rumGroup(name, p[name], nl)),
     rumGroup('todayChina', p.today, { country: 'CN', siteTag }),
@@ -127,16 +132,40 @@ export function visitorsQuery(now, siteTag = CF_SITE_TAG) {
 const totals = (rows) => ({ visits: rows?.[0]?.sum?.visits ?? 0, pageviews: rows?.[0]?.count ?? 0 });
 const ranked = (rows, key) =>
   (rows ?? []).map((r) => ({ [key]: r.dimensions[key] || '(direct)', visits: r.sum.visits }));
-const compareVisits = (current, previous) => ({ current, previous, changePct: changePct(current.visits, previous.visits) });
+const compareVisits = (current, previous) => ({
+  current,
+  previous,
+  changePct: current && previous ? changePct(current.visits, previous.visits) : null,
+});
 
-/** Shapes the GraphQL answer; the numbers are Cloudflare's sampled estimates. */
-export function summariseVisitors(account, now) {
+/** The periods in Stan's words, for the note on numbers that stayed impossible. */
+const PERIOD_WORDS = {
+  today: 'vandaag', todayLastWeek: 'vandaag vorige week', yesterday: 'gisteren', yesterdayLastWeek: 'gisteren vorige week',
+  thisWeek: 'deze week', thisWeekLastWeek: 'vorige week tot nu', lastWeek: 'vorige week', weekBefore: 'de week daarvoor',
+};
+
+/** The periods whose numbers cannot be right (lib/visitor-checks.mjs), for this day. */
+export function implausibleVisitorPeriods(account, now) {
+  return implausible(account, reportPeriod(now).isMonday);
+}
+
+/**
+ * Shapes the GraphQL answer; the numbers are Cloudflare's sampled estimates. A period in
+ * `unknown` becomes null, and so does every percentage it would take part in.
+ */
+export function summariseVisitors(account, now, unknown = new Set()) {
   const china = totals(account.todayChina).visits;
   const period = reportPeriod(now);
-  const pair = (current, previous) => compareVisits(totals(account[current]), totals(account[previous]));
+  const value = (name) => (unknown.has(name) ? null : totals(account[name]));
+  const pair = (current, previous) => compareVisits(value(current), value(previous));
+  const missing = NL_PERIODS.filter((name) => unknown.has(name));
   return {
     asOf: now.toISOString(),
     country: 'NL',
+    unknown: missing,
+    ...(missing.length
+      ? { note: `Cloudflare gaf twee keer een onmogelijk antwoord voor ${missing.map((n) => PERIOD_WORDS[n]).join(', ')}; die cijfers zijn onbekend.` }
+      : {}),
     today: pair('today', 'todayLastWeek'),
     yesterday: pair('yesterday', 'yesterdayLastWeek'),
     thisWeek: { week: period.isoWeek, ...pair('thisWeek', 'thisWeekLastWeek') },
@@ -148,12 +177,11 @@ export function summariseVisitors(account, now) {
   };
 }
 
-export async function fetchVisitors({ token, now, fetchImpl = fetch, siteTag = CF_SITE_TAG }) {
-  if (!token) throw new Error('CF_API_TOKEN is not set');
+async function queryAccount(query, { token, fetchImpl }) {
   const res = await fetchImpl(CF_GRAPHQL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: visitorsQuery(now, siteTag) }),
+    body: JSON.stringify({ query }),
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   const body = await res.json().catch(() => ({}));
@@ -163,7 +191,24 @@ export async function fetchVisitors({ token, now, fetchImpl = fetch, siteTag = C
     const why = body?.errors?.map((e) => e.message).join('; ') || `HTTP ${res.status}`;
     throw new Error(`Cloudflare GraphQL failed: ${why}`);
   }
-  return summariseVisitors(account, now);
+  return account;
+}
+
+/**
+ * The visitors section. A period whose number cannot be right (an empty week, a coarse sample of
+ * 20,000, a day bigger than its week) is asked once more on its own; still impossible, it is
+ * reported as unknown (lib/visitor-checks.mjs).
+ */
+export async function fetchVisitors({ token, now, fetchImpl = fetch, siteTag = CF_SITE_TAG }) {
+  if (!token) throw new Error('CF_API_TOKEN is not set');
+  let account = await queryAccount(visitorsQuery(now, siteTag), { token, fetchImpl });
+  let bad = implausibleVisitorPeriods(account, now);
+  if (bad.size > 0) {
+    const again = await queryAccount(visitorsQuery(now, siteTag, [...bad]), { token, fetchImpl });
+    account = { ...account, ...again };
+    bad = implausibleVisitorPeriods(account, now);
+  }
+  return summariseVisitors(account, now, bad);
 }
 
 const base64url = (input) => Buffer.from(input).toString('base64url');

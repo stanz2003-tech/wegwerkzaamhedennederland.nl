@@ -249,3 +249,66 @@ test('buildReport adds the other sites after Wegwerk, each with its own visitors
   assert.match(bodies[1], new RegExp(OTHER_SITES[0].siteTag), 'the second query is for the other site');
   assert.deepEqual(other.search, { error: 'GSC_SA_JSON is not set' });
 });
+
+// --- impossible visitor numbers (Cloudflare's adaptive sampling) ------------------------------
+// Sun 2026-11-29 the push said "week 48 tot nu: 0"; Tue 2026-12-01 "gisteren 20.000 bezoekers,
+// 30.000 paginaweergaven (+669%)" and "week 47: 0", while the week totals that came through were
+// right. Cloudflare answers some aliases with nothing or with a very coarse sample (2 visits × a
+// sample interval of 10,000). Such a number is asked again once; still impossible, it is unknown.
+
+const TUE = new Date('2026-12-01T18:07:20Z');
+const account1Dec = (over = {}) => ({
+  today: [row(1929, 12530)], todayLastWeek: [row(2014, 13000)],
+  yesterday: [row(20000, 30000)], yesterdayLastWeek: [row(2600, 20200)],
+  thisWeek: [row(4722, 31000)], thisWeekLastWeek: [row(4820, 33000)],
+  lastWeek: [row(15280, 104000)], weekBefore: [],
+  todayChina: [], todayOther: [row(177, 300)],
+  topPages: [row(139, 400, { requestPath: '/' })], referrers: [row(977, 0, { refererHost: 'www.google.com' })],
+  ...over,
+});
+
+test('implausibleVisitorPeriods finds a coarse sample, a day bigger than its week and an empty week', async () => {
+  const { implausibleVisitorPeriods } = await import('../daily-report.mjs');
+  const bad = implausibleVisitorPeriods(account1Dec(), TUE);
+  assert.ok(bad.has('yesterday'), '20,000 / 30,000 and more than the whole week it is in');
+  assert.ok(bad.has('weekBefore'), 'a whole week without one visit on a busy site');
+  assert.ok(!bad.has('today') && !bad.has('lastWeek') && !bad.has('thisWeekLastWeek'));
+  const sunday = implausibleVisitorPeriods(account1Dec({ yesterday: [row(1480, 9000)], weekBefore: [row(13510, 95000)], thisWeek: [] }), new Date('2026-11-29T18:07:40Z'));
+  assert.deepEqual([...sunday], ['thisWeek']);
+});
+
+test('a quiet site may have a day without visitors', async () => {
+  const { implausibleVisitorPeriods } = await import('../daily-report.mjs');
+  const small = { today: [row(6, 8)], todayLastWeek: [], yesterday: [], yesterdayLastWeek: [row(2, 2)], thisWeek: [row(9, 12)], thisWeekLastWeek: [row(4, 5)], lastWeek: [row(30, 40)], weekBefore: [] };
+  assert.equal(implausibleVisitorPeriods(small, TUE).size, 0);
+});
+
+test('fetchVisitors asks an impossible number again, and takes the second answer', async () => {
+  const { fetchVisitors } = await import('../daily-report.mjs');
+  const bodies = [];
+  const fetchImpl = async (_url, init) => {
+    const { query } = JSON.parse(init.body);
+    bodies.push(query);
+    if (bodies.length === 1) return json({ data: { viewer: { accounts: [account1Dec()] } } });
+    return json({ data: { viewer: { accounts: [{ yesterday: [row(2793, 20100)], thisWeek: [row(4722, 31000)], weekBefore: [row(13170, 101740)] }] } } });
+  };
+  const v = await fetchVisitors({ token: 't', now: TUE, fetchImpl });
+  assert.equal(bodies.length, 2, 'one extra request');
+  assert.doesNotMatch(bodies[1], /today:|topPages:/, 'only the periods that were wrong');
+  assert.deepEqual(v.yesterday.current, { visits: 2793, pageviews: 20100 });
+  assert.equal(v.lastWeek.previous.visits, 13170);
+  assert.deepEqual(v.unknown, []);
+});
+
+test('still impossible after asking again: unknown, never a made-up percentage', async () => {
+  const { fetchVisitors } = await import('../daily-report.mjs');
+  const fetchImpl = async () => json({ data: { viewer: { accounts: [account1Dec()] } } });
+  const v = await fetchVisitors({ token: 't', now: TUE, fetchImpl });
+  assert.equal(v.yesterday.current, null);
+  assert.equal(v.yesterday.changePct, null);
+  assert.equal(v.lastWeek.previous, null, 'week 47 was 0');
+  assert.equal(v.lastWeek.changePct, null);
+  assert.deepEqual(v.lastWeek.current, { visits: 15280, pageviews: 104000 }, 'the right numbers stay');
+  assert.deepEqual(v.unknown.sort(), ['weekBefore', 'yesterday']);
+  assert.match(v.note, /onbekend/);
+});
