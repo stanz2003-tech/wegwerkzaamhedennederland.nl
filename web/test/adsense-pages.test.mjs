@@ -128,11 +128,12 @@ describe('ads only where Google may index', () => {
     assert.ok(mount.indexOf('pageShowsAds') < mount.indexOf('loadAdsenseScript'), 'the policy decides before the script loads');
   });
 
-  it('the map slot and the cookie link ask the same policy before they fetch the script', () => {
+  it('the map slot, the map anchor and the cookie link ask the same policy before they fetch the script', () => {
     const src = readFileSync(join(WEB_ROOT, 'src/ui/ads.ts'), 'utf8');
     const rest = src.slice(src.indexOf('export function renewableSlot'));
-    assert.equal(rest.split('loadAdsenseScript(').length - 1, 2, 'the map slot and openCmp');
+    assert.equal(rest.split('loadAdsenseScript(').length - 1, 3, 'the map slot, loadAdsForMap and openCmp');
     assert.ok(rest.indexOf("pageShowsAds() ? slotIdFor(name) : ''") < rest.indexOf('loadAdsenseScript('));
+    assert.match(rest, /export function loadAdsForMap\(work: Promise<unknown>\): void \{\s*if \(!pageShowsAds\(\)\) return;\s*loadAdsenseScript\(/);
     assert.match(rest, /if \(!adScript && pageShowsAds\(\)\) loadAdsenseScript\(/);
   });
 });

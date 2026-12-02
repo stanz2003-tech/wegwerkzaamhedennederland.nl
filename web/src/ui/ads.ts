@@ -243,9 +243,9 @@ const NO_CANCEL = (): void => undefined;
 
 /**
  * The slot inside an opened melding on the map (`panel`). Unlike the slots `mountAds` wires it
- * loads nothing by itself: the AdSense script, and Google's consent dialog with it, are fetched
- * when the first melding is opened (`whenInReach`), so a visitor who only looks at the map never
- * downloads them. Null when this page or this slot shows no ads.
+ * asks for an ad only once a melding is opened (`whenInReach`). The AdSense script itself comes
+ * after the map's start-up for Google's anchor ad (`loadAdsForMap`); a melding opened before that
+ * only shares the same deferred load. Null when this page or this slot shows no ads.
  */
 export function renewableSlot(el: HTMLElement | null): RenewableSlot | null {
   const name = el?.dataset.adSlot;
@@ -301,6 +301,18 @@ export function renewableSlot(el: HTMLElement | null): RenewableSlot | null {
   };
 }
 
+/**
+ * The map page: Google's own anchor ad (Auto ads) needs the AdSense script on the page, also for a
+ * visitor who opens no melding (Stan, 2026-12-02). It still waits for the page: `load`, `work` (the
+ * map and its data) and an idle moment (ui/ad-loader.ts), so the map is drawn and answers taps
+ * first. Which Auto ads the map gets is set in AdSense: its own URL group with the anchor only (no
+ * side rails, no vignettes, no ads placed inside the page).
+ */
+export function loadAdsForMap(work: Promise<unknown>): void {
+  if (!pageShowsAds()) return;
+  loadAdsenseScript(site.ads.adsenseClient)?.holdUntil(work);
+}
+
 /** The AdSense script also waits for this work of the page (its data, answer and map). */
 export function holdAdsUntil(work: Promise<unknown>): void {
   adScript?.holdUntil(work);
@@ -310,9 +322,9 @@ export function holdAdsUntil(work: Promise<unknown>): void {
  * Re-opens Google's consent dialog, also before the deferred AdSense script has arrived (ui/cmp.ts).
  * Returns false when the CMP is not on the page (no ads here, or the script was blocked) so the
  * caller can explain that no ad cookies are in use; `onUnavailable` is also called when a script
- * that was still on its way fails afterwards. On the map the script is not there before the first
- * melding is opened, while the reader may have answered the dialog on a text page: the link
- * fetches it then.
+ * that was still on its way fails afterwards. On the map the script only comes after the map's
+ * start-up (`loadAdsForMap`), while the reader may want the dialog sooner: the link fetches it
+ * at once.
  */
 export function openCmp(onUnavailable?: () => void): boolean {
   if (!adScript && pageShowsAds()) loadAdsenseScript(site.ads.adsenseClient);
