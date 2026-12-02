@@ -1,11 +1,12 @@
 /**
  * One watchdog tick: look at the published data and at the chain on GitHub, decide (decide.mjs),
- * and restart Data when the chain has stopped. Runs in the Cloudflare Worker (worker.mjs) every
+ * and restart Data when the chain has stopped. Within three hours after 05:41 and 15:41 Amsterdam
+ * time it also starts the site build when GitHub's own schedule has not (deploy-plan.mjs). Runs in the Cloudflare Worker (worker.mjs) every
  * five minutes, and locally as a dry run (dry-run.mjs). Uses only `fetch`, so the same code runs
  * in both places and in the tests (test/tick.test.mjs) against a fake.
  *
- * Requests per tick: meta.json, two run lists, and only when needed a cancel per stuck run, one
- * dispatch and one heartbeat — at most 20, well inside the Workers Free plan (50 subrequests,
+ * Requests per tick: meta.json, two run lists (three near a build moment), and only when needed a
+ * cancel per stuck run, one or two dispatches and one heartbeat — at most 22, well inside the Workers Free plan (50 subrequests,
  * 10 ms CPU; waiting on the network is free).
  *
  * Environment (Worker secrets; nothing else is needed):
@@ -15,6 +16,7 @@
  * Overrides for tests or a fork (optional): GITHUB_REPO, GITHUB_REF, DATA_META_URL.
  */
 import { decide } from './decide.mjs';
+import { DEPLOY_WORKFLOW, deployDecision, inDeployWindow } from './deploy-plan.mjs';
 
 export const DEFAULTS = Object.freeze({
   GITHUB_REPO: 'stanz2003-tech/wegwerkzaamhedennederland.nl',
@@ -30,6 +32,7 @@ const FETCH_TIMEOUT_MS = 10_000;
 /** Enough history for the 20-minute restart window (a healthy chain makes ~2 Data runs in it). */
 const DATA_RUNS_PER_PAGE = 10;
 const WEKKER_RUNS_PER_PAGE = 5;
+const DEPLOY_RUNS_PER_PAGE = 5;
 
 /** Reads a var/secret, trimming the stray whitespace a pasted secret tends to carry. */
 export function envValue(env, name) {
@@ -94,9 +97,9 @@ async function listRuns(cfg, workflow, perPage, fetchImpl) {
   }
 }
 
-/** POST .../actions/workflows/data.yml/dispatches — GitHub answers 204 when it accepts. */
-async function dispatchData(cfg, fetchImpl) {
-  const url = `${GITHUB_API}/repos/${cfg.repo}/actions/workflows/${DATA_WORKFLOW}/dispatches`;
+/** POST .../actions/workflows/<workflow>/dispatches — GitHub answers 204 when it accepts. */
+async function dispatchWorkflow(cfg, workflow, fetchImpl) {
+  const url = `${GITHUB_API}/repos/${cfg.repo}/actions/workflows/${workflow}/dispatches`;
   try {
     const response = await fetchImpl(url, {
       method: 'POST',
@@ -104,9 +107,9 @@ async function dispatchData(cfg, fetchImpl) {
       body: JSON.stringify({ ref: cfg.ref }),
     });
     if (response.status === 204) return { ok: true, status: 204 };
-    return { ok: false, status: response.status, error: `dispatch: HTTP ${response.status} (${githubHint(response.status)})` };
+    return { ok: false, status: response.status, error: `dispatch ${workflow}: HTTP ${response.status} (${githubHint(response.status)})` };
   } catch (err) {
-    return { ok: false, status: null, error: `dispatch: ${message(err)}` };
+    return { ok: false, status: null, error: `dispatch ${workflow}: ${message(err)}` };
   }
 }
 
@@ -175,16 +178,20 @@ export async function tick(env, { now = Date.now(), fetchImpl = fetchWithTimeout
         cancelled.push(result);
         if (error) errors.push(error);
       }
-      const { error, ...result } = await dispatchData(cfg, fetchImpl);
+      const { error, ...result } = await dispatchWorkflow(cfg, DATA_WORKFLOW, fetchImpl);
       dispatch = result;
       if (error) errors.push(error);
     }
   }
 
+  const deploy = inDeployWindow(now) ? await deployStep(cfg, now, fetchImpl, dryRun) : null;
+  if (deploy?.error) errors.push(deploy.error);
+
   // Healthy = the watchdog could see the chain and, if it had to, restart it. Stale data alone is
   // not its fault; the wekker's own heartbeat reports that.
   const done = (step) => step.ok === true || Boolean(step.skipped);
-  const healthy = Boolean(data.runs && wekker.runs) && (dispatch === null || done(dispatch)) && cancelled.every(done);
+  const healthy = Boolean(data.runs && wekker.runs) && (dispatch === null || done(dispatch)) && cancelled.every(done)
+    && (deploy?.dispatch == null || done(deploy.dispatch));
   const pinged = !dryRun && cfg.healthcheckUrl ? await heartbeat(cfg.healthcheckUrl, healthy, fetchImpl) : null;
 
   return {
@@ -195,9 +202,30 @@ export async function tick(env, { now = Date.now(), fetchImpl = fetchWithTimeout
     ...decision.facts,
     cancelled,
     dispatch,
+    deploy: deploy && { action: deploy.action, reason: deploy.reason, slot: deploy.slot, dispatch: deploy.dispatch },
     errors,
     heartbeat: pinged,
   };
+}
+
+/**
+ * Near a build moment: read the Deploy runs, and start one when none came since the moment
+ * (deploy-plan.mjs). A failed run list only means no build this tick; the next tick asks again.
+ */
+async function deployStep(cfg, now, fetchImpl, dryRun) {
+  const listed = await listRuns(cfg, DEPLOY_WORKFLOW, DEPLOY_RUNS_PER_PAGE, fetchImpl);
+  const decision = deployDecision({ nowMs: now, deployRuns: listed.runs ?? null });
+  let dispatch = null;
+  let error = listed.error;
+  if (decision.action === 'deploy') {
+    if (dryRun) dispatch = { skipped: 'dry-run' };
+    else {
+      const { error: failed, ...result } = await dispatchWorkflow(cfg, DEPLOY_WORKFLOW, fetchImpl);
+      dispatch = result;
+      error = error ?? failed;
+    }
+  }
+  return { ...decision, dispatch, error };
 }
 
 /** One JSON line per tick, at a level that matches what happened (Workers Logs keeps them). */

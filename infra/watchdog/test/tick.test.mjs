@@ -197,3 +197,52 @@ test('logRecord writes one JSON line, at a level that matches what happened', ()
   assert.deepEqual(seen.map(([level]) => level), ['log', 'warn', 'error']);
   for (const [, line] of seen) assert.doesNotThrow(() => JSON.parse(line));
 });
+
+// --- the site build (deploy-plan.mjs, 2026-12-02) ----------------------------------------------
+
+const MORNING = Date.parse('2026-12-02T04:46:00Z'); // 05:46 in Amsterdam, five minutes after the slot
+const healthyAt = (now, deployRuns) => fakeFetch({
+  'meta.json': () => json({ generated: new Date(now - 3 * 60_000).toISOString() }),
+  '/workflows/data.yml/runs': () => runs({ ...done(4, 2), created_at: new Date(now - 4 * 60_000).toISOString(), updated_at: new Date(now - 2 * 60_000).toISOString() }),
+  '/workflows/wekker.yml/runs': () => runs({ ...done(2, 1), status: 'waiting', created_at: new Date(now - 2 * 60_000).toISOString(), updated_at: new Date(now - 60_000).toISOString() }),
+  '/workflows/deploy.yml/runs': () => runs(...deployRuns),
+  '/workflows/deploy.yml/dispatches': () => new Response(null, { status: 204 }),
+  'hc-ping.com': () => new Response('OK'),
+});
+
+test('after a slot without a build since: starts deploy.yml on main, once', async () => {
+  const f = healthyAt(MORNING, [{ created_at: '2026-12-01T23:07:17Z', status: 'completed', conclusion: 'success' }]);
+  const record = await tick(ENV, { now: MORNING, fetchImpl: f.impl });
+  const posts = f.posts();
+  assert.equal(posts.length, 1);
+  assert.match(posts[0].url, /\/actions\/workflows\/deploy\.yml\/dispatches$/);
+  assert.deepEqual(JSON.parse(posts[0].body), { ref: 'main' });
+  assert.equal(posts[0].headers.get('authorization'), `Bearer ${TOKEN}`);
+  assert.equal(record.action, 'ok', 'the chain itself was fine');
+  assert.equal(record.deploy.action, 'deploy');
+  assert.deepEqual(record.deploy.dispatch, { ok: true, status: 204 });
+  assert.deepEqual(record.errors, []);
+  assert.ok(!JSON.stringify(record).includes(TOKEN));
+});
+
+test('a build already ran after the slot: no second one', async () => {
+  const f = healthyAt(MORNING, [{ created_at: '2026-12-02T04:42:10Z', status: 'completed', conclusion: 'success' }]);
+  const record = await tick(ENV, { now: MORNING, fetchImpl: f.impl });
+  assert.equal(f.posts().length, 0);
+  assert.equal(record.deploy.action, 'none');
+});
+
+test('far from a slot it does not even ask for the build runs', async () => {
+  const noon = Date.parse('2026-12-02T10:00:00Z');
+  const f = healthyAt(noon, []);
+  const record = await tick(ENV, { now: noon, fetchImpl: f.impl });
+  assert.ok(!f.urls().some((u) => u.includes('deploy.yml')));
+  assert.equal(record.deploy, null);
+});
+
+test('a dry run decides the build too, but starts nothing', async () => {
+  const f = healthyAt(MORNING, []);
+  const record = await tick({}, { now: MORNING, fetchImpl: f.impl, dryRun: true });
+  assert.equal(f.posts().length, 0);
+  assert.deepEqual(record.deploy.dispatch, { skipped: 'dry-run' });
+});
