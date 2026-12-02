@@ -204,9 +204,14 @@ export async function fetchVisitors({ token, now, fetchImpl = fetch, siteTag = C
   let account = await queryAccount(visitorsQuery(now, siteTag), { token, fetchImpl });
   let bad = implausibleVisitorPeriods(account, now);
   if (bad.size > 0) {
-    const again = await queryAccount(visitorsQuery(now, siteTag, [...bad]), { token, fetchImpl });
-    account = { ...account, ...again };
-    bad = implausibleVisitorPeriods(account, now);
+    try {
+      const again = await queryAccount(visitorsQuery(now, siteTag, [...bad]), { token, fetchImpl });
+      account = { ...account, ...again };
+      bad = implausibleVisitorPeriods(account, now);
+    } catch {
+      // The second question failed (a 5xx, a rate limit): the first answer still stands, with the
+      // impossible numbers reported as unknown.
+    }
   }
   return summariseVisitors(account, now, bad);
 }

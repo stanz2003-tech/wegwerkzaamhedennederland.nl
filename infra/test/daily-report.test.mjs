@@ -327,3 +327,19 @@ test('page views without a single visit, or page views in exact tens of thousand
   assert.deepEqual([...bad].sort(), ['lastWeek', 'thisWeek', 'thisWeekLastWeek', 'today', 'todayLastWeek', 'weekBefore', 'yesterday', 'yesterdayLastWeek']);
   assert.equal(implausibleVisitorPeriods({ ...all, today: [row(100, 750)] }, new Date('2026-12-02T18:00:00Z')).has('today'), false, 'an hour-sized count is fine');
 });
+
+// Review 2026-12-02: when the second question itself fails (a 5xx, a rate limit), the first
+// answer is still mostly right; losing the whole visitors section would be worse than before.
+test('a failing second question keeps the first answer, with the impossible numbers unknown', async () => {
+  const { fetchVisitors } = await import('../daily-report.mjs');
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    return calls === 1 ? json({ data: { viewer: { accounts: [account1Dec()] } } }) : json({ errors: [{ message: 'rate limited' }] }, 429);
+  };
+  const v = await fetchVisitors({ token: 't', now: TUE, fetchImpl });
+  assert.equal(calls, 2);
+  assert.deepEqual(v.today.current, { visits: 1929, pageviews: 12530 });
+  assert.equal(v.yesterday.current, null);
+  assert.deepEqual(v.unknown.sort(), ['weekBefore', 'yesterday']);
+});
