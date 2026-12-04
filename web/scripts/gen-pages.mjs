@@ -11,6 +11,8 @@
  * With `DATA_BASE` set (the Deploy workflow does):
  *   - road and place pages get the morning's answer, count and first roadworks in their HTML
  *     (lib/snapshot.mjs), which the page script replaces with the live data;
+ *   - every street closed for cars for a week or longer gets a page of its own, /straat/<slug>/
+ *     (lib/street-pages.mjs); without DATA_BASE there are no street pages;
  *   - place and bridge pages without anything to show for 60 days get noindex and leave the
  *     sitemap (lib/activity.mjs, lib/index-state.mjs; the memory is /index-state.json on the site);
  *   - each sitemap URL's <lastmod> is the day its content last changed (lib/lastmod.mjs, same memory).
@@ -29,6 +31,7 @@ import { decideLastmod, pageFingerprint } from './lib/lastmod.mjs';
 import { loadLists } from './lib/lists.mjs';
 import { createFingerprinter, createSnapshotter, loadEntityFiles, loadSnapshotModules } from './lib/snapshot.mjs';
 import { loadPartials, loadTemplates } from './lib/render.mjs';
+import { collectStreets } from './lib/street-pages.mjs';
 import { ENTITY_MANIFEST_FILE, PAGE_TYPES, buildEntityManifest, buildModel, loadSite, outFileFor, renderPage, samplePages } from './lib/pages.mjs';
 import { copyLists } from './lib/lists.mjs';
 import { MAP_STATE_DISALLOW, buildAdsTxt, buildRobots, buildSitemaps } from './lib/sitemap.mjs';
@@ -85,6 +88,7 @@ export function generate(opts) {
     indexState: opts.indexState ?? null,
     indexStateFailed: opts.indexStateFailed === true,
     snapshotFor: opts.snapshotFor ?? null,
+    streets: opts.streets ?? [],
     ...(opts.now ? { now: opts.now } : {}),
   });
   const publicLists = join(webRoot, 'public', 'lists');
@@ -111,7 +115,7 @@ export function generate(opts) {
   for (const type of missing) warn(`[gen-pages] shell ${shellDir}/${type}.html ontbreekt – pagina's van type '${type}' overgeslagen`);
 
   const pages = opts.sample ? samplePages(model) : model.pages;
-  const written = { road: 0, place: 0, province: 0, bridge: 0, list: 0, static: 0 };
+  const written = { road: 0, place: 0, province: 0, bridge: 0, street: 0, list: 0, static: 0 };
   const placeKinds = { woonplaats: 0, gemeente: 0 };
   let failures = 0;
   let tunnelsWritten = 0;
@@ -182,7 +186,7 @@ export function generate(opts) {
 
   const total = Object.values(written).reduce((a, b) => a + b, 0);
   const ms = Math.round(performance.now() - t0);
-  console.log(`${total} pagina's gegenereerd (wegen ${written.road}, plaatsen ${placeKinds.woonplaats}, gemeenten ${placeKinds.gemeente}, bruggen ${written.bridge - tunnelsWritten}, tunnels ${tunnelsWritten}, provincies ${written.province})`);
+  console.log(`${total} pagina's gegenereerd (wegen ${written.road}, plaatsen ${placeKinds.woonplaats}, gemeenten ${placeKinds.gemeente}, bruggen ${written.bridge - tunnelsWritten}, tunnels ${tunnelsWritten}, provincies ${written.province}, straten ${written.street})`);
   console.log(activitySummary(model, opts.activity));
   if (!opts.quiet) {
     console.log(
@@ -239,6 +243,7 @@ async function loadLive(opts) {
   if (!activity) return { activity: null, ...state };
   let snapshotFor = null;
   let fingerprintFor = null;
+  let streets = [];
   try {
     const t0 = performance.now();
     const mods = await loadSnapshotModules();
@@ -252,11 +257,13 @@ async function loadLive(opts) {
     });
     snapshotFor = createSnapshotter({ mods, live: files, files: entityFiles, now: now.getTime() });
     fingerprintFor = createFingerprinter({ mods, live: files, files: entityFiles, now: now.getTime() });
+    // Streets closed for a week or longer get a page of their own (lib/street-pages.mjs).
+    streets = collectStreets({ mods, files: entityFiles, lists, now: now.getTime() });
     console.log(`[gen-pages] momentopname: ${lists.roads.length + lists.gemeenten.length} entiteitsbestanden in ${Math.round(performance.now() - t0)} ms (${entityFiles.failed} niet geladen)`);
   } catch (err) {
     console.warn(`[gen-pages] momentopname niet gemaakt (${err?.message ?? err}) – pagina's zonder meldingen in de HTML`);
   }
-  return { activity, snapshotFor, fingerprintFor, ...state };
+  return { activity, snapshotFor, fingerprintFor, streets, ...state };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

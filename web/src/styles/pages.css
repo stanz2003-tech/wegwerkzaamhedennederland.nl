@@ -351,6 +351,33 @@
   font-size: var(--text-sm);
 }
 
+/* Streets closed for a week or longer, each with its own page (scripts/lib/street-pages.mjs). */
+.closed-streets {
+  margin: var(--s-6) 0;
+}
+
+.closed-streets__title {
+  margin: 0 0 var(--s-1);
+  font-size: var(--text-lg);
+}
+
+.closed-streets__note {
+  margin: 0 0 var(--s-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.closed-streets .chips + .closed-streets__note { margin: var(--s-3) 0 0; }
+
+/* The facts of the closure on a street page: the detour takes the full width. */
+.entity-facts.entity-facts--street { margin: 0 0 var(--s-5); }
+.entity-facts__item--wide { grid-column: 1 / -1; }
+.entity-facts__item--wide dd { font-weight: 400; line-height: var(--leading-body); }
+
+@media print {
+  .closed-streets { display: none; }
+}
+
 .forecast-pending {
   display: grid;
   grid-template-rows: 52px 240px 1fr;

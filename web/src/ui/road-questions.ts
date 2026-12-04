@@ -42,15 +42,15 @@ function closedSentence(a: Answer): string {
   return `Ja. ${a.headline}${a.timePhrase ? ` (${a.timePhrase})` : ''}.`;
 }
 
-function windowSentence(a: Answer, road: string, when: string): string {
+/** `named`: the road or street as it reads in a sentence, "de A2", "het Koningsplein". */
+function windowSentence(a: Answer, named: string, when: string): string {
   if (isClosure(a)) return closedSentence(a);
   if (a.level === 'onbekend' && a.items.length === 0) return `${a.headline}.`;
-  if (a.level === 'hinder') return `Nee, de ${road} is ${when} niet dicht, maar er is wel hinder gemeld.`;
-  return `Nee, voor ${when} is op de ${road} geen afsluiting gemeld.`;
+  if (a.level === 'hinder') return `Nee, ${named} is ${when} niet dicht, maar er is wel hinder gemeld.`;
+  return `Nee, voor ${when} is op ${named} geen afsluiting gemeld.`;
 }
 
-function howLongSentence(items: readonly ForecastItem[], road: string, now: number, horizonMs?: number): string {
-  const subject = { kind: 'road' as const, name: road };
+function howLongSentence(items: readonly ForecastItem[], subject: AnswerSubject, named: string, now: number, horizonMs?: number): string {
   const current = answerFor(items, 'auto', { kind: 'moment', at: now }, subject, now, horizonMs);
   if (isClosure(current)) {
     return `${current.headline}: ${current.timePhrase || 'einde niet opgegeven'}.`;
@@ -58,20 +58,31 @@ function howLongSentence(items: readonly ForecastItem[], road: string, now: numb
   const ahead: When = { kind: 'window', from: now, to: now + LOOKAHEAD_DAYS * MS.day };
   const next = answerFor(items, 'auto', ahead, subject, now, horizonMs);
   if (isClosure(next)) {
-    return `Nu is de ${road} niet dicht. Eerstvolgende afsluiting: ${next.headline}${next.timePhrase ? ` (${next.timePhrase})` : ''}.`;
+    return `Nu is ${named} niet dicht. Eerstvolgende afsluiting: ${next.headline}${next.timePhrase ? ` (${next.timePhrase})` : ''}.`;
   }
-  return `Nu is de ${road} niet dicht, en voor de komende ${LOOKAHEAD_DAYS} dagen is geen afsluiting gemeld.`;
+  return `Nu is ${named} niet dicht, en voor de komende ${LOOKAHEAD_DAYS} dagen is geen afsluiting gemeld.`;
+}
+
+function throughQuestions(items: readonly ForecastItem[], subject: AnswerSubject, named: string, now: number, horizonMs?: number): RoadQuestion[] {
+  const ask = (w: { from: number; to: number }): Answer => answerFor(items, 'auto', { kind: 'window', ...w }, subject, now, horizonMs);
+  return [
+    { id: 'vandaag', q: `Is ${named} vandaag dicht?`, a: windowSentence(ask(timeWindowRange('vandaag', now)), named, 'vandaag') },
+    { id: 'vannacht', q: `Is ${named} vannacht dicht?`, a: windowSentence(ask(nightWindow(now)), named, 'vannacht') },
+    { id: 'weekend', q: `Is ${named} dit weekend dicht?`, a: windowSentence(ask(timeWindowRange('weekend', now)), named, 'dit weekend') },
+    { id: 'hoelang', q: `Hoe lang is ${named} nog dicht?`, a: howLongSentence(items, subject, named, now, horizonMs) },
+  ];
 }
 
 export function roadQuestions(items: readonly ForecastItem[], road: string, now: number, horizonMs?: number): RoadQuestion[] {
-  const subject = { kind: 'road' as const, name: road };
-  const ask = (w: { from: number; to: number }): Answer => answerFor(items, 'auto', { kind: 'window', ...w }, subject, now, horizonMs);
-  return [
-    { id: 'vandaag', q: `Is de ${road} vandaag dicht?`, a: windowSentence(ask(timeWindowRange('vandaag', now)), road, 'vandaag') },
-    { id: 'vannacht', q: `Is de ${road} vannacht dicht?`, a: windowSentence(ask(nightWindow(now)), road, 'vannacht') },
-    { id: 'weekend', q: `Is de ${road} dit weekend dicht?`, a: windowSentence(ask(timeWindowRange('weekend', now)), road, 'dit weekend') },
-    { id: 'hoelang', q: `Hoe lang is de ${road} nog dicht?`, a: howLongSentence(items, road, now, horizonMs) },
-  ];
+  return throughQuestions(items, { kind: 'road', name: road }, `de ${road}`, now, horizonMs);
+}
+
+/**
+ * The same four questions for one street (pages/street.ts): "Is de Nedereindseweg vandaag dicht?".
+ * `named` is the street with its article and place, as data/street.ts `streetWithArticle` gives it.
+ */
+export function streetQuestions(items: readonly ForecastItem[], street: string, named: string, now: number, horizonMs?: number): RoadQuestion[] {
+  return throughQuestions(items, { kind: 'straat', name: street }, named, now, horizonMs);
 }
 
 /** "in Mildam" / "in de gemeente Utrecht". */

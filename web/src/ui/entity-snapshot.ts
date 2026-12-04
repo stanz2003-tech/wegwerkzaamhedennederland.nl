@@ -34,7 +34,8 @@ export interface SnapshotInput {
   asOf: string;
   /**
    * A bridge page: the bridge with its article ("de Merwedebrug bij Gorinchem"). The card then asks
-   * about the bridge and the stamp counts the meldingen "op en rond" it.
+   * about the bridge and the stamp counts the meldingen "op en rond" it. A street page passes its
+   * street the same way ("de Nedereindseweg in Utrecht"); its stamp counts the meldingen "op" it.
    */
   bridge?: string;
   /** Where "bekijk ze op de kaart" points. */
@@ -122,7 +123,9 @@ export function entitySnapshot(input: SnapshotInput): EntitySnapshot {
   const count = active.length + upcoming.length;
   const sections = entitySections({ subjectKind: subject.kind, mode: 'auto', active, upcoming, now, listOpts });
   const { html, more } = renderSectionsHtml(sections, now, listOpts, input.limit ?? SNAPSHOT_ROWS);
-  const where = input.bridge
+  const where = subject.kind === 'straat'
+    ? `op ${input.bridge ?? subject.name}`
+    : input.bridge
     ? crossingAround(input.bridge)
     : subject.kind === 'road'
       ? `op de ${subject.name}`

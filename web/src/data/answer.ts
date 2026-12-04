@@ -16,8 +16,9 @@ import { phraseAt, phraseIn } from './time-phrase';
 import { VERDICT_META, VERDICT_SEVERITY, countLevels, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
 
 export interface AnswerSubject {
-  kind: 'road' | 'gemeente' | 'woonplaats' | 'gebied';
-  /** "A2", "Utrecht"; ignored for `gebied`. */
+  /** `straat`: one street in one woonplaats (pages/street.ts); its name is the street's. */
+  kind: 'road' | 'gemeente' | 'woonplaats' | 'gebied' | 'straat';
+  /** "A2", "Utrecht", "Nedereindseweg"; ignored for `gebied`. */
   name: string;
 }
 
@@ -256,6 +257,8 @@ function headlineFor(sel: AnsweredItem[], worst: VerdictLevel | null, subject: A
     const both = worst === 'dicht' && closedBothWays(first.item.d);
     const dir = both ? ', in beide richtingen' : to ? `, richting ${to}` : '';
     const what = worst === 'rijbaan' ? VERDICT_META.rijbaan.label : 'Dicht';
+    // A street page is about one street: its name, not the wording of the first melding's title.
+    if (subject.kind === 'straat') return `${subject.name} ${what.toLowerCase()}${dir}`;
     if (severalPlaces(sel, worst)) {
       // Naming one place as if it were the only one hid the other closures on the road.
       const local = subject.kind === 'gemeente' || subject.kind === 'woonplaats';

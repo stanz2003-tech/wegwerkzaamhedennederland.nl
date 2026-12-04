@@ -4,13 +4,14 @@
  * script (pages/entity-page.ts) and the build, which writes the first rows into the HTML
  * (ui/entity-snapshot.ts), so the two never order or count differently. Pure, no DOM.
  */
+import type { AnswerSubject } from '../data/answer';
 import { orderAlongRoad } from '../data/entity';
 import type { IndexItem } from '../data/index';
 import { isRelevantFor, modeNotFor, type VehicleMode } from '../data/verdict';
 import { rowVerdict, sortByVerdict, type EntityListOptions, type EntitySection } from './entity-list';
 
 export interface SectionInput {
-  subjectKind: 'road' | 'gemeente' | 'woonplaats' | 'gebied';
+  subjectKind: AnswerSubject['kind'];
   mode: VehicleMode;
   active: readonly IndexItem[];
   upcoming: readonly IndexItem[];

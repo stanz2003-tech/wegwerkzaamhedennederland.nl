@@ -1,5 +1,5 @@
 /**
- * Server-visible content: at build time, road and place pages get the answer card, the count, the
+ * Server-visible content: at build time, road, place and street pages get the answer card, the count, the
  * first 20 roadworks and the question block ("Is de A2 vandaag dicht?", "Is er morgen een weg dicht
  * in Mildam?"), from the same data files the pages load in
  * the browser (`DATA_BASE` roads/<slug>.json and gemeenten/<slug>.json), computed with the same
@@ -91,7 +91,7 @@ export async function loadEntityFiles({ dataBase, roads, gemeenten, fetchImpl = 
 
 /** The TypeScript modules the snapshots are computed with. */
 export async function loadSnapshotModules() {
-  const [snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect] = await Promise.all([
+  const [snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street] = await Promise.all([
     importSrc('ui/entity-snapshot.ts'),
     importSrc('ui/road-questions.ts'),
     importSrc('data/entity.ts'),
@@ -105,8 +105,9 @@ export async function loadSnapshotModules() {
     importSrc('ui/entity-list.ts'),
     importSrc('ui/bridge-openings.ts'),
     importSrc('data/bridge-select.ts'),
+    importSrc('data/street.ts'),
   ]);
-  return { snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect };
+  return { snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street };
 }
 
 /** The list pages with a snapshot; /files/ has none: a traffic jam of 06:41 says nothing later. */
@@ -149,6 +150,9 @@ function createItemSource({ mods, live, files }) {
   const itemsFor = (page) => {
     const e = page.entity;
     if (page.type === 'road') return fileItems('roads', e.slug) ?? fromIndex(mods.entity.itemsOnRoadLoose(rows, e.road));
+    // A street page: the meldingen of its gemeente's file that lie on the street and name it
+    // (web/src/data/street.ts). The index knows no street, so without the file there are none.
+    if (page.type === 'street') return gemeenteItems(e.gemeenteSlug, e.gemeente).filter(mods.street.onStreet(e.street, e.woonplaats));
     if (page.kind === 'gemeente') return gemeenteItems(e.slug, e.naam);
     if (page.kind === 'woonplaats') {
       if (!e.gemeente) return fromIndex(mods.index.itemsInWoonplaats(rows, e.naam));
@@ -198,7 +202,7 @@ export function createFingerprinter({ mods, live, files, now }) {
       if (isRoadBridgePage(page)) return fingerprint(['brug', openings, itemsFingerprint(bridgeItems(page).items, now)]);
       return fingerprint(['brug', openings]);
     }
-    const items = page.type === 'road' || page.type === 'place' ? itemsFor(page) : null;
+    const items = page.type === 'road' || page.type === 'place' || page.type === 'street' ? itemsFor(page) : null;
     return items ? itemsFingerprint(items, now) : null;
   };
 }
@@ -264,8 +268,46 @@ export function createSnapshotter({ mods, live, files, now }) {
     return { ...snap, openingsHtml: openings?.openingsHtml ?? '', opening: openings?.opening ?? null, asOf };
   };
 
+  /** "vr 20 nov 07:00 – vr 18 dec 17:00"; with the year when it is not this one. */
+  const spanLabel = (p) => {
+    const start = mods.format.fmtDayTimeYear(Date.parse(p.start), now);
+    const end = Date.parse(p.end ?? '');
+    return Number.isFinite(end) ? `${start} – ${mods.format.fmtDayTimeYear(end, now)}` : `vanaf ${start}, einde niet opgegeven`;
+  };
+
+  /**
+   * A street page (street-pages.mjs): the card asks about the street, the block answers the four
+   * questions about it, and `closure` holds the facts of the melding the page exists for.
+   */
+  const streetSnapshot = (page, mapHref) => {
+    const e = page.entity;
+    const items = itemsFor(page);
+    const snap = mods.snapshot.entitySnapshot({ items, subject: { kind: 'straat', name: e.street }, roadType: null, now, horizonMs, asOf, mapHref, bridge: `${e.named} in ${e.woonplaats}` });
+    const questions = mods.questions.streetQuestions(items, e.street, e.named, now, horizonMs);
+    const answerOf = (id) => questions.find((q) => q.id === id)?.a ?? '';
+    const main = items.find((it) => mods.street.earnsStreetPage(it.f.properties, now)) ?? items[0] ?? null;
+    const closure = main
+      ? {
+          period: spanLabel(main.f.properties),
+          kind: mods.format.kindLabel(main.f.properties.cat, main.f.properties.sub),
+          src: String(main.d?.src ?? main.f.properties.src ?? '').trim(),
+          detour: typeof main.d?.detour === 'string' ? main.d.detour.trim() : '',
+        }
+      : null;
+    return {
+      ...snap,
+      questionsHtml: mods.questions.renderRoadQuestions(questions, `stand van ${asOf}`),
+      todayAnswer: answerOf('vandaag'),
+      howLong: answerOf('hoelang'),
+      weekend: { q: questions.find((q) => q.id === 'weekend')?.q ?? '', a: answerOf('weekend') },
+      closure,
+      asOf,
+    };
+  };
+
   return (page, { mapHref }) => {
     if (page.type === 'list') return listSnapshot(page.list);
+    if (page.type === 'street') return streetSnapshot(page, mapHref);
     // A province page is /vandaag/ for the rows of its province (province-pages.mjs).
     if (page.type === 'province') return listSnapshot('vandaag', rows.filter((it) => it.prov === page.entity.name), mapHref);
     if (isRoadBridgePage(page)) return roadBridgeSnapshot(page, mapHref);
