@@ -236,6 +236,9 @@ export function finalizeItem(item, geo, nowMs) {
     desc,
     detour: merged.detour,
     gevolg: gevolg?.text,
+    // The geocoded street of a melding without a road number, for the page per closed street
+    // (web/scripts/lib/street-pages.mjs). The title only shows it when the publisher wrote nothing.
+    street: road.road ? undefined : geo?.straat,
     periods,
     tl: timeline.tl,
     tlTo: timeline.tlTo,

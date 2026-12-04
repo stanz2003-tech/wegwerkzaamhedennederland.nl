@@ -60,6 +60,16 @@
     <div id="road-questions-body">{{{questionsHtml}}}</div>
   </section>
 
+  {{#if hasClosedStreets}}<nav class="closed-streets" aria-labelledby="closed-streets-title">
+    <h2 class="closed-streets__title" id="closed-streets-title">{{closedStreetsTitle}}</h2>
+    <p class="closed-streets__note">Twee weken of langer dicht voor auto's. Elke straat heeft een eigen pagina: tot wanneer ze dicht is en hoe je omrijdt.</p>
+    <ul class="chips">
+      {{#each closedStreets}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>
+    {{#if hasClosedStreetsMore}}<p class="closed-streets__note">En nog {{closedStreetsMore}} straten: kijk op de pagina van de plaats zelf.</p>{{/if}}
+  </nav>{{/if}}
+
   <div class="ad-slot ad-slot--article" data-ad-slot="article" aria-hidden="true"></div>
 
   <article class="prose prose--entity">

@@ -191,6 +191,13 @@ export interface ItemDetail {
    */
   gevolg?: string;
   /**
+   * The geocoded street (PDOK, the road nearest the midpoint) of a melding without a road number:
+   * "Nedereindseweg". The title only shows it when the publisher wrote no comment of its own; the
+   * page per closed street (data/street.ts) needs the name itself. Absent on numbered roads, when
+   * the geocoder knew no street, and in files from before 2026-12-04.
+   */
+  street?: string;
+  /**
    * Where the verdict and the publisher's own words disagree, or where the verdict was read from
    * those words instead of a measure record (pipeline/src/consistency.js). The site explains each
    * one; the verdict itself is never softened by it. Absent when everything agrees.

@@ -16,6 +16,7 @@ import { renderBruggenList, renderPlaatsenList, renderWegenList } from './fragme
 import { placesAlongRoad, roadPlacesFor, roadsThroughPlace } from './road-places.mjs';
 import { MAX_QUICK_ROADS, placeQuickLinks, roadQuickLinks } from './quick-links.mjs';
 import { provinceContext, provinceHref, provinceLabel, provinceRoutes, provincesFrom, renderProvinceNav } from './province-pages.mjs';
+import { streetContext, streetIndex, streetLinks, streetRoutes } from './street-pages.mjs';
 import {
   alwaysIndexedBridge, bridgesInPlace, bridgesOnRoad, crossingHref, isRoadBridge, isTunnel, loadBridgeExtras, roadBridgeDescription, roadBridgeFaq, roadBridgeTitle, roadBridgeVars,
 } from './bridge-pages.mjs';
@@ -27,7 +28,7 @@ import {
   roadDescription, roadFaq, roadIntro, roadKind, roadTitle, todayLabel, waterWithArticle, weekendLabel, weekendListDescription, weekendListTitle,
 } from './text.mjs';
 
-export const PAGE_TYPES = ['road', 'place', 'province', 'bridge', 'list', 'static'];
+export const PAGE_TYPES = ['road', 'place', 'province', 'bridge', 'street', 'list', 'static'];
 
 /** Content slug → URL and `data-list` value. Order = navigation order. */
 export const LIST_ROUTES = [
@@ -124,8 +125,10 @@ export function mergedWoonplaatsen(gemeenten, woonplaatsenByGemeente) {
  * ad next to "Niets gemeld" is what an AdSense reviewer calls a page without content.
  * Without activity every page is indexable and may carry ads.
  * `snapshotFor` (snapshot.mjs) gives road and place pages their server-visible content.
+ * `streets` (street-pages.mjs collectStreets) are the closed streets with a page of their own;
+ * they come from the live entity files, so without them there are no street pages.
  */
-export function buildModel({ webRoot, repoRoot, listsDir, activity = null, indexState = null, indexStateFailed = false, snapshotFor = null, now = new Date(), warn = console.warn }) {
+export function buildModel({ webRoot, repoRoot, listsDir, activity = null, indexState = null, indexStateFailed = false, snapshotFor = null, streets = [], now = new Date(), warn = console.warn }) {
   const site = loadSite(webRoot);
   const lists = loadLists({ repoRoot, webRoot, listsDir, warn });
   const content = loadContent(webRoot, warn);
@@ -184,6 +187,7 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
       ...(isRoadBridge(b) ? { roadSlug: road?.slug ?? null, roadType: road?.type ?? null, gemeenteSlug: gemeente?.slug ?? null } : {}),
     });
   }
+  routes.push(...streetRoutes(streets));
   for (const l of LIST_ROUTES) {
     if (!content.has(l.slug)) warn(`[gen-pages] content/${l.slug}.md ontbreekt – lijstpagina ${l.path} krijgt standaardtekst`);
     routes.push({ type: 'list', path: l.path, slug: l.slug, list: l.list, sitemap: true, priority: l.priority, changefreq: l.changefreq });
@@ -211,6 +215,7 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
     bridges: lists.bridges.filter((b) => !isTunnel(b)).length,
     tunnels: lists.bridges.filter(isTunnel).length,
     provinces: provinces.length,
+    streets: streets.length,
     lists: pages.filter((p) => p.type === 'list').length,
     statics: pages.filter((p) => p.type === 'static').length,
     thin: pages.filter((p) => p.thin).length,
@@ -218,6 +223,7 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
   };
 
   // Which roads run through which places (road-places.mjs): worked out on first use, once per process.
+  const streetsBy = streetIndex(streets);
   const roadPlaces = () => roadPlacesFor({ dir: join(webRoot, 'public', 'road-lines'), roads: lists.roads, woonplaatsen: lists.woonplaatsen, warn });
 
   return {
@@ -226,6 +232,7 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
     index: {
       woonplaatsenByGemeente, woonplaatsBySlug: new Map(lists.woonplaatsen.map((w) => [w.slug, w])), gemeenteByCode, gemeenteByName, roadBySlug, roadByNumber,
       bridgesByGemeente, bridgesByProv, bridgeVariants: bridgeVariants(lists.bridges), bridgeExtras, merged, roadPlaces, provinces,
+      streetsByGemeente: streetsBy.byGemeente, streetsByPlace: streetsBy.byPlace,
     },
     warn,
   };
@@ -385,7 +392,11 @@ function baseContext(model, page, { title, description, crumbs, current, ogType 
 
 /** Server-visible content of a road or place page (snapshot.mjs); empty fields without one. */
 function snapshotVars(model, page, mapHrefValue) {
-  const snap = model.snapshotFor ? model.snapshotFor(page, { mapHref: mapHrefValue }) : null;
+  return snapshotVarsOf(model.snapshotFor ? model.snapshotFor(page, { mapHref: mapHrefValue }) : null);
+}
+
+/** The template fields of a snapshot; of `null` the empty ones. */
+function snapshotVarsOf(snap) {
   return {
     hasSnapshot: Boolean(snap),
     /** Meldingen now and in the next 30 days; null without data (then nothing is decided from it). */
@@ -512,6 +523,7 @@ function placeContext(model, page) {
   const ownPlaces = isGemeente ? (model.index.woonplaatsenByGemeente.get(p.code) ?? []) : [];
   const naming = { sameNameKern: isGemeente && hasSameNameKern(p, ownPlaces) };
   const placeSnap = snapshotVars(model, page, href);
+  const closedStreets = streetLinks(model, page);
   return {
     ...placeSnap,
     emptyHtml: emptyHtml(
@@ -557,6 +569,12 @@ function placeContext(model, page) {
     placeBridges,
     hasPlaceBridges: placeBridges.length > 0,
     placeBridgesTitle: isGemeente ? `${crossingsTitle(placeBridges)} in de gemeente ${p.naam}` : `${crossingsTitle(placeBridges)} bij ${p.naam}`,
+    // Streets closed for a week or longer, each with a page of its own (street-pages.mjs).
+    closedStreets: closedStreets.links,
+    hasClosedStreets: closedStreets.links.length > 0,
+    closedStreetsTitle: `Langer afgesloten straten in ${isGemeente ? 'de gemeente ' : ''}${p.naam}`,
+    closedStreetsMore: closedStreets.total - closedStreets.links.length,
+    hasClosedStreetsMore: closedStreets.total > closedStreets.links.length,
     mapHref: href,
   };
 }
@@ -801,6 +819,8 @@ export function pageContext(page, model) {
       return provinceContext(model, page, { base: baseContext });
     case 'bridge':
       return bridgeContext(model, page);
+    case 'street':
+      return streetContext(model, page, { base: baseContext, snapshotVarsOf });
     case 'list':
       return listContext(model, page);
     case 'static':

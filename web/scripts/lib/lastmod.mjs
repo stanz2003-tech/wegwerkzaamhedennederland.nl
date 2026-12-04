@@ -64,7 +64,7 @@ export function itemsFingerprint(items, now) {
 const STATIC_LISTS = new Set(['wegen', 'plaatsen', 'bruggen']);
 
 /**
- * What a page's <lastmod> follows; null = unknown in this build. Road, place and bridge pages:
+ * What a page's <lastmod> follows; null = unknown in this build. Road, place, bridge and street pages:
  * their data (`fingerprintFor`, snapshot.mjs createFingerprinter). Static lists and texts: their
  * Markdown and, for the lists, the static list they render. Live lists change all day, so their
  * fingerprint is the build moment itself.
@@ -74,6 +74,7 @@ export function pageFingerprint(page, model, fingerprintFor) {
     case 'road':
     case 'place':
     case 'bridge':
+    case 'street':
       return fingerprintFor ? fingerprintFor(page) : null;
     case 'list': {
       if (!STATIC_LISTS.has(page.list)) return fingerprint(['live', model.buildIso]);

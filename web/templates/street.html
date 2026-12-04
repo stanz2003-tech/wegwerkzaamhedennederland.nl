@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<!-- @head -->
+</head>
+<body data-page="street" data-street="{{street}}" data-street-named="{{named}}" data-place-name="{{name}}" data-gemeente-slug="{{gemeenteSlug}}" data-lon="{{lon}}" data-lat="{{lat}}">
+<a class="skip-link" href="#main">Naar de inhoud</a>
+<!-- @header -->
+<main id="main" class="page page--wide">
+  <nav class="crumbs" aria-label="Kruimelpad">
+    <ol>
+      {{#each crumbs}}<li><a href="{{href}}">{{name}}</a></li>
+      {{/each}}<li aria-current="page">{{crumbCurrent}}</li>
+    </ol>
+  </nav>
+
+<!-- @saved-places -->
+
+  <header class="entity-hero entity-hero--compact entity-hero--place">
+    <div class="entity-hero__text">
+      <h1>{{heading}}</h1>
+      <p class="entity-hero__meta">
+        <span>{{kicker}}</span>
+        <span class="entity-hero__sep" aria-hidden="true">·</span>
+        <span>Pagina bijgewerkt <time id="entity-updated" datetime="{{buildIso}}">{{buildLabel}}</time></span>
+      </p>
+    </div>
+  </header>
+
+  <section class="entity-forecast" id="entity-forecast" {{#if hasSnapshot}}data-reserve{{else}}data-pending{{/if}} aria-label="Kan ik over {{where}}?">{{#if hasSnapshot}}<div class="forecast__answer forecast-snapshot">{{{snapshotAnswer}}}</div>{{else}}<div class="forecast-pending" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only">Het antwoord wordt geladen.</p>{{/if}}</section>
+
+  {{#if weekendA}}<p class="weekend-line"><strong class="weekend-line__q">{{weekendQ}}</strong> <span data-weekend-answer>{{weekendA}}</span> <a class="weekend-line__link" href="/dit-weekend/">Alle afsluitingen dit weekend</a></p>{{/if}}
+
+  <section class="entity-live" aria-label="Actuele situatie op {{where}}">
+    <div class="entity-mapcol">
+      <div id="entity-map" class="entity-map">
+        <p class="entity-map__fallback">Kaart met de meldingen op {{where}}. <a href="{{mapHref}}">Open {{named}} op de grote kaart</a>.</p>
+      </div>
+      <a class="btn btn--secondary entity-mapcol__open" id="entity-map-link" href="{{mapHref}}">Op de grote kaart</a>
+    </div>
+    <div class="ad-row">
+      <div class="ad-slot ad-slot--article ad-slot--top" data-ad-slot="top" aria-hidden="true"></div>
+      <div class="ad-slot ad-slot--article ad-slot--side" data-ad-slot="side" aria-hidden="true"></div>
+    </div>
+    <div id="entity-list" class="entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}>{{{snapshotList}}}<div class="ad-slot ad-slot--article ad-slot--feed" data-ad-slot="feed" data-list-break aria-hidden="true"></div></div>
+    <div id="entity-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
+  </section>
+
+  <section class="road-questions" id="road-questions" aria-labelledby="rq-title"{{#unless hasQuestions}} hidden{{/unless}}>
+    <h2 class="road-questions__title" id="rq-title">Is {{where}} dicht?</h2>
+    <div id="road-questions-body">{{{questionsHtml}}}</div>
+  </section>
+
+  <div class="ad-slot ad-slot--article" data-ad-slot="article" aria-hidden="true"></div>
+
+  <article class="prose prose--entity">
+    <div class="prose__body">
+    <section class="entity-about" aria-labelledby="over-title">
+      <h2 id="over-title">Over de afsluiting van {{named}}</h2>
+      {{#if hasClosure}}<dl class="entity-facts entity-facts--street">
+        <div class="entity-facts__item"><dt>Periode</dt><dd>{{closurePeriod}}</dd></div>
+        {{#if closureKind}}<div class="entity-facts__item"><dt>Soort melding</dt><dd>{{closureKind}}</dd></div>{{/if}}
+        {{#if closureSrc}}<div class="entity-facts__item"><dt>Gemeld door</dt><dd>{{closureSrc}}</dd></div>{{/if}}
+        {{#if hasDetour}}<div class="entity-facts__item entity-facts__item--wide"><dt>Omleiding</dt><dd>{{{detourHtml}}}</dd></div>{{/if}}
+      </dl>{{/if}}
+      <div class="entity-about__intro">
+        {{#if severalMeldingen}}<p>Voor {{named}} staan {{meldingCount}} meldingen in de lijst hierboven; de gegevens hier zijn van de afsluiting waar het antwoord over gaat.</p>{{/if}}
+        <p>{{namedCap}} ligt in <a href="{{placeHref}}">{{name}}</a>{{#if prov}}, provincie {{prov}}{{/if}}. Deze pagina bestaat zolang de straat twee weken of langer dicht is voor auto's; daarna staat wat er speelt weer op de pagina van {{name}}.</p>
+      </div>
+    </section>
+    <p>Wat <strong>weg dicht</strong>, <strong>dicht in één richting</strong> en <strong>doorrijden mogelijk</strong> betekenen en hoe je een melding leest, staat in de <a href="/uitleg/meldingen-lezen/">uitleg</a>; hoe je het best omrijdt, in <a href="/uitleg/omrijden/">omrijden bij een afsluiting</a>.</p>
+    </div>
+  </article>
+
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">In de buurt</h2>
+    {{#if hasSiblings}}<h3 class="related__sub">{{siblingsTitle}}</h3>
+    <ul class="related__list chips">
+      {{#each siblings}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>{{/if}}
+    <p class="related__more"><a href="{{placeHref}}">Alle meldingen in {{name}}</a> · <a href="{{gemeenteHref}}">gemeente {{gemeente}}</a> · <a href="/afsluitingen/">actuele afsluitingen</a></p>
+  </section>
+</main>
+<!-- @footer -->
+<script type="module" src="/src/pages/street.ts"></script>
+</body>
+</html>

@@ -211,3 +211,41 @@ test('review 2026-10-16: an umbrella over a closure for only some vehicles is ne
   assert.equal(item.props.veh, undefined, 'unknown for every kind of traffic');
   assert.equal(item.qa?.periode, undefined);
 });
+
+// 2026-12-04: Search Console shows that people search for the street ("nedereindseweg nieuwegein
+// afgesloten") and land on a gemeente page with 80 meldingen. The geocoded street was only used
+// inside the title, where a publisher's own comment replaces it; a page per closed street needs
+// the name itself.
+test('a local melding carries its geocoded street in the detail', async () => {
+  // Arrange
+  const item = await localStreetMentioningMotorway("Gemeente 's-Gravenhage");
+
+  // Act
+  finalizeItem(item, GEO, NOW_MS);
+
+  // Assert
+  assert.equal(item.detail.street, 'Binckhorstlaan');
+});
+
+test('a melding on a numbered road carries no street: its road number already says where', async () => {
+  // Arrange: the same record published by Rijkswaterstaat reads the A4 as its road.
+  const item = await localStreetMentioningMotorway('Rijkswaterstaat');
+
+  // Act
+  finalizeItem(item, GEO, NOW_MS);
+
+  // Assert
+  assert.equal(item.props.road, 'A4');
+  assert.equal(item.detail.street, undefined);
+});
+
+test('a melding that could not be geocoded carries no street', async () => {
+  // Arrange
+  const item = await localStreetMentioningMotorway("Gemeente 's-Gravenhage");
+
+  // Act
+  finalizeItem(item, undefined, NOW_MS);
+
+  // Assert
+  assert.equal(item.detail.street, undefined);
+});

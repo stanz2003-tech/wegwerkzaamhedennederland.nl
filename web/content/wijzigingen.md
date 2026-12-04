@@ -6,10 +6,12 @@ description: Logboek van Wegwerk: nieuwe functies, verbeterde oordelen en herste
 heading: Wijzigingen
 kicker: Over deze site
 lead: Wegwerk wordt elke week beter. Hier staan de belangrijkste veranderingen, de nieuwste bovenaan. De verkeersgegevens zelf worden los daarvan elke {{refreshMinutes}} minuten (actueel beeld) en ongeveer elk kwartier (planning) vernieuwd; de pagina's per weg, plaats en brug twee keer per dag.
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 ## December 2026
+
+**4 december** — Een straat die **twee weken of langer dicht is voor auto's** heeft nu een eigen pagina. Bovenaan staat of je er nu langs kunt, daaronder tot wanneer de straat dicht is, wie het gemeld heeft en, als de wegbeheerder die noemt, hoe je omrijdt. Je vindt de straten op de pagina van je [plaats of gemeente](/plaatsen/), onder **Langer afgesloten straten**. Is de afsluiting voorbij, dan verdwijnt de pagina weer.
 
 **2 december** — Open je op de kaart een melding, dan brengt de knop **Meer over deze werkzaamheden** je naar de pagina van de weg of plaats, met die melding gemarkeerd in de lijst. Daar zie je per dag wat er nog meer speelt.
 
