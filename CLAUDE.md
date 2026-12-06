@@ -24,8 +24,11 @@ Achtergrond en alle details: `infra/README.md` (techniek), `docs/handleiding.md`
   Geef `node --test` altijd een glob tussen aanhalingstekens, geen kale map.
 - Schrijf eerst een test die faalt en maak hem dan groen. De bestaande tests leggen echte storingen
   vast (met datum), doe dat ook bij nieuwe.
-- Werk op een branch en open een PR naar `main`. Stan merget zelf. Commits: `fix: …`, `feat: …`,
-  `docs: …` enzovoort.
+- Werk op een branch en open een PR naar `main`. Commits: `fix: …`, `feat: …`, `docs: …` enzovoort.
+- Mergen mag je zelf (Stan, 6 dec 2026: dit is een persoonlijke repository, niet van Blankers & Van
+  Vark). Wacht tot alle checks op de laatste commit van de PR groen zijn en er geen conflict met
+  `main` is, en merge dan met squash. Is iets rood of twijfel je, laat de PR dan open en meld het
+  aan Stan. Zeg na de merge wat er live gaat en controleer de Deploy-run bij een wijziging in `web/`.
 - `main` krijgt de hele dag commits van `github-actions[bot]` ("chore(data): update caches").
   Haal `main` opnieuw op vlak voor je pusht en rebase zo nodig.
 - Wijzig `pipeline/cache/*` niet met de hand en zet nooit secrets in de repo. Secrets staan in
