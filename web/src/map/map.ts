@@ -25,6 +25,7 @@ import { unionBbox } from '../data/filter';
 import { announceMap } from './ready';
 import { ensureRoadOutline, setRoadOutlineData, type RoadLines } from './road-outline';
 import { ensureRouteOverlay, setRouteData, type RouteDrawing } from './route-layers';
+import { createResizeGate, type ResizeGate } from './resize-gate';
 import type { BasemapTheme } from './restyle';
 
 /**
@@ -91,6 +92,8 @@ export class AppMap {
   private padding: PaddingOptions = { top: 24, right: 24, bottom: 24, left: 24 };
   /** Set by the first camera move the user makes (drag, zoom, wheel); program moves do not count. */
   private moved = false;
+  /** Every resize of the map goes through here, so none cuts off a pinch (map/resize-gate.ts). */
+  private readonly resizeGate: ResizeGate;
 
   private constructor(map: MlMap, resolved: ResolvedBasemap, init: AppMapInit) {
     this.map = map;
@@ -98,6 +101,18 @@ export class AppMap {
     this.data = splitFeatures([]);
     this.callbacks = init.callbacks;
     this.reducedMotion = init.reducedMotion;
+    this.resizeGate = createResizeGate({
+      size: () => {
+        // MapLibre's own measure (Map._containerDimensions), so "same size" means the same to both.
+        const el = map.getContainer();
+        return [Math.floor(el.clientWidth) || 400, Math.floor(el.clientHeight) || 300];
+      },
+      resize: () => {
+        map.resize();
+        // As MapLibre's own resize tracking does: draw the new size now, not on the next frame.
+        map.redraw();
+      },
+    });
     this.wire();
   }
 
@@ -125,6 +140,9 @@ export class AppMap {
         pitchWithRotate: false,
         touchPitch: false,
         validateStyle: false,
+        // Its own ResizeObserver resizes in the middle of a pinch and so ends it; AppMap watches
+        // the container itself and holds a resize back while fingers are on the map.
+        trackResize: false,
       });
     } catch {
       renderStaticFallback(
@@ -175,6 +193,13 @@ export class AppMap {
     map.on('mouseout', () => this.setHover(null, true));
     map.on('click', (e) => void this.handleClick(e));
     map.on('touchend', () => this.setHover(null, true));
+    // The fingers on the map, for the resize gate. Passive: MapLibre handles the gesture itself.
+    const canvas = map.getCanvasContainer();
+    const count = (e: TouchEvent): void => this.resizeGate.touches(e.targetTouches.length);
+    for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
+      canvas.addEventListener(type, count, { passive: true });
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(() => this.resizeGate.request()).observe(map.getContainer());
   }
 
   private detour: [number, number][] | null = null;
@@ -396,7 +421,8 @@ export class AppMap {
     return this.map.getZoom();
   }
 
+  /** Resizes the map to its container: at once, or after the pinch in progress (map/resize-gate.ts). */
   resize(): void {
-    this.map.resize();
+    this.resizeGate.request();
   }
 }
