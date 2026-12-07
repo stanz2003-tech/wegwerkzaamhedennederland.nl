@@ -108,8 +108,10 @@ describe('where the slots stand and when they ask for their ad', () => {
 
   it('on a wide screen the ad row is a row of its own, not part of the sticky map column', () => {
     assert.match(pagesCss, /@media \(min-width: 1024px\) \{\s*\.entity-live > \.ad-row \{\s*grid-column: 1 \/ -1;\s*grid-row: 1;\s*\}\s*\}/);
+    // Road and place pages carry the electricity card at the foot of the map column (2026-12-07).
+    const tip = { road: '<!-- @stroom-tip -->\n', place: '<!-- @stroom-tip -->\n', bridge: '' };
     for (const name of ['road', 'place', 'bridge']) {
-      assert.ok(template(name).includes(`Op de grote kaart</a>\n    </div>\n    ${ROW}`), `${name}: right after the map column closes`);
+      assert.ok(template(name).includes(`Op de grote kaart</a>\n${tip[name]}    </div>\n    ${ROW}`), `${name}: right after the map column closes`);
     }
   });
 

@@ -87,3 +87,4 @@ export const savedPlaces = await load('data/saved-places.ts');
 export const meldingFocus = await load('ui/melding-focus.ts');
 export const street = await load('data/street.ts');
 export const resizeGate = await load('map/resize-gate.ts');
+export const stroomTip = await load('ui/stroom-tip.ts');

@@ -204,6 +204,7 @@ export function injectPartials(html, partials, depth = 0) {
 /** Inline fallbacks used while B's partials (`templates/partials/*.html`) do not exist yet. */
 export const FALLBACK_PARTIALS = {
   'saved-places': '',
+  'stroom-tip': '',
   'head-theme':
     '<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}</script>',
   header: `<header class="topbar" data-topbar>
@@ -246,7 +247,7 @@ export function loadPartials(templatesDir, { warn = console.warn } = {}) {
   const partials = {};
   const headPath = join(templatesDir, '_head.html');
   partials.head = existsSync(headPath) ? readFileSync(headPath, 'utf8') : '';
-  for (const name of ['head-theme', 'header', 'footer', 'saved-places']) {
+  for (const name of ['head-theme', 'header', 'footer', 'saved-places', 'stroom-tip']) {
     const p = join(templatesDir, 'partials', `${name}.html`);
     if (existsSync(p)) {
       partials[name] = readFileSync(p, 'utf8');

@@ -1061,6 +1061,67 @@
 /* and the list under it move down as little as possible. The label sits on the first line.   */
 /* ---------------------------------------------------------------------------------------- */
 
+/* The cheapest hour for electricity, linking to stroomprijzenperuur.nl (ui/stroom-tip.ts).
+   The script swaps only the headline text, and the headline keeps room for the lines the
+   filled-in text needs (two, three on a phone), so nothing below it moves (CLS). */
+.stroom-tip {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: var(--s-6) 0;
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 var(--r-2) var(--r-2) 0;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--dur-1);
+}
+
+.stroom-tip:hover { border-color: var(--text-3); border-left-color: var(--accent); }
+.stroom-tip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.stroom-tip__icon {
+  flex: none;
+  fill: var(--accent);
+  stroke: var(--text);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.stroom-tip__text { flex: 1; min-width: 0; }
+
+.stroom-tip__headline {
+  display: block;
+  min-height: calc(2 * 1.35em);
+  font-size: var(--text-base);
+  line-height: 1.35;
+}
+
+.stroom-tip__sub {
+  display: block;
+  margin-top: var(--s-1);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.stroom-tip__go {
+  flex: none;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* On a phone the filled-in headline takes three lines (measured at 375 px, 2026-12-07). */
+@media (max-width: 599px) {
+  .stroom-tip__headline { min-height: calc(3 * 1.35em); }
+}
+
+/* Under the map: the column's own gap already spaces it. */
+.entity-mapcol .stroom-tip { margin: var(--s-2) 0 0; }
+
 /* "Is de A28 dit weekend dicht? Ja. …" under the answer card, with the way to /dit-weekend/
    (groei-onderzoek 2026-11 §2.3). One short paragraph, no box: the card above is the box. */
 .weekend-line {

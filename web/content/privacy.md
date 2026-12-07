@@ -6,7 +6,7 @@ description: Hoe Wegwerk met persoonsgegevens omgaat: wat we verwerken, op welke
 heading: Privacyverklaring
 kicker: Juridisch
 lead: Wegwerk verzamelt zo weinig mogelijk gegevens. Je hebt geen account nodig, we vragen alleen om je locatie als je zelf op "Vertrek vanaf mijn locatie" drukt, en advertentiecookies plaatsen we alleen als je daar toestemming voor geeft. Hieronder staat precies wat we wel verwerken en waarom.
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 ## 1. Wie is verantwoordelijk?
@@ -32,6 +32,7 @@ We volgen je locatie **niet**: de kaart vraagt alleen om je positie als je bij d
 - **Google Ireland Limited** (AdSense en de toestemmingsbanner): op de tekstpagina's, en op de kaart zodra die geladen is, laadt je browser de advertentiecode van Google, die daarbij je IP-adres en de bekeken pagina ziet. Zonder toestemming gebruikt Google dat alleen om beperkte advertenties te tonen en misbruik tegen te gaan, zonder cookies of identifiers op je apparaat. Geef je toestemming voor gepersonaliseerde advertenties, dan kunnen Google en de advertentiepartners die in de banner worden genoemd ook cookies gebruiken en een advertentieprofiel van je opbouwen (profilering).
 - **Kadaster / PDOK**: je browser haalt de achtergrondkaart en zoekresultaten rechtstreeks op bij PDOK; daarbij ziet PDOK je IP-adres. PDOK is een Nederlandse overheidsdienst.
 - **De routedienst**: als je een route plant, vraagt je browser de route rechtstreeks op bij de routedienst. Die ziet daarbij je IP-adres en de coördinaten van vertrekpunt en bestemming, niet je naam. Dat is de routeserver van **FOSSGIS e.V.** (Duitsland, valhalla1.openstreetmap.de) of, als onder de routekaart "Powered by Geoapify" staat, **Geoapify** (KEPTAGO Ltd, Cyprus; api.geoapify.com). Beide zitten in de Europese Unie.
+- **Stroomprijzen per uur** (stroomprijzenperuur.nl, een andere site van dezelfde uitgever, ook bij Cloudflare): op de pagina's van wegen en plaatsen haalt je browser de stroomprijzen van vandaag en morgen op voor het kaartje onder de kaart. Daarbij ziet die site je IP-adres, zonder cookies en zonder te weten welke pagina je bekijkt.
 - **Google Maps**: alleen als je zelf op "Open in Google Maps" drukt; dan opent Google Maps met je vertrekpunt en bestemming.
 
 Sommige van deze partijen verwerken gegevens buiten de Europese Economische Ruimte, met name in de Verenigde Staten. Daarvoor gelden de waarborgen van het EU-VS Data Privacy Framework en, waar nodig, de standaardcontractbepalingen van de Europese Commissie.
