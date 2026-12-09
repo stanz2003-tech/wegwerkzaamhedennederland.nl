@@ -1,0 +1,2295 @@
+{
+ "note": "Real rows of the GIPOD WFS, fetched 2026-12-07 20:20 UTC; contact details replaced by fictitious ones.",
+ "hinder": [
+  {
+   "type": "Feature",
+   "id": "HINDER.00066f50-bcdd-41b7-a46d-0b7ecc7162b7-2611210600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.48234852,
+        51.15733547
+       ],
+       [
+        4.48276728,
+        51.15743493
+       ],
+       [
+        4.48269008,
+        51.15754467
+       ],
+       [
+        4.48229019,
+        51.15745076
+       ],
+       [
+        4.48234852,
+        51.15733547
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "00066f50-bcdd-41b7-a46d-0b7ecc7162b7",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21026153/zones/00066f50-bcdd-41b7-a46d-0b7ecc7162b7",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Versmalde rijstroken;Parkeerverbod",
+    "HindranceGipodId": 21026153,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21026153",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/works/21026149;",
+    "HindranceDescription": "om te kunnen strooien dient de rijbaan vrij te zijn om de bocht te kunnen nemen.",
+    "HindranceOwner": "Gemeente Boechout",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/aa326880-02f5-0a56-a84f-27af85eaece4",
+    "HindranceStart": "2026-11-21T06:00:00Z",
+    "HindranceEnd": "2027-04-04T18:00:00Z",
+    "HindranceContactOrganisations": "[{\"ContactRole\":\"Dossierbeheerder\",\"OrganisationName\":\"Gemeente Voorbeeld\",\"OrganisationId\":\"00000000-0000-0000-0000-000000000000\",\"ContactName\":\"Jan Janssens\",\"Email\":\"contact@voorbeeld.be\",\"Telephone\":\"0470 12 34 56\",\"Url\":\"\"}]",
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-20T07:53:12.170Z",
+    "HindranceLastModifiedOn": "2026-11-20T07:53:12.170Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.000865ca-d424-4591-867c-730fb2f4c9b0-2605052200",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        3.60386493,
+        50.82961864
+       ],
+       [
+        3.60412026,
+        50.82962929
+       ],
+       [
+        3.60411662,
+        50.83029004
+       ],
+       [
+        3.60414379,
+        50.83080264
+       ],
+       [
+        3.60414219,
+        50.83133754
+       ],
+       [
+        3.60418659,
+        50.83266781
+       ],
+       [
+        3.60417064,
+        50.83334358
+       ],
+       [
+        3.6042197,
+        50.83338211
+       ],
+       [
+        3.60456634,
+        50.83345404
+       ],
+       [
+        3.6046162,
+        50.83344312
+       ],
+       [
+        3.6046207,
+        50.83338472
+       ],
+       [
+        3.6048401,
+        50.83342435
+       ],
+       [
+        3.60479935,
+        50.83352972
+       ],
+       [
+        3.60491953,
+        50.83355972
+       ],
+       [
+        3.60486839,
+        50.83364929
+       ],
+       [
+        3.60477268,
+        50.83364192
+       ],
+       [
+        3.60467004,
+        50.83384353
+       ],
+       [
+        3.60465292,
+        50.83396218
+       ],
+       [
+        3.60457844,
+        50.83395882
+       ],
+       [
+        3.60457156,
+        50.8338846
+       ],
+       [
+        3.60418917,
+        50.83394226
+       ],
+       [
+        3.6040521,
+        50.83402569
+       ],
+       [
+        3.60382071,
+        50.83438297
+       ],
+       [
+        3.60375442,
+        50.83453088
+       ],
+       [
+        3.60387267,
+        50.83467998
+       ],
+       [
+        3.60430153,
+        50.8349345
+       ],
+       [
+        3.60422989,
+        50.83497449
+       ],
+       [
+        3.60371623,
+        50.83469694
+       ],
+       [
+        3.60357518,
+        50.834641
+       ],
+       [
+        3.60392497,
+        50.83408249
+       ],
+       [
+        3.60364312,
+        50.83395479
+       ],
+       [
+        3.6039098,
+        50.83346091
+       ],
+       [
+        3.60359478,
+        50.83341768
+       ],
+       [
+        3.60367099,
+        50.83331479
+       ],
+       [
+        3.60384311,
+        50.83320579
+       ],
+       [
+        3.6037004,
+        50.83013449
+       ],
+       [
+        3.60381291,
+        50.82976214
+       ],
+       [
+        3.60386493,
+        50.82961864
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "000865ca-d424-4591-867c-730fb2f4c9b0",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/19916456/zones/000865ca-d424-4591-867c-730fb2f4c9b0",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Afgesloten in 1 rijrichting;Parkeerverbod;Geen doorgang voor fietsers",
+    "HindranceGipodId": 19916456,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/19916456",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/16366532;",
+    "HindranceDescription": "9700 Oudenaarde, Ronseweg 5: Wegeniswerk ( met GIPODnummer )",
+    "HindranceOwner": "Stad Oudenaarde",
+    "HindranceOwnerId": "6d63c776-86eb-0b4f-9f0a-7a8e71229809",
+    "HindranceStart": "2026-05-05T22:00:00Z",
+    "HindranceEnd": "2027-12-31T23:00:00Z",
+    "HindranceContactOrganisations": "[{\"ContactRole\":\"Dossierbeheerder\",\"OrganisationName\":\"Gemeente Voorbeeld\",\"OrganisationId\":\"00000000-0000-0000-0000-000000000000\",\"ContactName\":\"Jan Janssens\",\"Email\":\"contact@voorbeeld.be\",\"Telephone\":\"0470 12 34 56\",\"Url\":\"\"}]",
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-04-20T09:19:27.112Z",
+    "HindranceLastModifiedOn": "2026-05-04T11:46:25.074Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.000cf427-ac6c-4eb6-863c-65b37e28dc50-2304052200",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        3.72167508,
+        51.05216282
+       ],
+       [
+        3.72167513,
+        51.05217981
+       ],
+       [
+        3.72159484,
+        51.05217946
+       ],
+       [
+        3.72159478,
+        51.05216283
+       ],
+       [
+        3.72167508,
+        51.05216282
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "000cf427-ac6c-4eb6-863c-65b37e28dc50",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/13857880/zones/000cf427-ac6c-4eb6-863c-65b37e28dc50",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Vermindering van rijstroken",
+    "HindranceGipodId": 13857880,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/13857880",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/events/13857879;",
+    "HindranceDescription": "HinderZone",
+    "HindranceOwner": "Stad Gent - Dienst Wegen, Bruggen en Waterlopen",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/0443aa6f-a61e-0661-863f-b9996ea7aba6",
+    "HindranceStart": "2023-04-05T22:00:00Z",
+    "HindranceEnd": "2032-04-05T22:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2023-02-02T11:01:12.698Z",
+    "HindranceLastModifiedOn": "2023-03-27T08:20:14.903Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.000fa9d6-c778-4230-bcf1-63bc14ff49c5-2603060600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.59232775,
+        51.10101487
+       ],
+       [
+        2.59234202,
+        51.10101508
+       ],
+       [
+        2.59234168,
+        51.10102407
+       ],
+       [
+        2.59232741,
+        51.10102385
+       ],
+       [
+        2.59232775,
+        51.10101487
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "000fa9d6-c778-4230-bcf1-63bc14ff49c5",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/19662711/zones/000fa9d6-c778-4230-bcf1-63bc14ff49c5",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Beperkte doorgang voor voetgangers;Geen doorgang voor fietsers",
+    "HindranceGipodId": 19662711,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/19662711",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/events/19662708;",
+    "HindranceDescription": "8660 De Panne, Zeelaan 138: Reclameruiter - reclamevoorwerpen",
+    "HindranceOwner": "Gemeente De Panne",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/12835954-d183-07c2-b2c3-561ff65772d1",
+    "HindranceStart": "2026-03-06T06:00:00Z",
+    "HindranceEnd": "2044-01-01T17:00:00Z",
+    "HindranceContactOrganisations": "[{\"ContactRole\":\"Dossierbeheerder\",\"OrganisationName\":\"Gemeente Voorbeeld\",\"OrganisationId\":\"00000000-0000-0000-0000-000000000000\",\"ContactName\":\"Jan Janssens\",\"Email\":\"contact@voorbeeld.be\",\"Telephone\":\"0470 12 34 56\",\"Url\":\"\"}]",
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-03-04T09:11:31.848Z",
+    "HindranceLastModifiedOn": "2026-08-11T09:28:07.187Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.0013f5af-27bd-4a9a-b819-075a588d5eb9-2405130400",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        3.7841447,
+        51.12783792
+       ],
+       [
+        3.78415869,
+        51.12783889
+       ],
+       [
+        3.78417209,
+        51.12784147
+       ],
+       [
+        3.78418432,
+        51.12784567
+       ],
+       [
+        3.78419511,
+        51.12785138
+       ],
+       [
+        3.78420388,
+        51.12785817
+       ],
+       [
+        3.78421035,
+        51.12786602
+       ],
+       [
+        3.78421439,
+        51.12787449
+       ],
+       [
+        3.78421556,
+        51.12788322
+       ],
+       [
+        3.78421417,
+        51.12789202
+       ],
+       [
+        3.78421006,
+        51.12790036
+       ],
+       [
+        3.78420325,
+        51.12790814
+       ],
+       [
+        3.78419431,
+        51.12791493
+       ],
+       [
+        3.78418339,
+        51.12792045
+       ],
+       [
+        3.78417105,
+        51.12792452
+       ],
+       [
+        3.78415759,
+        51.12792706
+       ],
+       [
+        3.78353024,
+        51.12800243
+       ],
+       [
+        3.78352909,
+        51.12800252
+       ],
+       [
+        3.78352795,
+        51.12800269
+       ],
+       [
+        3.78329066,
+        51.12802623
+       ],
+       [
+        3.78327666,
+        51.12802679
+       ],
+       [
+        3.78326281,
+        51.12802556
+       ],
+       [
+        3.78324957,
+        51.12802262
+       ],
+       [
+        3.78323748,
+        51.12801815
+       ],
+       [
+        3.78322698,
+        51.12801235
+       ],
+       [
+        3.7832185,
+        51.12800529
+       ],
+       [
+        3.78321246,
+        51.12799735
+       ],
+       [
+        3.78320899,
+        51.12798889
+       ],
+       [
+        3.7832081,
+        51.12798007
+       ],
+       [
+        3.78321007,
+        51.12797136
+       ],
+       [
+        3.7832146,
+        51.12796302
+       ],
+       [
+        3.78322169,
+        51.12795542
+       ],
+       [
+        3.78323106,
+        51.12794881
+       ],
+       [
+        3.78324227,
+        51.12794348
+       ],
+       [
+        3.78325489,
+        51.12793967
+       ],
+       [
+        3.78326835,
+        51.12793749
+       ],
+       [
+        3.78350449,
+        51.12791403
+       ],
+       [
+        3.78413084,
+        51.12783875
+       ],
+       [
+        3.7841447,
+        51.12783792
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "0013f5af-27bd-4a9a-b819-075a588d5eb9",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/16213128/zones/0013f5af-27bd-4a9a-b819-075a588d5eb9",
+    "ZoneType": "WerfZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/362e85a3-fd7c-4132-a207-4400d5e2e6bf",
+    "Consequences": "Vermindering van rijstroken",
+    "HindranceGipodId": 16213128,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/16213128",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/16209592;",
+    "HindranceDescription": "WerfZone",
+    "HindranceOwner": "Stad Gent - Dienst Wegen, Bruggen en Waterlopen",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/0443aa6f-a61e-0661-863f-b9996ea7aba6",
+    "HindranceStart": "2024-05-13T04:00:00Z",
+    "HindranceEnd": "2031-07-31T19:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2024-04-23T00:20:02.746Z",
+    "HindranceLastModifiedOn": "2024-04-23T00:20:02.746Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.009466ec-25e0-4347-bdbf-7fa122a27a56-2611070600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.15749688,
+        51.23526715
+       ],
+       [
+        4.15751791,
+        51.23527249
+       ],
+       [
+        4.15761451,
+        51.23528111
+       ],
+       [
+        4.15760852,
+        51.23530807
+       ],
+       [
+        4.1576028,
+        51.23530716
+       ],
+       [
+        4.1575464,
+        51.2353031
+       ],
+       [
+        4.15749003,
+        51.23529464
+       ],
+       [
+        4.15749688,
+        51.23526715
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "009466ec-25e0-4347-bdbf-7fa122a27a56",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20953382/zones/009466ec-25e0-4347-bdbf-7fa122a27a56",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Geen doorgang voor gemotoriseerd verkeer",
+    "HindranceGipodId": 20953382,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20953382",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/17584991;",
+    "HindranceDescription": "9120 Beveren-Kruibeke-Zwijndrecht, Koeystraat : Nutswerken / Verlenging",
+    "HindranceOwner": "Gemeente Sint-Gillis-Waas",
+    "HindranceOwnerId": "a10703a0-0222-072f-aa3c-ec3176a6cb95",
+    "HindranceStart": "2026-11-07T06:00:00Z",
+    "HindranceEnd": "2026-12-18T19:00:00Z",
+    "HindranceContactOrganisations": "[{\"ContactRole\":\"Dossierbeheerder\",\"OrganisationName\":\"Gemeente Voorbeeld\",\"OrganisationId\":\"00000000-0000-0000-0000-000000000000\",\"ContactName\":\"Jan Janssens\",\"Email\":\"contact@voorbeeld.be\",\"Telephone\":\"0470 12 34 56\",\"Url\":\"\"}]",
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-05T08:03:39.583Z",
+    "HindranceLastModifiedOn": "2026-11-05T08:06:20.611Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.01363bf4-ca28-4801-9bd1-2f4d7f9139a0-2612140600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        3.16155105,
+        51.15416882
+       ],
+       [
+        3.16156759,
+        51.15417061
+       ],
+       [
+        3.16158336,
+        51.15417437
+       ],
+       [
+        3.16159751,
+        51.15417999
+       ],
+       [
+        3.16160976,
+        51.15418722
+       ],
+       [
+        3.16161954,
+        51.15419586
+       ],
+       [
+        3.16162629,
+        51.15420555
+       ],
+       [
+        3.16163017,
+        51.15421584
+       ],
+       [
+        3.16163061,
+        51.15422636
+       ],
+       [
+        3.16139964,
+        51.15631062
+       ],
+       [
+        3.16139694,
+        51.15632102
+       ],
+       [
+        3.16139097,
+        51.15633094
+       ],
+       [
+        3.16138202,
+        51.15633984
+       ],
+       [
+        3.16137038,
+        51.15634754
+       ],
+       [
+        3.16135678,
+        51.1563537
+       ],
+       [
+        3.16134138,
+        51.15635803
+       ],
+       [
+        3.16132502,
+        51.15636038
+       ],
+       [
+        3.16130814,
+        51.15636066
+       ],
+       [
+        3.16129161,
+        51.15635887
+       ],
+       [
+        3.16127584,
+        51.15635512
+       ],
+       [
+        3.16126169,
+        51.15634949
+       ],
+       [
+        3.16124944,
+        51.15634226
+       ],
+       [
+        3.16123965,
+        51.15633362
+       ],
+       [
+        3.16123275,
+        51.15632402
+       ],
+       [
+        3.16122902,
+        51.15631364
+       ],
+       [
+        3.16122857,
+        51.15630312
+       ],
+       [
+        3.16145956,
+        51.15421886
+       ],
+       [
+        3.16146226,
+        51.15420846
+       ],
+       [
+        3.16146823,
+        51.15419863
+       ],
+       [
+        3.16147718,
+        51.15418964
+       ],
+       [
+        3.16148882,
+        51.15418194
+       ],
+       [
+        3.16150241,
+        51.15417588
+       ],
+       [
+        3.16151782,
+        51.15417154
+       ],
+       [
+        3.16153417,
+        51.15416919
+       ],
+       [
+        3.16155105,
+        51.15416882
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "01363bf4-ca28-4801-9bd1-2f4d7f9139a0",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21070682/zones/01363bf4-ca28-4801-9bd1-2f4d7f9139a0",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Geen doorgang voor gemotoriseerd verkeer",
+    "HindranceGipodId": 21070682,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21070682",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/events/21070681;",
+    "HindranceDescription": "Afsluiten rijweg voor rooien boom.",
+    "HindranceOwner": "Gemeente Zedelgem",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/dbfa6ad4-39a9-0f5b-99f1-bfd30287195d",
+    "HindranceStart": "2026-12-14T06:00:00Z",
+    "HindranceEnd": "2026-12-14T17:00:00Z",
+    "HindranceContactOrganisations": "[{\"ContactRole\":\"Dossierbeheerder\",\"OrganisationName\":\"Gemeente Voorbeeld\",\"OrganisationId\":\"00000000-0000-0000-0000-000000000000\",\"ContactName\":\"Jan Janssens\",\"Email\":\"contact@voorbeeld.be\",\"Telephone\":\"0470 12 34 56\",\"Url\":\"\"}]",
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-30T08:07:20.095Z",
+    "HindranceLastModifiedOn": "2026-11-30T08:07:20.095Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.04390278-7f6d-4878-814f-b607cc8ef78d-2612010700",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.62433166,
+        51.00523735
+       ],
+       [
+        4.62437317,
+        51.00527115
+       ],
+       [
+        4.62420156,
+        51.00538838
+       ],
+       [
+        4.62414653,
+        51.00535722
+       ],
+       [
+        4.62433166,
+        51.00523735
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "04390278-7f6d-4878-814f-b607cc8ef78d",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20963089/zones/04390278-7f6d-4878-814f-b607cc8ef78d",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Wisselend verkeer via verkeersborden",
+    "HindranceGipodId": 20963089,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20963089",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/works/20963088;",
+    "HindranceDescription": null,
+    "HindranceOwner": "Gemeente Keerbergen",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/5dbf17cf-a498-0d92-957b-4b5b4fefcba3",
+    "HindranceStart": "2026-12-01T07:00:00Z",
+    "HindranceEnd": "2026-12-11T16:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-06T19:18:26.835Z",
+    "HindranceLastModifiedOn": "2026-11-18T19:32:27.080Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.07ea02d0-c30f-4f7a-8aea-d27fda1f374c-2612090900",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.53338607,
+        50.75022561
+       ],
+       [
+        4.53339443,
+        50.75022614
+       ],
+       [
+        4.53340237,
+        50.75022765
+       ],
+       [
+        4.53340975,
+        50.75023007
+       ],
+       [
+        4.53341614,
+        50.75023348
+       ],
+       [
+        4.53342139,
+        50.75023751
+       ],
+       [
+        4.53342538,
+        50.75024218
+       ],
+       [
+        4.5334278,
+        50.75024721
+       ],
+       [
+        4.53342867,
+        50.75025252
+       ],
+       [
+        4.53342784,
+        50.75025773
+       ],
+       [
+        4.53342545,
+        50.75026286
+       ],
+       [
+        4.5334215,
+        50.75026745
+       ],
+       [
+        4.53341627,
+        50.75027159
+       ],
+       [
+        4.53340991,
+        50.75027493
+       ],
+       [
+        4.53340255,
+        50.75027746
+       ],
+       [
+        4.53339462,
+        50.750279
+       ],
+       [
+        4.53338626,
+        50.75027955
+       ],
+       [
+        4.5333779,
+        50.75027902
+       ],
+       [
+        4.53336995,
+        50.7502775
+       ],
+       [
+        4.53336258,
+        50.750275
+       ],
+       [
+        4.53335619,
+        50.75027168
+       ],
+       [
+        4.53335093,
+        50.75026755
+       ],
+       [
+        4.53334695,
+        50.75026297
+       ],
+       [
+        4.53334452,
+        50.75025785
+       ],
+       [
+        4.53334365,
+        50.75025264
+       ],
+       [
+        4.53334448,
+        50.75024733
+       ],
+       [
+        4.53334688,
+        50.75024229
+       ],
+       [
+        4.53335083,
+        50.75023761
+       ],
+       [
+        4.53335606,
+        50.75023356
+       ],
+       [
+        4.53336242,
+        50.75023014
+       ],
+       [
+        4.53336978,
+        50.7502277
+       ],
+       [
+        4.53337771,
+        50.75022616
+       ],
+       [
+        4.53338607,
+        50.75022561
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "07ea02d0-c30f-4f7a-8aea-d27fda1f374c",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21049990/zones/07ea02d0-c30f-4f7a-8aea-d27fda1f374c",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Snelheidsbeperking",
+    "HindranceGipodId": 21049990,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21049990",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/20346476;",
+    "HindranceDescription": null,
+    "HindranceOwner": "Gemeente Overijse",
+    "HindranceOwnerId": "f87188cd-c42f-01c5-a6f0-87869fe3fd3c",
+    "HindranceStart": "2026-12-09T09:00:00Z",
+    "HindranceEnd": "2026-12-18T09:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-25T09:15:27.640Z",
+    "HindranceLastModifiedOn": "2026-12-03T12:39:17.270Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.08cba472-c81b-43f7-b912-60e28dde93a7-2612070600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.398613,
+        51.17940307
+       ],
+       [
+        4.39868466,
+        51.17943379
+       ],
+       [
+        4.39853305,
+        51.17961288
+       ],
+       [
+        4.39839102,
+        51.17978775
+       ],
+       [
+        4.39819498,
+        51.18004505
+       ],
+       [
+        4.39811473,
+        51.18001981
+       ],
+       [
+        4.39829306,
+        51.17978777
+       ],
+       [
+        4.39841508,
+        51.17962972
+       ],
+       [
+        4.39854926,
+        51.17947329
+       ],
+       [
+        4.398613,
+        51.17940307
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "08cba472-c81b-43f7-b912-60e28dde93a7",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20957648/zones/08cba472-c81b-43f7-b912-60e28dde93a7",
+    "ZoneType": "WerfZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/362e85a3-fd7c-4132-a207-4400d5e2e6bf",
+    "Consequences": "Versmalde rijstroken;Geen doorgang voor voetgangers",
+    "HindranceGipodId": 20957648,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20957648",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/20647807;",
+    "HindranceDescription": "Fase 1",
+    "HindranceOwner": "Stad Antwerpen - Stadsontwikkeling",
+    "HindranceOwnerId": "7386be3d-8e49-08c3-aba3-0e00647dd6ad",
+    "HindranceStart": "2026-12-07T06:00:00Z",
+    "HindranceEnd": "2026-12-11T16:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-05T21:10:03.359Z",
+    "HindranceLastModifiedOn": "2026-12-07T00:16:06.216Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.0dba050c-ecc2-4185-b852-96d8e445f5fe-2611280500",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.9163965,
+        51.20478361
+       ],
+       [
+        2.91681805,
+        51.20510713
+       ],
+       [
+        2.91673823,
+        51.20517052
+       ],
+       [
+        2.91630698,
+        51.20485029
+       ],
+       [
+        2.9163965,
+        51.20478361
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "0dba050c-ecc2-4185-b852-96d8e445f5fe",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21008579/zones/0dba050c-ecc2-4185-b852-96d8e445f5fe",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Beperkte doorgang voor voetgangers;Parkeerverbod;Geen doorgang voor gemotoriseerd verkeer;Beperkte doorgang voor fietsers",
+    "HindranceGipodId": 21008579,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21008579",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/works/21008576;",
+    "HindranceDescription": "zie bijlage-contactpersoon Jan Janssens 0470/12 34 56",
+    "HindranceOwner": "Stad Oostende",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/5e3cc6ed-38b2-055a-9a83-c8c86f2e670b",
+    "HindranceStart": "2026-11-28T05:00:00Z",
+    "HindranceEnd": "2026-12-18T17:00:00Z",
+    "HindranceContactOrganisations": "[{\"ContactRole\":\"Dossierbeheerder\",\"OrganisationName\":\"Gemeente Voorbeeld\",\"OrganisationId\":\"00000000-0000-0000-0000-000000000000\",\"ContactName\":\"Jan Janssens\",\"Email\":\"contact@voorbeeld.be\",\"Telephone\":\"0470 12 34 56\",\"Url\":\"\"}]",
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-17T13:15:55.143Z",
+    "HindranceLastModifiedOn": "2026-11-17T13:15:55.143Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.2303d67c-44ec-4cb8-96ec-20b83a6a7db3-2612162300",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.49315672,
+        51.37102825
+       ],
+       [
+        4.49319723,
+        51.37103485
+       ],
+       [
+        4.49318995,
+        51.3710523
+       ],
+       [
+        4.49316381,
+        51.37104792
+       ],
+       [
+        4.49314257,
+        51.37110601
+       ],
+       [
+        4.4931509,
+        51.37110708
+       ],
+       [
+        4.49314506,
+        51.3711247
+       ],
+       [
+        4.49312236,
+        51.37112176
+       ],
+       [
+        4.49311128,
+        51.37111098
+       ],
+       [
+        4.49313908,
+        51.37103492
+       ],
+       [
+        4.49315672,
+        51.37102825
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "2303d67c-44ec-4cb8-96ec-20b83a6a7db3",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21028672/zones/2303d67c-44ec-4cb8-96ec-20b83a6a7db3",
+    "ZoneType": "WerfZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/362e85a3-fd7c-4132-a207-4400d5e2e6bf",
+    "Consequences": "Beperkte doorgang voor voetgangers;Beperkte doorgang voor fietsers;Versmalde rijstroken;Parkeerverbod",
+    "HindranceGipodId": 21028672,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21028672",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/20615639;",
+    "HindranceDescription": "Rikke\n 2m vollegrond, 2m klinker, 6m onderboring, 5m vollegrond, 6m paal,\nkabel dn14 niet klaar, dient klaargelegd te worden op perceelgrens links van de inrit, via\nonderboring naar overzijde straat te brengen tot aan tap in paal links.\n plan date 18-12-2026\nwerfleider:\nPiet Pieters\n470123456\njan.janssens@voorbeeld.be\n",
+    "HindranceOwner": "Gemeente Kalmthout",
+    "HindranceOwnerId": "a17d2772-7700-0d8e-bd02-097200b8bf7f",
+    "HindranceStart": "2026-12-16T23:00:00Z",
+    "HindranceEnd": "2026-12-19T23:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-20T11:16:22.437Z",
+    "HindranceLastModifiedOn": "2026-11-24T10:18:53.724Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.4b686244-fdb7-4f89-9776-d74cb42432cb-2612181100",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.03958963,
+        51.21405338
+       ],
+       [
+        4.03967239,
+        51.21406781
+       ],
+       [
+        4.03852558,
+        51.21666625
+       ],
+       [
+        4.03887252,
+        51.21869143
+       ],
+       [
+        4.03887652,
+        51.21869288
+       ],
+       [
+        4.04066106,
+        51.21948298
+       ],
+       [
+        4.04316531,
+        51.21931128
+       ],
+       [
+        4.04317147,
+        51.21931112
+       ],
+       [
+        4.04403769,
+        51.21933102
+       ],
+       [
+        4.04471493,
+        51.2188217
+       ],
+       [
+        4.04472097,
+        51.21881794
+       ],
+       [
+        4.04472829,
+        51.218815
+       ],
+       [
+        4.04473632,
+        51.21881304
+       ],
+       [
+        4.04474491,
+        51.21881217
+       ],
+       [
+        4.0447535,
+        51.21881228
+       ],
+       [
+        4.04476194,
+        51.21881356
+       ],
+       [
+        4.04476965,
+        51.21881583
+       ],
+       [
+        4.04477664,
+        51.21881909
+       ],
+       [
+        4.04702253,
+        51.22009779
+       ],
+       [
+        4.050039,
+        51.22073226
+       ],
+       [
+        4.05214857,
+        51.22082744
+       ],
+       [
+        4.05626914,
+        51.22069465
+       ],
+       [
+        4.0562735,
+        51.22074851
+       ],
+       [
+        4.05215035,
+        51.22088138
+       ],
+       [
+        4.05214506,
+        51.22088136
+       ],
+       [
+        4.05002732,
+        51.2207858
+       ],
+       [
+        4.05001688,
+        51.22078452
+       ],
+       [
+        4.04698684,
+        51.22014713
+       ],
+       [
+        4.04697869,
+        51.22014477
+       ],
+       [
+        4.04697156,
+        51.22014152
+       ],
+       [
+        4.04475219,
+        51.21887789
+       ],
+       [
+        4.0440902,
+        51.21937575
+       ],
+       [
+        4.04408459,
+        51.21937924
+       ],
+       [
+        4.04407813,
+        51.21938201
+       ],
+       [
+        4.0440711,
+        51.21938397
+       ],
+       [
+        4.04406337,
+        51.21938511
+       ],
+       [
+        4.04405564,
+        51.21938545
+       ],
+       [
+        4.04317152,
+        51.21936505
+       ],
+       [
+        4.04065424,
+        51.2195377
+       ],
+       [
+        4.04064651,
+        51.21953776
+       ],
+       [
+        4.04063893,
+        51.21953702
+       ],
+       [
+        4.04063164,
+        51.21953539
+       ],
+       [
+        4.04062493,
+        51.21953294
+       ],
+       [
+        4.03885508,
+        51.21874926
+       ],
+       [
+        4.03882715,
+        51.21875116
+       ],
+       [
+        4.03275978,
+        51.22043024
+       ],
+       [
+        4.03275147,
+        51.22043192
+       ],
+       [
+        4.03274287,
+        51.22043253
+       ],
+       [
+        4.03273429,
+        51.22043206
+       ],
+       [
+        4.032726,
+        51.22043041
+       ],
+       [
+        4.03271843,
+        51.22042788
+       ],
+       [
+        4.03271173,
+        51.22042444
+       ],
+       [
+        4.03270632,
+        51.2204202
+       ],
+       [
+        4.03270249,
+        51.22041534
+       ],
+       [
+        4.0327001,
+        51.22041012
+       ],
+       [
+        4.03269956,
+        51.22040463
+       ],
+       [
+        4.03273236,
+        51.21976555
+       ],
+       [
+        4.03154841,
+        51.21853158
+       ],
+       [
+        4.03066893,
+        51.2179921
+       ],
+       [
+        4.03066395,
+        51.21798849
+       ],
+       [
+        4.0297822,
+        51.21721296
+       ],
+       [
+        4.02985213,
+        51.21718161
+       ],
+       [
+        4.0307316,
+        51.21795524
+       ],
+       [
+        4.03161236,
+        51.21849536
+       ],
+       [
+        4.03161919,
+        51.21850077
+       ],
+       [
+        4.03281252,
+        51.21974457
+       ],
+       [
+        4.03281606,
+        51.21974916
+       ],
+       [
+        4.03281817,
+        51.2197542
+       ],
+       [
+        4.03281871,
+        51.21975933
+       ],
+       [
+        4.0327876,
+        51.22036362
+       ],
+       [
+        4.03878813,
+        51.21870306
+       ],
+       [
+        4.03843927,
+        51.21666691
+       ],
+       [
+        4.03843916,
+        51.21666188
+       ],
+       [
+        4.03844063,
+        51.21665685
+       ],
+       [
+        4.03958963,
+        51.21405338
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "4b686244-fdb7-4f89-9776-d74cb42432cb",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/19110696/zones/4b686244-fdb7-4f89-9776-d74cb42432cb",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Verboden voor + 3,5 ton",
+    "HindranceGipodId": 19110696,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/19110696",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/events/19110632;",
+    "HindranceDescription": "Ketelaarsgras en Kiekenhaag verkeersluw + tonnagebeperking\nop 19/12 extra Nachtegaalstraat verkeersluw",
+    "HindranceOwner": "Gemeente Stekene",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/8412f610-969a-0e4e-847e-27dade51fb13",
+    "HindranceStart": "2026-12-18T11:00:00Z",
+    "HindranceEnd": "2027-01-03T11:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2025-11-18T10:20:25.664Z",
+    "HindranceLastModifiedOn": "2026-11-06T13:33:55.293Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.588192fc-5cac-49a6-a19f-d8d665cff8d8-2611262300",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.28510962,
+        50.88982533
+       ],
+       [
+        4.28512983,
+        50.89005242
+       ],
+       [
+        4.28509452,
+        50.89016674
+       ],
+       [
+        4.28500334,
+        50.89045227
+       ],
+       [
+        4.28469612,
+        50.89049988
+       ],
+       [
+        4.28428592,
+        50.89051738
+       ],
+       [
+        4.28426817,
+        50.89050308
+       ],
+       [
+        4.28468363,
+        50.89049034
+       ],
+       [
+        4.28497564,
+        50.89044596
+       ],
+       [
+        4.2850366,
+        50.89028896
+       ],
+       [
+        4.28510965,
+        50.89004764
+       ],
+       [
+        4.28510962,
+        50.88982533
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        4.28518231,
+        50.88979114
+       ],
+       [
+        4.28519984,
+        50.89000555
+       ],
+       [
+        4.28517375,
+        50.89012679
+       ],
+       [
+        4.28513096,
+        50.89029352
+       ],
+       [
+        4.28508816,
+        50.89047139
+       ],
+       [
+        4.28478108,
+        50.89051585
+       ],
+       [
+        4.28439086,
+        50.89056663
+       ],
+       [
+        4.28435058,
+        50.89059995
+       ],
+       [
+        4.28431791,
+        50.8906651
+       ],
+       [
+        4.28427252,
+        50.89085726
+       ],
+       [
+        4.28425093,
+        50.89084871
+       ],
+       [
+        4.28434153,
+        50.89057082
+       ],
+       [
+        4.28455549,
+        50.89053753
+       ],
+       [
+        4.28505889,
+        50.89046606
+       ],
+       [
+        4.2851747,
+        50.89007223
+       ],
+       [
+        4.2851621,
+        50.88980227
+       ],
+       [
+        4.28510425,
+        50.88981023
+       ],
+       [
+        4.28510172,
+        50.88979279
+       ],
+       [
+        4.28518231,
+        50.88979114
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "588192fc-5cac-49a6-a19f-d8d665cff8d8",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21032898/zones/588192fc-5cac-49a6-a19f-d8d665cff8d8",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Geen doorgang voor gemotoriseerd verkeer uitgezonderd plaatselijk verkeer;Beperkte doorgang voor voetgangers",
+    "HindranceGipodId": 21032898,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21032898",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/19805690;",
+    "HindranceDescription": null,
+    "HindranceOwner": "Gemeente Asse",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/a7eadbde-86a6-076c-bd2f-7f5596ba3730",
+    "HindranceStart": "2026-11-26T23:00:00Z",
+    "HindranceEnd": "2026-12-11T22:59:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-22T17:15:06.964Z",
+    "HindranceLastModifiedOn": "2026-11-23T09:11:14.010Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.84173cad-cfa4-4e4f-9a2b-4afcc32ade4b-2612070600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.41708403,
+        51.22378804
+       ],
+       [
+        4.41727229,
+        51.22381736
+       ],
+       [
+        4.41754058,
+        51.22385185
+       ],
+       [
+        4.41779999,
+        51.22389201
+       ],
+       [
+        4.41777303,
+        51.22397804
+       ],
+       [
+        4.41752895,
+        51.22395405
+       ],
+       [
+        4.41749696,
+        51.22402301
+       ],
+       [
+        4.41728498,
+        51.22458406
+       ],
+       [
+        4.417087,
+        51.22457201
+       ],
+       [
+        4.41732495,
+        51.22393401
+       ],
+       [
+        4.41730703,
+        51.22390903
+       ],
+       [
+        4.41706493,
+        51.22386508
+       ],
+       [
+        4.41708403,
+        51.22378804
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "84173cad-cfa4-4e4f-9a2b-4afcc32ade4b",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21053759/zones/84173cad-cfa4-4e4f-9a2b-4afcc32ade4b",
+    "ZoneType": "WerfZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/362e85a3-fd7c-4132-a207-4400d5e2e6bf",
+    "Consequences": "Beperkte doorgang voor voetgangers;Geen doorgang voor fietsers;Geen doorgang voor gemotoriseerd verkeer;Handelaars moeilijk bereikbaar",
+    "HindranceGipodId": 21053759,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21053759",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/7416335;",
+    "HindranceDescription": "Tussenfase (5+ extra inname pijlstraat)",
+    "HindranceOwner": "Stad Antwerpen - Stadsontwikkeling",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/7386be3d-8e49-08c3-aba3-0e00647dd6ad",
+    "HindranceStart": "2026-12-07T06:00:00Z",
+    "HindranceEnd": "2026-12-18T16:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-26T00:21:41.428Z",
+    "HindranceLastModifiedOn": "2026-11-26T00:21:41.428Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.ee2cf837-9329-4518-a077-54a995c22c99-2612070600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.417954,
+        51.22227107
+       ],
+       [
+        4.41811705,
+        51.22228808
+       ],
+       [
+        4.417889,
+        51.22293408
+       ],
+       [
+        4.41794601,
+        51.22296803
+       ],
+       [
+        4.41814701,
+        51.22300103
+       ],
+       [
+        4.41821902,
+        51.22300801
+       ],
+       [
+        4.41819506,
+        51.22309404
+       ],
+       [
+        4.41786193,
+        51.22304501
+       ],
+       [
+        4.41782206,
+        51.223111
+       ],
+       [
+        4.41756342,
+        51.2237989
+       ],
+       [
+        4.41739577,
+        51.2237712
+       ],
+       [
+        4.41765093,
+        51.22304006
+       ],
+       [
+        4.41765605,
+        51.22300708
+       ],
+       [
+        4.41741497,
+        51.22297805
+       ],
+       [
+        4.41745196,
+        51.22289903
+       ],
+       [
+        4.41761002,
+        51.22292602
+       ],
+       [
+        4.41769402,
+        51.22291106
+       ],
+       [
+        4.41772805,
+        51.22286907
+       ],
+       [
+        4.417954,
+        51.22227107
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "ee2cf837-9329-4518-a077-54a995c22c99",
+    "SevereHindrance": true,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21053759/zones/ee2cf837-9329-4518-a077-54a995c22c99",
+    "ZoneType": "WerfZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/362e85a3-fd7c-4132-a207-4400d5e2e6bf",
+    "Consequences": "Beperkte doorgang voor voetgangers;Geen doorgang voor fietsers;Geen doorgang voor gemotoriseerd verkeer;Handelaars moeilijk bereikbaar",
+    "HindranceGipodId": 21053759,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21053759",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/7416335;",
+    "HindranceDescription": "Tussenfase (5+ extra inname pijlstraat)",
+    "HindranceOwner": "Stad Antwerpen - Stadsontwikkeling",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/7386be3d-8e49-08c3-aba3-0e00647dd6ad",
+    "HindranceStart": "2026-12-07T06:00:00Z",
+    "HindranceEnd": "2026-12-18T16:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-26T00:21:41.428Z",
+    "HindranceLastModifiedOn": "2026-11-26T00:21:41.428Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.f9072756-4953-4412-90ad-b1af100557ff-2612070600",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.41722613,
+        51.22470013
+       ],
+       [
+        4.41747693,
+        51.2247144
+       ],
+       [
+        4.41746744,
+        51.22480968
+       ],
+       [
+        4.41719259,
+        51.22479757
+       ],
+       [
+        4.41722613,
+        51.22470013
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "f9072756-4953-4412-90ad-b1af100557ff",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21053759/zones/f9072756-4953-4412-90ad-b1af100557ff",
+    "ZoneType": "WerfZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/362e85a3-fd7c-4132-a207-4400d5e2e6bf",
+    "Consequences": "Geen doorgang voor voetgangers;Geen doorgang voor fietsers;Handelaars moeilijk bereikbaar",
+    "HindranceGipodId": 21053759,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21053759",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/7416335;",
+    "HindranceDescription": "Tussenfase (5+ extra inname pijlstraat)",
+    "HindranceOwner": "Stad Antwerpen - Stadsontwikkeling",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/7386be3d-8e49-08c3-aba3-0e00647dd6ad",
+    "HindranceStart": "2026-12-07T06:00:00Z",
+    "HindranceEnd": "2026-12-18T16:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-26T00:21:41.428Z",
+    "HindranceLastModifiedOn": "2026-11-26T00:21:41.428Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "HINDER.428492c0-2915-4ba0-b356-fd2b436d9a57-2609150500",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        4.14422036,
+        51.16566703
+       ],
+       [
+        4.14425545,
+        51.16577262
+       ],
+       [
+        4.14422755,
+        51.16577626
+       ],
+       [
+        4.14419232,
+        51.16567075
+       ],
+       [
+        4.14422036,
+        51.16566703
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ZoneId": "428492c0-2915-4ba0-b356-fd2b436d9a57",
+    "SevereHindrance": false,
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20674777/zones/428492c0-2915-4ba0-b356-fd2b436d9a57",
+    "ZoneType": "HinderZone",
+    "ZoneTypeId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/zonetypes/0fb72ef7-6ac9-4a70-b295-a30ea215d250",
+    "Consequences": "Parkeerverbod",
+    "HindranceGipodId": 20674777,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20674777",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/works/20674775;",
+    "HindranceDescription": "Plaatsen werfvoertuigen voor verhuis interieur De Walvis",
+    "HindranceOwner": "Stad Sint-Niklaas",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/6f54c3de-a02a-0a15-9081-2fed286c6fd9",
+    "HindranceStart": "2026-09-15T05:00:00Z",
+    "HindranceEnd": "2026-12-31T18:00:00Z",
+    "HindranceContactOrganisations": "[{\"ContactRole\":\"Dossierbeheerder\",\"OrganisationName\":\"Gemeente Voorbeeld\",\"OrganisationId\":\"00000000-0000-0000-0000-000000000000\",\"ContactName\":\"Jan Janssens\",\"Email\":\"contact@voorbeeld.be\",\"Telephone\":\"0470 12 34 56\",\"Url\":\"\"}]",
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-09-14T13:34:02.891Z",
+    "HindranceLastModifiedOn": "2026-09-14T13:34:02.891Z"
+   }
+  }
+ ],
+ "omleiding": [
+  {
+   "type": "Feature",
+   "id": "OMLEIDING.5c6cd922-470c-4ee0-ba96-b624955a4b77-2611070600",
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       4.15780061,
+       51.23499726
+      ],
+      [
+       4.16524013,
+       51.23580293
+      ],
+      [
+       4.16749536,
+       51.23610858
+      ],
+      [
+       4.16754072,
+       51.23664756
+      ],
+      [
+       4.16814767,
+       51.23709883
+      ],
+      [
+       4.16690619,
+       51.24464074
+      ],
+      [
+       4.1662819,
+       51.24559551
+      ],
+      [
+       4.16274086,
+       51.24465437
+      ],
+      [
+       4.16069349,
+       51.24421766
+      ],
+      [
+       4.15646789,
+       51.24558305
+      ],
+      [
+       4.1547895,
+       51.24612483
+      ],
+      [
+       4.15157543,
+       51.24536027
+      ],
+      [
+       4.14911682,
+       51.24476521
+      ],
+      [
+       4.14824943,
+       51.24398598
+      ],
+      [
+       4.14770397,
+       51.24363252
+      ],
+      [
+       4.14671127,
+       51.24333117
+      ],
+      [
+       4.14663137,
+       51.24305378
+      ],
+      [
+       4.14718447,
+       51.24149589
+      ],
+      [
+       4.14715969,
+       51.24049491
+      ],
+      [
+       4.14677345,
+       51.23984788
+      ],
+      [
+       4.14662692,
+       51.23725792
+      ],
+      [
+       4.15131956,
+       51.23719293
+      ],
+      [
+       4.15370491,
+       51.23663207
+      ],
+      [
+       4.15560898,
+       51.2359045
+      ],
+      [
+       4.15658877,
+       51.23568969
+      ],
+      [
+       4.15745907,
+       51.23568623
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "DiversionId": "5c6cd922-470c-4ee0-ba96-b624955a4b77",
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20953382/diversions/5c6cd922-470c-4ee0-ba96-b624955a4b77",
+    "Consequences": "Omleiding voetgangers;Omleiding +7,5 ton;Omleiding gemotoriseerd verkeer;Omleiding (brom)fietsers;Omleiding +3,5 ton",
+    "HindranceGipodId": 20953382,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/20953382",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/groundworks/17584991;",
+    "HindranceDescription": "9120 Beveren-Kruibeke-Zwijndrecht, Koeystraat : Nutswerken / Verlenging",
+    "HindranceOwner": "Gemeente Sint-Gillis-Waas",
+    "HindranceOwnerId": "a10703a0-0222-072f-aa3c-ec3176a6cb95",
+    "HindranceStart": "2026-11-07T06:00:00Z",
+    "HindranceEnd": "2026-12-18T19:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceContactOrganisationsText": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-05T08:03:40.314Z",
+    "HindranceLastModifiedOn": "2026-11-05T08:06:20.611Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "OMLEIDING.ace58b96-8ecc-4f65-becc-b99674741c5d-2611280500",
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       2.91833601,
+       51.20555506
+      ],
+      [
+       2.91796091,
+       51.20578673
+      ],
+      [
+       2.91736899,
+       51.20598301
+      ],
+      [
+       2.91708191,
+       51.20626352
+      ],
+      [
+       2.91629872,
+       51.20598449
+      ],
+      [
+       2.91618642,
+       51.20598328
+      ],
+      [
+       2.916142,
+       51.20586948
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "DiversionId": "ace58b96-8ecc-4f65-becc-b99674741c5d",
+    "Uri": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21008579/diversions/ace58b96-8ecc-4f65-becc-b99674741c5d",
+    "Consequences": "Omleiding +7,5 ton;Omleiding uitzonderlijk vervoer;Omleiding gemotoriseerd verkeer;Omleiding +3,5 ton",
+    "HindranceGipodId": 21008579,
+    "HindranceURI": "https://gipod.api.vlaanderen.be/api/v1/mobility-hindrances/21008579",
+    "HindranceConsequenceOf": "https://gipod.api.vlaanderen.be/api/v1/works/21008576;",
+    "HindranceDescription": "zie bijlage-contactpersoon Jan Janssens 0470/12 34 56",
+    "HindranceOwner": "Stad Oostende",
+    "HindranceOwnerId": "https://gipod.api.vlaanderen.be/api/v1/organisations/5e3cc6ed-38b2-055a-9a83-c8c86f2e670b",
+    "HindranceStart": "2026-11-28T05:00:00Z",
+    "HindranceEnd": "2026-12-18T17:00:00Z",
+    "HindranceContactOrganisations": null,
+    "HindranceContactOrganisationsText": null,
+    "HindranceStatus": "Gevalideerd",
+    "HindranceStatusId": "https://gipod.api.vlaanderen.be/api/v1/taxonomies/statuses/5cc9ee5b-fa97-4d71-8851-51a9d0e2ebd0",
+    "HindranceCreatedOn": "2026-11-17T13:15:55.935Z",
+    "HindranceLastModifiedOn": "2026-11-17T13:15:55.935Z"
+   }
+  }
+ ],
+ "inname": [
+  {
+   "type": "Feature",
+   "id": "INNAME.16366532",
+   "geometry": null,
+   "properties": {
+    "GipodId": 16366532,
+    "Description": "Aanleg fietstunnel onder N8 en heraanleg Ronseweg"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.13857879",
+   "geometry": null,
+   "properties": {
+    "GipodId": 13857879,
+    "Description": "Terras overzijde"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.19662708",
+   "geometry": null,
+   "properties": {
+    "GipodId": 19662708,
+    "Description": "8660 De Panne, Zeelaan 138: Reclameruiter - reclamevoorwerpen"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.16209592",
+   "geometry": null,
+   "properties": {
+    "GipodId": 16209592,
+    "Description": "R4 - R4WO - Gent"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.21070681",
+   "geometry": null,
+   "properties": {
+    "GipodId": 21070681,
+    "Description": "8210 Zedelgem, Notenbosdreef: Werfzone"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.20963088",
+   "geometry": null,
+   "properties": {
+    "GipodId": 20963088,
+    "Description": "Andere, vrachtwagen"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.21008576",
+   "geometry": null,
+   "properties": {
+    "GipodId": 21008576,
+    "Description": "8400 Oostende, Kruidenstraat 14: Nuts- en wegeniswerken met grote hinder / Verlenging"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.19110632",
+   "geometry": null,
+   "properties": {
+    "GipodId": 19110632,
+    "Description": "Kiekenhaag en Ketelaarsgrasstraat verkeersluw van 18.30 tot 23.30 uur op vrijdag 19 december 2025. Periode 19/12 tem 06/01 zone verkeersluw + verbod 3,5T UPV"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.7416335",
+   "geometry": null,
+   "properties": {
+    "GipodId": 7416335,
+    "Description": "2060 Antwerpen: Osystraat - Sint-Jansplein - Van de Wervestraat - Van Maerlantstraat - Violierstraat - Vondelstraat - Riolering, Wegeniswerken"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "INNAME.20674775",
+   "geometry": null,
+   "properties": {
+    "GipodId": 20674775,
+    "Description": "9100 Sint-Niklaas, Zamanstraat 1: Inrichten bouwwerf"
+   }
+  }
+ ]
+}

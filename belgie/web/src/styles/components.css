@@ -1,0 +1,1398 @@
+/* components.css — badges, chips, tags, list items, buttons, live pill, toast, skeleton,
+   empty state, banners, detail blocks, search, switch, sort. Tokens only. */
+
+/* ------------------------------------------------------------------ road badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75em;
+  min-height: 28px;
+  padding: 3px 7px;
+  border-radius: var(--r-1);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  background: var(--lokaal-badge);
+  color: var(--lokaal-badge-ink);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+  flex: none;
+}
+
+.badge--e { background: var(--e-badge); color: var(--e-badge-ink); }
+.badge--a { background: var(--a-badge); color: var(--a-badge-ink); }
+.badge--r { background: var(--r-badge); color: var(--r-badge-ink); }
+/* The white inner line of a Belgian route shield; it also sets the two blues apart without colour. */
+.badge--n { background: var(--n-badge); color: var(--n-badge-ink); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7); }
+.badge--lokaal { background: var(--surface-2); color: var(--text-2); box-shadow: inset 0 0 0 1.5px var(--border); }
+.badge--sm { min-height: 22px; font-size: var(--text-xs); padding: 2px 5px; min-width: 2.4em; }
+.badge--xl { min-height: 40px; font-size: var(--text-xl); padding: 4px 10px; border-radius: var(--r-2); }
+
+/* No road number: a neutral road glyph instead of an initial that means nothing. */
+.badge--glyph {
+  color: var(--text-3);
+}
+
+.badge--glyph svg {
+  width: 18px;
+  height: 18px;
+}
+
+.badge--sm.badge--glyph svg { width: 14px; height: 14px; }
+.badge--xl.badge--glyph svg { width: 26px; height: 26px; }
+
+/* ------------------------------------------------------------------ chips */
+/* Filter chips of the map panel. Scoped to the two groups that chips.ts mounts
+   (`chips--cats` / `chips--time`) because pages.css uses `.chip` for the link chips on the
+   generated pages and both stylesheets load together there. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.chips--cats .chip,
+.chips--time .chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* --touch (44 px): minimum hit target. `flex: none` keeps the label intact in the
+     horizontally scrollable row on phones, where flex shrinking used to clip
+     "Werkzaamheden" to "We" behind `overflow: hidden`. */
+  min-height: var(--touch);
+  flex: none;
+  white-space: nowrap;
+  padding: 0 var(--s-3) 0 var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+
+.chips--cats .chip:hover,
+.chips--time .chip:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+
+/* Category chips are neutral: icon and label, no category tint. Colour is the verdict's alone —
+   a red "Afsluitingen" chip beside red "Weg dicht" pills said "afsluiting = dicht" (overzicht-6).
+   On is more than a tint: filled, a check mark instead of the icon, and bold (toeg-6). Off is an
+   outline in --text-2 (4.5:1 on the surface). */
+.chip--cat {
+  background: transparent;
+}
+
+.chip__icon,
+.chip__check {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-2);
+}
+
+.chip__icon svg,
+.chip__check svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chip__check {
+  display: none;
+}
+
+.chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip__count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-2);
+  padding-left: 2px;
+  margin-left: auto;
+}
+
+.chip--cat.is-on {
+  background: var(--chip-on-bg);
+  border-color: var(--chip-on-bg);
+  color: var(--chip-on-text);
+  font-weight: 600;
+}
+
+.chip--cat.is-on .chip__icon {
+  display: none;
+}
+
+.chip--cat.is-on .chip__check {
+  display: inline-flex;
+  color: var(--chip-on-text);
+}
+
+.chip--cat.is-on .chip__count {
+  color: var(--chip-on-text);
+}
+
+.chips--cats .chip.is-on:hover {
+  color: var(--chip-on-text);
+  border-color: var(--text);
+}
+
+.chips--cats .chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.chip.is-empty:not(.is-on) {
+  opacity: 0.7;
+}
+
+.chip--time {
+  min-height: var(--touch);
+  /* "Nu" is two characters wide; without a floor its hit target was 34 px. */
+  min-width: var(--touch);
+  justify-content: center;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-1);
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-2);
+}
+
+.chips--time {
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border-radius: var(--r-2);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+/* Same "on" as the category chips: in the dark theme --chrome was nearly the surface itself. */
+.chip--time.is-on {
+  background: var(--chip-on-bg);
+  color: var(--chip-on-text);
+  border-color: var(--chip-on-bg);
+  font-weight: 600;
+}
+
+/* The generic chip hover above would turn the chosen chip's text dark on its dark fill. */
+.chips--time .chip--time.is-on:hover {
+  color: var(--chip-on-text);
+  border-color: var(--chip-on-bg);
+}
+
+.chip--time:hover:not(.is-on) {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Inside the row's own padding, so `overflow-x: auto` never clips the focus ring (toeg-12). */
+.chip--time:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* ------------------------------------------------------------------ vehicle mode */
+/* Auto · Vracht · Fiets — the first choice in the panel and on the entity pages. The active
+   segment is filled verkeersgeel like a road-sign chip; every segment is a ≥ 44 px target. */
+.mode {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  max-width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+}
+
+.mode__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background var(--dur-1), color var(--dur-1);
+}
+
+.mode__btn svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.mode__btn:hover:not(.is-on) {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.mode__btn.is-on {
+  background: var(--accent);
+  color: var(--geel-ink);
+  font-weight: 800;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.15);
+}
+
+.mode__btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ tags */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--text-3);
+  padding: 2px 0;
+}
+
+.tag--cat {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.tag--cat svg {
+  width: 14px;
+  height: 14px;
+  color: var(--tag-color);
+}
+
+.tag--hind-A, .tag--hind-B { color: var(--danger-text); font-weight: 500; }
+.tag--closed { color: var(--danger-text); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* "langdurig": says out loud why a years-long measure ranks below tonight's closure. */
+.tag--long {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.tag + .tag::before {
+  content: '·';
+  margin-right: 4px;
+  color: var(--text-3);
+}
+
+.tag + .tag--long::before {
+  content: none;
+}
+
+/* ------------------------------------------------------------------ list item */
+.item {
+  --item-color: var(--c-overig);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  text-align: left;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  transition: background var(--dur-1) var(--ease-out);
+}
+
+.item[data-cat='werk'] { --item-color: var(--c-werk); }
+.item[data-cat='afsluiting'] { --item-color: var(--c-afsluiting); }
+.item[data-cat='file'] { --item-color: var(--c-file); }
+.item[data-cat='incident'] { --item-color: var(--c-incident); }
+.item[data-cat='brug'] { --item-color: var(--c-brug); }
+.item[data-cat='evenement'] { --item-color: var(--c-evenement); }
+
+.item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: -1px;
+  width: 3px;
+  background: var(--item-color);
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--surface-2);
+}
+
+.item:hover::before,
+.item:focus-visible::before,
+.item.is-selected::before {
+  opacity: 1;
+}
+
+.item.is-selected {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+/* The melding someone came for from the map (#melding=<id>, ui/melding-focus.ts): marked in the list. */
+.item.is-focus {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.item.is-focus::before { opacity: 1; }
+
+.item:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+
+.item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* Same reason as .detail__title: `anywhere` let the title column collapse below the longest
+   word, which broke titles mid-word and orphaned the "N205 · " separator at a line end. */
+.item__title {
+  font-weight: 600;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.item__status {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+/* "Nu actief" / "nog 4 dagen" is a time fact, not a verdict: in green it said "geen hinder"
+   next to a "Weg dicht" pill (toeg-10). Green is kept for the "geen hinder" verdict alone. */
+.item__status--active {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.item__status--past {
+  color: var(--text-3);
+}
+
+.item__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+.item__chevron {
+  width: 8px;
+  height: 8px;
+  margin-top: 10px;
+  border-right: 1.5px solid var(--text-3);
+  border-top: 1.5px solid var(--text-3);
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+
+/* Entrance stagger (first 8 items, 30 ms each). */
+@media (prefers-reduced-motion: no-preference) {
+  .list__items .item {
+    animation: item-in var(--dur-2) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 30ms);
+  }
+}
+
+@keyframes item-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------------------ buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+/* With a finger every button is a full --touch target ("Toon meer" was 40 px); 40 px is kept
+   for a mouse, where the denser lists read better. */
+@media (pointer: coarse) {
+  .btn { min-height: var(--touch); }
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--accent-ink));
+}
+
+.btn--secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn--secondary:hover {
+  border-color: var(--text-3);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+  padding: 0 var(--s-2);
+}
+
+.btn--ghost:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.btn--link {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 500;
+}
+
+.btn--link:hover {
+  border-color: var(--text-3);
+}
+
+/* ------------------------------------------------------------------ live pill */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 var(--s-3) 0 var(--s-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--chrome-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.live__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent);
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live[data-state='ok'] .live__dot {
+    animation: pulse 2s var(--ease-out) infinite;
+  }
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); }
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.live[data-state='loading'] .live__dot { background: var(--text-3); }
+.live[data-state='stale'] {
+  color: var(--live-stale-text);
+  border-color: color-mix(in srgb, var(--live-stale-text) 35%, transparent);
+}
+.live[data-state='stale'] .live__dot { background: var(--warn); }
+.live[data-state='error'] {
+  color: var(--live-error-text);
+  border-color: color-mix(in srgb, var(--live-error-text) 35%, transparent);
+}
+.live[data-state='error'] .live__dot { background: var(--danger); }
+
+/* Stale / error: an alert icon instead of the dot, so the state does not rest on colour alone. */
+.live__icon { display: inline-flex; flex: none; }
+.live__icon svg { width: 14px; height: 14px; }
+/* The phone-only short text ("Niet actueel · 20:17"); chrome.css shows it on small screens. */
+.live__short { display: none; }
+
+/* ------------------------------------------------------------------ toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--s-6) + env(safe-area-inset-bottom));
+  z-index: var(--z-toast);
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  padding: var(--s-3) var(--s-4);
+  background: var(--chrome);
+  color: var(--chrome-text);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-sm);
+  max-width: min(90vw, 420px);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+  border-left: 3px solid var(--accent);
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast[data-kind='error'] {
+  border-left-color: var(--danger);
+}
+
+/* ------------------------------------------------------------------ skeleton */
+.skeleton__row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.skeleton__badge,
+.skeleton__lines span,
+.skeleton--detail span {
+  display: block;
+  border-radius: var(--r-1);
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton__badge,
+  .skeleton__lines span,
+  .skeleton--detail span {
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.skeleton__badge { height: 28px; }
+.skeleton__lines { display: grid; gap: 8px; }
+.skeleton__lines span { height: 12px; }
+.skeleton__lines span:nth-child(1) { width: 70%; height: 14px; }
+.skeleton__lines span:nth-child(3) { width: 45%; }
+.skeleton--detail { display: grid; gap: 10px; padding: var(--s-4); }
+.skeleton--detail span { height: 14px; }
+.skeleton--detail span:nth-child(2) { width: 80%; }
+.skeleton--detail span:nth-child(3) { width: 55%; }
+
+/* ------------------------------------------------------------------ empty state */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  padding: var(--s-10) var(--s-6);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.empty__sign {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--text-3);
+  border-radius: var(--r-2);
+  color: var(--text-3);
+  margin-bottom: var(--s-2);
+  position: relative;
+}
+
+.empty__sign::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+}
+
+.empty__sign svg { width: 32px; height: 32px; }
+
+.empty__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-lg);
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.empty__text {
+  font-size: var(--text-sm);
+  max-width: 28ch;
+}
+
+.empty--query { padding: var(--s-6) var(--s-4); }
+.empty--query .empty__text { max-width: 34ch; color: var(--text); }
+
+.empty .btn {
+  margin-top: var(--s-2);
+}
+
+/* ------------------------------------------------------------------ banners */
+.banner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-2) var(--s-3);
+  align-items: start;
+  margin: var(--s-3) var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  font-size: var(--text-sm);
+}
+
+.banner svg { width: 20px; height: 20px; margin-top: 2px; }
+.banner--error { border-left-color: var(--danger); }
+.banner--error svg { color: var(--danger); }
+.banner--warn { border-left-color: var(--warn); }
+.banner--warn svg { color: var(--warn); }
+.banner__title { font-weight: 600; }
+.banner__text { color: var(--text-2); margin-top: 2px; overflow-wrap: anywhere; }
+.banner .btn { grid-column: 2; justify-self: start; }
+
+/* ------------------------------------------------------------------ search */
+.search__form {
+  position: relative;
+}
+
+.search__icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.search__icon svg { width: 18px; height: 18px; }
+
+.search__input {
+  width: 100%;
+  min-height: var(--touch);
+  /* Room for the 44 px clear button, so the text never runs under it. */
+  padding: 0 48px 0 40px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-base);
+  transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+  appearance: none;
+}
+
+.search__input::-webkit-search-cancel-button { display: none; }
+.search__input::placeholder { color: var(--text-3); }
+
+/* No clear button while empty: give the placeholder the room. */
+.search__input:placeholder-shown { padding-right: var(--s-3); }
+
+.search__input:focus {
+  background: var(--surface);
+  border-color: var(--text);
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+.search__clear {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--touch);
+  height: var(--touch);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-1);
+  color: var(--text-3);
+}
+
+.search__clear:hover { color: var(--text); background: var(--surface-2); }
+.search__clear svg { width: 18px; height: 18px; }
+
+.search__list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow-2);
+  padding: 4px;
+}
+
+.search__opt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 8px 10px;
+  border-radius: var(--r-1);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.search__opt > svg,
+.search__opt > .icon { width: 18px; height: 18px; color: var(--text-3); grid-row: span 2; }
+.search__opt .badge { grid-row: span 2; }
+.search__opt-main { font-weight: 500; overflow-wrap: anywhere; }
+.search__opt-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+.search__opt-sub svg { width: 12px; height: 12px; color: var(--cat-color, currentColor); }
+.search__opt[data-kind='query'] .search__opt-main { grid-row: span 2; color: var(--text-2); font-weight: 400; }
+.search__opt[data-kind='place'] .search__opt-main { grid-row: 1; }
+.search__opt:hover, .search__opt.is-active { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+
+/* ------------------------------------------------------------------ switch + sort */
+.switch__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 4px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  border-radius: var(--r-1);
+}
+
+.switch__track {
+  width: 32px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  background: var(--text-3);
+  position: relative;
+  transition: background var(--dur-1) var(--ease-out);
+  flex: none;
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--papier-2);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.switch__btn[aria-checked='true'] .switch__track { background: var(--chrome); }
+.switch__btn[aria-checked='true'] .switch__thumb { transform: translateX(14px); background: var(--accent); }
+.switch__btn[aria-checked='true'] { color: var(--text); }
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+}
+
+.sort__label { display: inline-flex; color: var(--text-3); }
+.sort__label svg { width: 16px; height: 16px; }
+
+.sort__select {
+  min-height: var(--touch);
+  padding: 0 var(--s-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-1);
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-2);
+  max-width: 160px;
+}
+
+.sort__select:hover { border-color: var(--border); color: var(--text); }
+
+/* ------------------------------------------------------------------ detail */
+.detail { padding: 0 var(--s-4) var(--s-6); display: grid; gap: var(--s-4); }
+.detail__top { display: flex; justify-content: space-between; align-items: center; padding-top: var(--s-2); margin: 0 calc(-1 * var(--s-2)); }
+.detail__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.detail__cat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
+.detail__cat svg { width: 16px; height: 16px; color: var(--cat-color); }
+/* `overflow-wrap: anywhere` would drop the min-content width of the title to a single
+   character, so the `1fr` column of .detail__head shrank far below the longest word: the title
+   then broke mid-word AND right after the "A4 · " separator, where the space is collapsed at
+   the line break — which reads as "A4 ·Breedtebeperking". `break-word` keeps the longest word
+   as the minimum (no mid-word breaks) and `minmax(0, 1fr)` on the column keeps that from
+   overflowing the panel. */
+.detail__title { font-size: var(--text-xl); margin-top: 4px; overflow-wrap: break-word; }
+/* Narrow phones: at --text-xl the badge leaves the title column ~214 px, which is just short of
+   "A4 · Breedtebeperking" — so the line broke at the space after the "·", the space collapsed at
+   the break and the separator was left dangling at the end of a line. One step down keeps the
+   road prefix on the same line as the segment it introduces. */
+@media (max-width: 400px) {
+  .detail__title { font-size: var(--text-lg); }
+}
+
+.detail__status { margin-top: 6px; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.detail__status--active { color: var(--text-2); font-weight: 600; }
+.detail__section { display: grid; gap: var(--s-2); }
+.detail__h { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); font-weight: 600; font-family: var(--font-display); }
+.detail__desc { font-size: var(--text-sm); color: var(--text-2); white-space: pre-line; overflow-wrap: break-word; }
+/* Under "Zo meldt de wegbeheerder het": where our verdict comes from, and that the signs win. */
+.detail__reported-note { font-size: var(--text-xs); color: var(--text-3); }
+.detail__pattern { display: flex; gap: 10px; align-items: flex-start; font-size: var(--text-sm); color: var(--text-2); }
+.detail__pattern svg { width: 18px; height: 18px; margin-top: 2px; color: var(--text-3); }
+.detail__pattern strong { color: var(--text); font-family: var(--font-mono); font-weight: 500; }
+.detail__periods { list-style: none; display: grid; gap: 4px; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.detail__periods li { padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.detail__more { font-size: var(--text-xs); color: var(--text-3); }
+.detail__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.detail__source { font-size: var(--text-xs); color: var(--text-3); border-top: 1px solid var(--border); padding-top: var(--s-3); display: grid; gap: 4px; }
+.detail__source strong { color: var(--text-2); font-weight: 500; }
+.detail__id { font-family: var(--font-mono); overflow-wrap: anywhere; }
+/* Merged double publication (ItemDetail.related): one work, two publisher ids. */
+.detail__merged { color: var(--text-3); }
+
+/* timeline */
+.timeline { display: grid; gap: 8px; }
+.timeline__bar { position: relative; height: 10px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); overflow: visible; }
+.timeline__elapsed { position: absolute; left: 0; top: 0; bottom: 0; background: var(--stripe); background-size: 22px 22px; border-radius: 5px 0 0 5px; }
+.timeline--past .timeline__elapsed { border-radius: 5px; }
+.timeline__now { position: absolute; top: -6px; transform: translateX(-50%); }
+.timeline__now::before { content: ''; display: block; width: 2px; height: 22px; background: var(--text); margin: 0 auto; }
+.timeline__now span { display: block; font-family: var(--font-display); font-weight: 800; font-size: 10px; letter-spacing: 0.08em; text-align: center; margin-top: 2px; }
+.timeline__labels { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-2); font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-2); margin-top: var(--s-3); }
+.timeline__labels > span { display: grid; gap: 2px; }
+.timeline__labels > span:last-child { text-align: right; }
+.timeline__k { font-family: var(--font-body); color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
+.timeline__dur { color: var(--text-3); align-self: end; }
+/* The chosen moment ("21 OKT") is the marker; today stays in view as a faint tick (overzicht-10). */
+.timeline__tick { position: absolute; top: -3px; transform: translateX(-50%); opacity: 0.55; }
+.timeline__tick::before { content: ''; display: block; width: 1px; height: 16px; background: var(--text-3); margin: 0 auto; }
+.timeline__tick span { display: block; font-family: var(--font-display); font-weight: 700; font-size: 9px; letter-spacing: 0.08em; color: var(--text-3); margin-top: 1px; }
+.timeline__chosen::before { background: var(--accent); width: 3px; box-shadow: 0 0 0 1px var(--text); }
+
+/* "Wanneer wat": one row per stretch of the timeline, from the chosen moment on (vooruit-11). */
+.phases { list-style: none; display: grid; gap: 0; }
+.phase { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+.phase time { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.phase__what { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.phase__gap { font-size: var(--text-sm); color: var(--text-3); }
+.phase.is-chosen { border-left: 3px solid var(--accent); padding-left: 8px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.phase.is-chosen time { color: var(--text); font-weight: 600; }
+.phase__mark { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); }
+.phases__more > summary { min-height: var(--touch); display: flex; align-items: center; cursor: pointer; font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.phases__more > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-1); }
+.detail__periods li.is-chosen { color: var(--text); font-weight: 600; }
+
+/* impact rows */
+.impact { display: grid; gap: 0; margin: 0; border: 1px solid var(--border); border-radius: var(--r-2); overflow: hidden; }
+.impact__row { display: grid; grid-template-columns: 18px 100px 1fr; gap: 10px; align-items: baseline; padding: 10px 12px; font-size: var(--text-sm); background: var(--surface); }
+.impact__row + .impact__row { border-top: 1px solid var(--border); }
+.impact__row svg { width: 16px; height: 16px; color: var(--text-3); align-self: center; }
+.impact__row dt { color: var(--text-3); }
+.impact__row dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ ad slots */
+.ad-slot { height: 0; overflow: hidden; margin: 0; }
+.ad-slot.is-enabled { margin: var(--s-6) 0; background: var(--surface-2); border-radius: var(--r-2); }
+/* A slot further down waits for the reader (ui/ad-lazy.ts): in the page, so its place can be
+   watched, but without height or margin, so nothing shows and nothing moves. */
+.ad-slot.is-waiting { display: block; height: 0; margin: 0; }
+/* AdSense had no ad for this slot: collapse the box and its label instead of leaving them empty. */
+.ad-slot:has(> ins.adsbygoogle[data-ad-status='unfilled']) { display: none; }
+.ad-slot { --ad-label-h: 20px; }
+.ad-slot__label {
+  display: block;
+  height: var(--ad-label-h);
+  padding: 0 var(--s-2);
+  font: 500 0.6875rem/var(--ad-label-h) var(--font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* ------------------------------------------------------------------ v3: verdict-first rows */
+.item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: var(--s-4);
+}
+
+/* Two lines per row (overzicht-8). Line 1: pill, badge and section; a long section may take a
+   second line beside the pill before it ends in an ellipsis — on one line "Vianen → Everdinge…"
+   and "Utrechtse Brug → A…" never said which stretch it was (review 2026-10-16). The full text is
+   in the row's name and in the detail. */
+.item__where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.item__where .vpill { flex: none; }
+.item__where .item__badge,
+.item__where > .badge { flex: none; }
+
+.item__where .item__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-sm);
+}
+
+.item__badge {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--r-1);
+  cursor: pointer;
+}
+
+.item__badge:hover .badge { box-shadow: 0 0 0 2px var(--accent); }
+.item__badge:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.item__when {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.item__when--active { color: var(--text-2); font-weight: 600; }
+.item__when--past { color: var(--text-3); }
+
+/* Line 2: category icon, when, direction and the verdict detail, in the secondary text colour.
+   Colour belongs to the pill alone; a green "nog 5 u" next to a red pill read as "in orde". */
+.item__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  line-height: 1.35;
+}
+
+.item__cat {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  color: var(--text-3);
+}
+
+.item__cat > svg { width: 14px; height: 14px; }
+
+.item__facts {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.item__note { font-weight: 600; color: var(--text); }
+
+/* ------------------------------------------------------------------ folded rows */
+/* A series or a street in parts (ui/list-group.ts): the lead row, then a disclosure with every
+   member as its own row. The summary is a full-width 44 px target under the row. */
+.item-group { border-bottom: 1px solid var(--border); }
+.item-group > .item { border-bottom: 0; }
+
+.item-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--touch);
+  padding: 0 var(--s-3) 0 var(--s-4);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.item-group__toggle::-webkit-details-marker { display: none; }
+
+.item-group__toggle::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: rotate(45deg);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.item-group__more[open] > .item-group__toggle::after { transform: rotate(-135deg); margin-top: 3px; }
+.item-group__toggle:hover { background: var(--surface-2); }
+.item-group__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.item-group__members {
+  margin-left: var(--s-4);
+  border-left: 2px solid var(--border);
+}
+
+.item-group__members .item:last-child { border-bottom: 0; }
+/* "Alleen de A27 bekijken": the keyboard- and screen-reader route to road mode (toeg-13). */
+.detail__road { justify-self: start; min-height: var(--touch); gap: var(--s-2); }
+.detail__road-badge { display: inline-flex; }
+/* "Alles op de A27, per dag →": from a melding on the map on to the pages about its road, place
+   and bridges. Right under the title, so it is in view on a phone; the buttons wrap side by side. */
+.detail__pages { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.detail__page { min-height: var(--touch); gap: var(--s-2); }
+/* "Meer over deze werkzaamheden": the main way on (Stan, 2026-12-02: two equal buttons read as
+   "somewhere else"). Full width, where it goes in small type under it; it opens that page on this
+   melding. The other pages stay the smaller buttons beside each other. */
+.detail__page--main {
+  flex: 1 1 100%;
+  justify-content: space-between;
+  padding-block: var(--s-2);
+  text-align: left;
+}
+.detail__page-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.detail__page-text strong { font-size: var(--text-base); font-weight: 700; }
+.detail__page-text span { font-size: var(--text-xs); font-weight: 500; }
+.detail__page--main svg { flex: none; width: 20px; height: 20px; transition: transform var(--dur-1) var(--ease-out); }
+.detail__page--main:hover svg { transform: translateX(2px); }
+
+/* ------------------------------------------------------------------ verdict pills & banner */
+/* The verdict is the first thing on every row, in the legend and on the day strip. Text sits
+   on a 12 % tint of the verdict hue and uses the *-text token (≥ 4.5:1 on both themes). */
+.vpill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 10px 2px 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--vpill-color) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--vpill-color) 45%, transparent);
+  color: var(--vpill-text, var(--text));
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.vpill__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vpill-color);
+  flex: none;
+}
+
+.vpill--sm { min-height: 22px; font-size: var(--text-xs); padding: 1px 8px 1px 7px; }
+.vpill--lg { min-height: 30px; font-size: var(--text-base); padding: 3px 12px 3px 10px; }
+
+.vpill--dicht { --vpill-text: var(--v-dicht-text); }
+.vpill--rijbaan { --vpill-text: var(--v-rijbaan-text); }
+.vpill--hinder { --vpill-text: var(--v-hinder-text); }
+.vpill--geen { --vpill-text: var(--v-geen-text); }
+.vpill--nvt { --vpill-text: var(--v-nvt-text); }
+.vpill--onbekend { --vpill-text: var(--v-onbekend-text); }
+
+/* Closed = the road-sign look: filled. The fill has its own token (not the map colour) so the
+   text reaches 4.5:1 in both themes: white on dark red in light, near-black on light red in dark
+   (toeg-2, tokens.css). The two closed levels also differ without colour: "Weg dicht" carries a
+   cross instead of the dot, "Rijbaan dicht" the barrier stripe in its dot. */
+.vpill--dicht,
+.vpill--rijbaan {
+  --vpill-text: var(--v-closed-on);
+}
+
+.vpill--dicht { background: var(--v-dicht-fill); border-color: var(--v-dicht-fill); }
+.vpill--rijbaan { background: var(--v-rijbaan-fill); border-color: var(--v-rijbaan-fill); }
+
+.vpill__icon {
+  display: inline-flex;
+  flex: none;
+  margin-inline: -1px;
+}
+
+.vpill__icon svg { width: 12px; height: 12px; stroke-width: 3.25; }
+.vpill--lg .vpill__icon svg { width: 14px; height: 14px; }
+
+.vpill--rijbaan .vpill__dot {
+  width: 10px;
+  height: 10px;
+  background: repeating-linear-gradient(135deg, var(--geel) 0 2px, var(--geel-ink) 2px 4px);
+  box-shadow: 0 0 0 1.5px var(--v-closed-on);
+}
+
+.vpill--nvt { border-style: dashed; }
+
+/* The verdict detail on line 2 ("1 rijstrook dicht · max 70 km/u") reads in full colour. */
+.item__verdict-detail {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.item[data-verdict='nvt'] .item__verdict-detail,
+.item[data-verdict='nvt'] .item__title { color: var(--text-2); }
+/* Faded, but the pill keeps its full contrast: the opacity sat on the whole row and took
+   "Geldt niet voor auto's" down to 3.5:1 (toeg-2). The pill's dashed border already says "faded".
+   Only the --text-2 lines fade (still ≥ 4.5:1); the --text-3 meta line would drop below it. */
+.item[data-verdict='nvt'] .item__where,
+.item[data-verdict='nvt'] .item__verdict-detail { opacity: 0.8; }
+
+/* Detail banner: full width, verdict colour on the left, label big. */
+.vbanner {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) var(--s-4) var(--s-3) calc(var(--s-4) + 6px);
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--vpill-color) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--vpill-color) 40%, var(--border));
+  overflow: hidden;
+}
+
+.vbanner::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--vpill-color);
+}
+
+/* "Voor auto's · wo 21 okt 12:00": the verdict is about the chosen moment, not now (taal-3). */
+.vbanner__kicker { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-2); }
+
+.vbanner__label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-xl);
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  color: var(--vbanner-text, var(--text));
+}
+
+.vbanner__detail {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+/* The verdict in one plain sentence: what exactly is shut, and whether you get through. */
+.vbanner__meaning { margin-top: 6px; font-size: var(--text-sm); color: var(--text); }
+.vbanner--dicht { --vbanner-text: var(--v-dicht-text); }
+.vbanner--rijbaan { --vbanner-text: var(--v-rijbaan-text); }
+.vbanner--hinder { --vbanner-text: var(--v-hinder-text); }
+.vbanner--geen { --vbanner-text: var(--v-geen-text); }
+.vbanner--nvt,
+.vbanner--onbekend { --vbanner-text: var(--text-2); }
+
+/* ------------------------------------------------------------------ detour (detail) */
+.detail__detour {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: var(--s-3);
+  border-radius: var(--r-2);
+  border: 1px dashed color-mix(in srgb, var(--omleiding) 60%, var(--border));
+  background: color-mix(in srgb, var(--omleiding) 8%, var(--surface));
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.detail__detour > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--omleiding); }
+.detail__detour strong { display: block; color: var(--text); margin-bottom: 2px; }
+.detail__detour p { white-space: pre-line; overflow-wrap: break-word; }
+
+.detail__gmaps-note {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  line-height: 1.4;
+}
+
+/* The dashed blue swatch that stands for the detour line (detail text, legend, uitleg). */
+.swatch--detour {
+  display: inline-block;
+  width: 26px;
+  height: 0;
+  vertical-align: middle;
+  border-top: 3px dashed var(--omleiding);
+  margin: 0 2px;
+}
+
+/* ------------------------------------------------------------------ legend popover */
+.legend { position: relative; }
+
+.legend__btn { min-height: var(--touch); min-width: var(--touch); padding: 0 var(--s-2); font-size: var(--text-sm); }
+.legend__btn svg { width: 16px; height: 16px; }
+
+.legend__pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  width: min(340px, calc(100vw - 2 * var(--s-4)));
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+}
+
+.legend__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.legend__title { font-family: var(--font-display); font-weight: 800; font-size: var(--text-base); }
+
+.legend__close {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-1);
+  color: var(--text-2);
+}
+
+.legend__close:hover { background: var(--surface-2); color: var(--text); }
+.legend__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.legend__close svg { width: 16px; height: 16px; }
+
+.legend__h {
+  margin-top: var(--s-1);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}
+
+.legend__list,
+.legend__cats { list-style: none; display: grid; gap: 6px; }
+
+.legend__list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+  line-height: 1.35;
+}
+
+.legend__list .vpill { margin-top: 1px; }
+
+.legend__cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+
+.legend__cats li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.legend__cats svg { width: 14px; height: 14px; color: var(--legend-color); flex: none; }
+
+.legend__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--legend-color);
+  flex: none;
+}
+
+/* Map line per verdict level (legend.ts). "Weg dicht" carries the white dash the map draws on
+   it; "geldt niet voor jou" is faded as on the map (NVT_OPACITY in map/layers.ts is 0.25, a bit
+   more here so the swatch stays visible at this size). */
+.legend__vline {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--legend-color);
+}
+
+.legend__vline--dicht {
+  height: 6px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3px, #ffffff 3px 6px) center / 100% 2px no-repeat,
+    var(--legend-color);
+}
+
+.legend__vline--rijbaan { height: 6px; }
+.legend__vline--geen,
+.legend__vline--nvt { height: 3px; }
+.legend__vline--nvt { opacity: 0.45; }
+
+.legend__note { color: var(--text-3); }

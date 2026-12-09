@@ -1,0 +1,234 @@
+# Data pipeline of the Belgian site: GIPOD + Verkeerscentrum + AWV → contract files → Cloudflare
+# R2 (same bucket as the Dutch site, prefix be/v1), about every ten minutes.
+#
+# Same design as data.yml (read the reasons there): the cadence comes from wekker-belgie.yml, the
+# schedule below is only the fallback that restarts a broken chain.
+# Exit codes of the pipeline: 0 publish · 1 failed · 2 validation floor not met (never publish).
+name: Data België
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "belgie/pipeline/src/**"
+      - "belgie/pipeline/static/**"
+      - "belgie/pipeline/bin/**"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force a full run (download GIPOD again, ignore the replay)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: data-belgie
+  cancel-in-progress: false
+
+permissions:
+  contents: write # commit the geocode cache back to the repository
+  actions: write # keepalive and starting the wekker
+
+env:
+  OUT_DIR: belgie/pipeline/out
+  CACHE_DIR: belgie/pipeline/cache
+  # The Belgian files live next to the Dutch ones in the same bucket; the Dutch prefix is v1.
+  R2_KEY_PREFIX: be/v1
+
+# `bash -eo pipefail`, so a failing command in front of `tee` fails the step (see data.yml).
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Green with a notice until the setup is complete (belgie/docs/handleiding.md §3 and §4).
+  # BE_DATA_BASE is part of the check on purpose: without the data domain nobody can read the
+  # files, and every run would still spend R2 write operations from the budget both sites share.
+  preflight:
+    name: Check configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Are the R2 secrets and BE_DATA_BASE set?
+        id: check
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          BE_DATA_BASE: ${{ vars.BE_DATA_BASE }}
+        run: |
+          missing=""
+          for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET BE_DATA_BASE; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Data België is not configured yet: missing$missing. See belgie/docs/handleiding.md. Nothing was published."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  data:
+    name: Fetch, convert, publish
+    needs: preflight
+    if: needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install pipeline dependencies
+        run: npm ci -w @wegwerk-be/pipeline --no-audit --no-fund --ignore-scripts
+
+      # The last GIPOD download and the outputs made from it. GIPOD has no ETag; the pipeline
+      # itself decides from the timestamp inside this directory whether the copy is still young
+      # enough to replay (--gipod-max-age), so restoring the newest copy by prefix is safe here,
+      # unlike in data.yml.
+      - name: Restore last run
+        uses: actions/cache/restore@v6
+        with:
+          path: belgie/pipeline/cache/last
+          key: be-last-${{ github.run_id }}
+          restore-keys: be-last-
+
+      - name: Run pipeline
+        id: pipeline
+        env:
+          FORCE_FLAG: ${{ inputs.force == true && '--force' || '' }}
+        run: |
+          set +e
+          node belgie/pipeline/bin/run.js --out "$OUT_DIR" --cache "$CACHE_DIR" $FORCE_FLAG | tee pipeline-summary.txt
+          code=${PIPESTATUS[0]}
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          case "$code" in
+            0) echo "Pipeline finished." ;;
+            2) echo "::error::Validation floor not met (exit 2): nothing published, the last good data stays online." ; exit 2 ;;
+            *) echo "::error::Pipeline failed (exit $code): nothing published." ; exit "$code" ;;
+          esac
+
+      # GIPOD is downloaded again at most every 30 minutes (--gipod-max-age); the runs in between
+      # replay the last copy and only the Verkeerscentrum and AWV parts can change.
+      - name: Was GIPOD downloaded again?
+        id: fresh
+        run: |
+          fresh=$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(m?.sources?.gipod?.reused===true?"false":"true")' "$OUT_DIR/meta.json")
+          echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
+
+      # Only changed files are uploaded (the uploader compares content hashes with the manifest
+      # in R2). On a replay run the road and gemeente pages (roads/, gemeenten/) change only
+      # through live Verkeerscentrum queues: measured 8 December 2026, 56 of 67 changed files.
+      # They are deferred to the next run that downloads GIPOD again, which keeps the R2 write
+      # operations of this site well below the free monthly allowance both sites share. The map,
+      # the lists and the details are uploaded every run, so live queues stay fresh there.
+      - name: Upload changed files to R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_JURISDICTION: ${{ secrets.R2_JURISDICTION }}
+          SKIP_FLAG: ${{ steps.fresh.outputs.fresh == 'true' && '' || '--skip-prefix roads/,gemeenten/' }}
+        run: |
+          node infra/upload-r2.mjs --out "$OUT_DIR" --cache "$CACHE_DIR" --prefix "$R2_KEY_PREFIX" \
+            $SKIP_FLAG | tee upload-summary.txt
+
+      - name: Save last run
+        if: steps.fresh.outputs.fresh == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: belgie/pipeline/cache/last
+          key: be-last-${{ github.run_id }}
+
+      - name: Commit updated caches
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          files=()
+          for f in belgie/pipeline/cache/geocode.json; do
+            [ -f "$f" ] && files+=("$f")
+          done
+          [ "${#files[@]}" -gt 0 ] && git add -- "${files[@]}"
+          if git diff --cached --quiet; then
+            echo "Caches unchanged; nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore(data): update caches België [skip ci]"
+          for attempt in 1 2 3; do
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            echo "Push failed (attempt $attempt); rebasing on the remote branch and retrying."
+            git pull --rebase origin "$GITHUB_REF_NAME"
+          done
+          echo "::warning::Could not push the cache commit after 3 attempts (data was published fine)."
+          exit 1
+
+      # GitHub disables scheduled workflows after 60 days without activity (see data.yml).
+      - name: Keep the schedule alive
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PUT "/repos/${GITHUB_REPOSITORY}/actions/workflows/data-belgie.yml/enable"
+          echo "Workflow re-enabled through the API (keepalive)."
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Pipeline"
+            echo '```'
+            cat pipeline-summary.txt 2>/dev/null || echo "(no summary: the pipeline did not finish)"
+            echo '```'
+            echo "### Upload"
+            echo '```'
+            cat upload-summary.txt 2>/dev/null || echo "(nothing uploaded)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Keeps the chain going, also after a failed data job (see data.yml for every "why").
+  volgende:
+    name: Wekker zetten
+    needs: [preflight, data]
+    if: always() && needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Wekker België starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          recent=$(date -u -d '20 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          pending=$(gh run list -R "$REPO" --workflow wekker-belgie.yml --limit 10 --json status,createdAt --jq "[.[] | select(.status != \"completed\" and .createdAt >= \"$recent\")] | length")
+          if [ "$pending" -gt 0 ]; then
+            echo "Er wacht al een wekker; er komt geen tweede keten bij."
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run wekker-belgie.yml -R "$REPO" --ref "$GITHUB_REF_NAME" || true
+            for wait in 1 2 3 4 5 6; do
+              sleep 10
+              seen=$(gh run list -R "$REPO" --workflow wekker-belgie.yml --limit 5 --json createdAt --jq "[.[] | select(.createdAt >= \"$since\")] | length" || echo 0)
+              if [ "${seen:-0}" -gt 0 ]; then
+                echo "Wekker gezet: over ongeveer acht minuten start de volgende run."
+                exit 0
+              fi
+            done
+            echo "::warning::Poging $attempt: de wekker-run is niet verschenen; opnieuw."
+          done
+          echo "::error::De wekker kon niet worden gezet. Het schema (:17 en :47) of de volgende push start de keten weer."
+          exit 1

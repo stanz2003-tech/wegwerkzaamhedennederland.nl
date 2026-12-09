@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  Source of the social cover images in web/public/brand/ (Facebook cover 1640×624, LinkedIn banner 1128×191).
+  The variant comes from the hash. Regenerate from the web folder:
+
+    chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1640,624 \
+      --user-data-dir="%TEMP%/banner-chrome" --screenshot="%CD%/public/brand/facebook-omslag.png" "file:///%CD%/scripts/social-banner.html#facebook"
+    chrome ... --window-size=1128,191 ... --screenshot="%CD%/public/brand/linkedin-banner.png" "file:///%CD%/scripts/social-banner.html#linkedin"
+
+  Content stays in the middle: Facebook crops the sides on phones and both sites put the profile
+  picture over the bottom-left corner.
+-->
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face { font-family: 'Overpass'; font-weight: 800; src: url(../public/fonts/overpass-latin-d8f2e7a3.woff2) format('woff2'); }
+      @font-face { font-family: 'IBM Plex Sans'; font-weight: 400; src: url(../public/fonts/ibm-plex-sans-latin-868a235a.woff2) format('woff2'); }
+      @font-face { font-family: 'IBM Plex Mono'; font-weight: 400; src: url(../public/fonts/ibm-plex-mono-latin-e2661bcc.woff2) format('woff2'); }
+      :root { --geel: #ffc917; --ink: #1b1b1f; --asfalt: #15171b; --papier: #f7f4ec; }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 100vw; height: 100vh; overflow: hidden; }
+      body {
+        position: relative; display: grid; place-items: center;
+        background: radial-gradient(circle at 80% 0%, rgba(255, 201, 23, 0.10), transparent 50%), var(--asfalt);
+        color: var(--papier); font-family: 'IBM Plex Sans', sans-serif;
+      }
+      .stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 5%;
+        background: repeating-linear-gradient(135deg, var(--geel) 0 28px, var(--ink) 28px 56px); }
+      .lockup { position: relative; display: flex; align-items: center; gap: 0.9em; }
+      .lockup svg { height: 2.6em; width: auto; }
+      .word { font-family: 'Overpass'; font-weight: 800; font-size: 1.6em; line-height: 1; letter-spacing: 0.04em; color: var(--geel); }
+      .sub { font-size: 0.62em; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(247, 244, 236, 0.66); margin-top: 0.35em; }
+      .tag { font-family: 'Overpass'; font-weight: 800; font-size: 0.82em; margin-top: 0.7em; color: var(--papier); }
+      .url { font-family: 'IBM Plex Mono'; font-size: 0.5em; color: rgba(247, 244, 236, 0.7); margin-top: 0.5em; }
+      body.facebook { font-size: 52px; }
+      body.linkedin { font-size: 30px; }
+      body.linkedin .tag, body.linkedin .url { display: none; }
+      body.linkedin .stripe { height: 9%; }
+    </style>
+  </head>
+  <body>
+    <div class="lockup">
+      <svg viewBox="0 0 120 88" aria-hidden="true"><defs><clipPath id="sb-board"><rect x="6" y="8" width="108" height="32" rx="4"/></clipPath></defs><path d="M30 24L17 82M30 24L43 82M90 24L77 82M90 24L103 82" stroke="#ffc917" stroke-width="8" stroke-linecap="round" fill="none"/><rect x="6" y="8" width="108" height="32" rx="4" fill="#ffc917"/><path d="M22 8H38L6 40H-10ZM86 8H102L70 40H54ZM118 8H134L102 40H86Z" fill="#1b1b1f" clip-path="url(#sb-board)"/><path d="M54 8H70L38 40H22Z" fill="#d8232a" clip-path="url(#sb-board)"/><rect x="6" y="8" width="108" height="32" rx="4" fill="none" stroke="#ffc917" stroke-width="3.5"/></svg>
+      <div>
+        <div class="word">WEGWERKZAAMHEDEN</div>
+        <div class="sub">België</div>
+        <div class="tag">Kan ik erdoor? Alle wegenwerken van Vlaanderen op één kaart</div>
+        <div class="url">wegwerkzaamhedenbelgie.be</div>
+      </div>
+    </div>
+    <div class="stripe"></div>
+    <script>document.body.className = (location.hash || '#facebook').slice(1);</script>
+  </body>
+</html>

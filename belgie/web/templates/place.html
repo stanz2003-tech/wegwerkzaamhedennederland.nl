@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="nl-BE">
+<head>
+<!-- @head -->
+</head>
+<body data-page="place" data-place-kind="{{kind}}" data-place-name="{{name}}" data-gemeente="{{gemeente}}" data-prov-code="{{provCode}}" data-lon="{{lon}}" data-lat="{{lat}}">
+<a class="skip-link" href="#main">Naar de inhoud</a>
+<!-- @header -->
+<main id="main" class="page page--wide">
+  <nav class="crumbs" aria-label="Kruimelpad">
+    <ol>
+      {{#each crumbs}}<li><a href="{{href}}">{{name}}</a></li>
+      {{/each}}<li aria-current="page">{{crumbCurrent}}</li>
+    </ol>
+  </nav>
+
+<!-- @saved-places -->
+
+  <header class="entity-hero entity-hero--compact entity-hero--place">
+    <div class="entity-hero__text">
+      <h1>{{heading}}</h1>
+      <p class="entity-hero__meta">
+        <span>{{kicker}}</span>
+        <span class="entity-hero__sep" aria-hidden="true">·</span>
+        <span>Pagina bijgewerkt <time id="entity-updated" datetime="{{buildIso}}">{{buildLabel}}</time></span>
+      </p>
+      <button class="btn btn--secondary save-place" type="button" data-save-place data-name="{{name}}" aria-pressed="false"><svg class="save-place__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span data-save-label>Bewaar deze plek</span></button>
+    </div>
+  </header>
+
+  <section class="entity-forecast" id="entity-forecast" {{#if hasSnapshot}}data-reserve{{else}}data-pending{{/if}} aria-label="Kan ik door {{name}}?">{{#if hasSnapshot}}<div class="forecast__answer forecast-snapshot">{{{snapshotAnswer}}}</div>{{else}}<div class="forecast-pending" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only">Het antwoord wordt geladen.</p>{{/if}}</section>
+
+  {{#if weekendA}}<p class="weekend-line"><strong class="weekend-line__q">{{weekendQ}}</strong> <span data-weekend-answer>{{weekendA}}</span> <a class="weekend-line__link" href="/dit-weekend/">Alle afsluitingen dit weekend</a></p>{{/if}}
+
+  {{#if hasQuickLinks}}<nav class="quick-links" aria-labelledby="quick-links-title">
+    <p class="quick-links__label" id="quick-links-title">{{quickLinksTitle}}</p>
+    <ul class="chips chips--badges">
+      {{#each quickLinks}}<li><a class="{{cls}}" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>
+  </nav>{{/if}}
+
+  <section class="entity-live" aria-label="Actuele situatie in {{name}}">
+    <div class="entity-mapcol">
+      <div id="entity-map" class="entity-map">
+        <p class="entity-map__fallback">Kaart met de meldingen in {{name}}. <a href="{{mapHref}}">Open {{name}} op de grote kaart</a>.</p>
+      </div>
+      <a class="btn btn--secondary entity-mapcol__open" id="entity-map-link" href="{{mapHref}}">Op de grote kaart</a>
+    </div>
+    <div class="ad-row">
+      <div class="ad-slot ad-slot--article ad-slot--top" data-ad-slot="top" aria-hidden="true"></div>
+      <div class="ad-slot ad-slot--article ad-slot--side" data-ad-slot="side" aria-hidden="true"></div>
+    </div>
+    <div id="entity-list" class="entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}>{{{snapshotList}}}<div class="ad-slot ad-slot--article ad-slot--feed" data-ad-slot="feed" data-list-break aria-hidden="true"></div></div>
+    <div id="entity-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
+  </section>
+
+  <section class="road-questions" id="road-questions" aria-labelledby="rq-title"{{#unless hasQuestions}} hidden{{/unless}}>
+    <h2 class="road-questions__title" id="rq-title">Is er iets afgesloten in {{name}}?</h2>
+    <div id="road-questions-body">{{{questionsHtml}}}</div>
+  </section>
+
+  {{#if hasClosedStreets}}<nav class="closed-streets" aria-labelledby="closed-streets-title">
+    <h2 class="closed-streets__title" id="closed-streets-title">{{closedStreetsTitle}}</h2>
+    <p class="closed-streets__note">Twee weken of langer afgesloten voor auto's. Elke straat heeft een eigen pagina: tot wanneer ze dicht is en welke omleiding er ligt.</p>
+    <ul class="chips">
+      {{#each closedStreets}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>
+    {{#if hasClosedStreetsMore}}<p class="closed-streets__note">En nog {{closedStreetsMore}} straten: kijk op de pagina van de deelgemeente zelf.</p>{{/if}}
+  </nav>{{/if}}
+
+  <div class="ad-slot ad-slot--article" data-ad-slot="article" aria-hidden="true"></div>
+
+  <article class="prose prose--entity">
+    <div class="prose__body">
+    <section class="entity-about" aria-labelledby="over-title">
+      <h2 id="over-title">Over {{name}}</h2>
+      <div class="entity-about__intro">{{{intro}}}</div>
+    </section>
+    <p>Meer weten? Lees <a href="/uitleg/meldingen-lezen/">hoe je een melding leest</a>, <a href="/uitleg/omleidingen/">hoe je een omleiding volgt</a> en de <a href="/veelgestelde-vragen/">veelgestelde vragen</a>.</p>
+    </div>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Veelgestelde vragen over {{name}}</h2>
+      {{#each faq}}<details class="faq__item">
+        <summary>{{q}}</summary>
+        <div class="faq__answer"><p>{{{a}}}</p></div>
+      </details>
+      {{/each}}
+    </section>
+  </article>
+
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">In de buurt</h2>
+    {{#if hasNearbyRoads}}<h3 class="related__sub">{{nearbyRoadsTitle}}</h3>
+    <ul class="related__list chips chips--badges">
+      {{#each nearbyRoads}}<li><a class="badge badge--{{badgeClass}}" href="{{href}}" title="Wegenwerken {{road}}">{{road}}</a></li>
+      {{/each}}
+    </ul>{{/if}}
+    {{#if hasRelatedGemeenten}}<h3 class="related__sub">{{relatedGemeentenTitle}}</h3>
+    <ul class="related__list chips">
+      {{#each relatedGemeenten}}<li><a class="chip chip--gemeente" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>{{/if}}
+    {{#if hasRelatedPlaces}}<h3 class="related__sub">{{relatedPlacesTitle}}</h3>
+    <ul class="related__list chips">
+      {{#each relatedPlaces}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>{{/if}}
+    <p class="related__more"><a href="/plaatsen/">Alle gemeenten en deelgemeenten</a> · <a href="/wegen/">wegen</a> · <a href="/afsluitingen/">afgesloten wegen</a></p>
+  </section>
+</main>
+<!-- @footer -->
+<script type="module" src="/src/pages/place.ts"></script>
+</body>
+</html>

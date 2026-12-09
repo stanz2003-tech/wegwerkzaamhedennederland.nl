@@ -1,0 +1,115 @@
+# Builds the Belgian site (belgie/web) and deploys it to its own Cloudflare Pages project.
+# Same shape as deploy.yml; data is never deployed here, it goes to R2 through "Data België".
+name: Deploy België
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "belgie/web/**"
+      - "belgie/pipeline/static/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-belgie.yml"
+  schedule:
+    # Twice a day, for the data snapshot in the HTML and the noindex memory (see deploy.yml).
+    # Ten minutes after the Dutch deploy so the two never ask for a runner in the same minute.
+    - cron: "51 4,14 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-belgie
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  deployments: write # lets wrangler-action record a GitHub Deployment
+
+jobs:
+  deploy:
+    name: Build and deploy to Cloudflare Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATA_BASE: ${{ vars.BE_DATA_BASE }}
+      CF_PAGES_PROJECT: ${{ vars.BE_CF_PAGES_PROJECT }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      # Until the owner has set the two variables the site cannot be published. Ending green with
+      # a notice avoids a failure e-mail on every push between merging this and finishing the setup.
+      - name: Check repository settings
+        id: settings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          missing=""
+          [ -z "$DATA_BASE" ] && missing="$missing BE_DATA_BASE(variable)"
+          [ -z "$CF_PAGES_PROJECT" ] && missing="$missing BE_CF_PAGES_PROJECT(variable)"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID(secret)"
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN(secret)"
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deploy België is not configured yet: missing$missing. See belgie/docs/handleiding.md. Nothing was deployed."
+            exit 0
+          fi
+          case "$DATA_BASE" in
+            https://*/) ;;
+            *) echo "::error::BE_DATA_BASE must start with https:// and end with a slash, e.g. https://data.example.be/be/v1/" ; exit 1 ;;
+          esac
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check out
+        if: steps.settings.outputs.configured == 'true'
+        uses: actions/checkout@v7
+
+      - name: Set up Node 24
+        if: steps.settings.outputs.configured == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.settings.outputs.configured == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Build site
+        if: steps.settings.outputs.configured == 'true'
+        env:
+          VITE_DATA_BASE: ${{ vars.BE_DATA_BASE }}
+          VITE_ROUTING_URL: ${{ vars.ROUTING_URL }}
+        run: npm run build -w @wegwerk-be/web
+
+      - name: Ensure the Pages project exists
+        if: steps.settings.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects"
+          status=$(curl -sS -o project.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${api}/${CF_PAGES_PROJECT}")
+          if [ "$status" = "200" ]; then
+            echo "Pages project '${CF_PAGES_PROJECT}' exists."
+            exit 0
+          fi
+          if [ "$status" != "404" ] && ! grep -q '"code": *8000007' project.json; then
+            echo "::error::Cloudflare API returned HTTP $status while looking up the Pages project:"
+            cat project.json
+            exit 1
+          fi
+          echo "Creating Pages project '${CF_PAGES_PROJECT}' (production branch: main)."
+          curl -sS --fail-with-body -X POST "$api" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
+            --data "{\"name\":\"${CF_PAGES_PROJECT}\",\"production_branch\":\"main\"}" > create.json
+          jq -e '.success == true' create.json > /dev/null || { cat create.json; exit 1; }
+          echo "Created. Add the custom domain in the Cloudflare dashboard (Workers & Pages > project > Custom domains)."
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.settings.outputs.configured == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          wranglerVersion: "4"
+          command: pages deploy belgie/web/dist --project-name=${{ vars.BE_CF_PAGES_PROJECT }} --branch=main --commit-dirty=true --commit-hash=${{ github.sha }}

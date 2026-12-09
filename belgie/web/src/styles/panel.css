@@ -1,0 +1,674 @@
+/* panel.css — the floating control panel on desktop and the bottom sheet on mobile,
+   plus the scrolling result list inside it. Behaviour lives in src/ui/panel.ts, which sets
+   `data-snap` (desktop | peek | half | full), the `--sheet-y` transform, `--sheet-hidden` and
+   `--sticky-h`. Tokens only.
+
+   Scroll model: `.panel` clips; ONE scroll container (`.panel__scroll`) holds everything below
+   the grip. Its first child, `.panel__sticky` (search · mode · Wanneer), sticks to its top, so
+   the question stays in view while the answer, the filters and the whole list scroll under it.
+   Before, only the list scrolled and the controls above it could leave it 0 px (mobiel-1). */
+
+.panel {
+  position: absolute;
+  z-index: var(--z-panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  /* `clip`, where supported, also refuses programmatic scrolling: a focus() inside the panel can
+     then never shift the grip and the header out of view. */
+  overflow: clip;
+}
+
+/* Barrier stripe as the top edge of the panel — the signature detail. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--stripe);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.panel__scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* A swipe that reaches the end of the panel stops there instead of scrolling the page with the
+     map away (mobiel-9). */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  background: var(--surface);
+}
+
+/* In 'half' and 'peek' the lower part of the sheet is below the screen edge; this spacer (as
+   tall as that part, set by panel.ts) lets the last rows scroll up into view. 0 on desktop. */
+.panel__scroll::after {
+  content: '';
+  display: block;
+  height: var(--sheet-hidden, 0px);
+}
+
+.panel__scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.panel__scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-3) 45%, transparent);
+  border: 3px solid var(--surface);
+  border-radius: var(--r-pill);
+}
+
+.panel__sticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  /* minmax(0, 1fr): the nowrap time chips must not stretch the panel's content box. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel__sticky > * {
+  min-width: 0;
+}
+
+/* Search and vehicle mode share one row at every width. */
+.panel__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.panel__row > * {
+  min-width: 0;
+}
+
+/* The suggestions span the whole header, not just the search box beside the mode buttons. */
+.panel .search__list {
+  right: auto;
+  width: calc(var(--panel-w) - 2 * var(--s-4) - 2px);
+}
+
+@media (max-width: 768px) {
+  .panel .search__list {
+    width: calc(100vw - 2 * var(--s-4));
+  }
+}
+
+@media (max-width: 400px) {
+  .panel .search__list {
+    width: calc(100vw - 2 * var(--s-3));
+  }
+}
+
+/* Everything after the sticky header scrolls under it; a row focused by Tab or by panel.ts stops
+   just below it instead of behind it. */
+.panel__scroll .item,
+.panel__answer,
+.panel__filters {
+  scroll-margin-top: calc(var(--sticky-h, 0px) + var(--s-2));
+  /* …and above the screen edge while the sheet is only half open. */
+  scroll-margin-bottom: calc(var(--sheet-hidden, 0px) + var(--s-2));
+}
+
+.panel__stale:not([hidden]) {
+  display: block;
+  margin: var(--s-3) var(--s-4) 0;
+}
+
+.panel__answer:not([hidden]) {
+  display: block;
+  margin: var(--s-3) var(--s-4) 0;
+}
+
+/* Between a tap on a time chip or vehicle button and the repaint for it (main.ts questionChanged,
+   a frame on a laptop, longer on a slow phone): what is on screen still answers the old
+   question, so it steps back instead of reading as the answer to the new one. */
+.panel.is-updating :is(.panel__route, .panel__answer, .panel__bar, .panel__roads, .panel__body) {
+  opacity: 0.45;
+}
+
+.panel__bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  min-height: var(--touch);
+  padding: var(--s-2) var(--s-3) 0 var(--s-4);
+}
+
+/* The verdict sentence above the list wraps: it is a sentence, not a counter. */
+.panel__summary {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.panel.is-road .panel__summary {
+  /* "28 meldingen op de A27 · nu" is short: it shares its line with sort and legend when it fits
+     there whole, else the tools move to the next line. In the wider panel it squeezed in and
+     broke off "· nu" on a line of its own. */
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+/* The answer card in the panel: tighter than on the road pages, the list must fit under it.
+   Its "N meldingen gelden niet voor auto's" line is left to the filters summary right under it,
+   which says the same ("· 2 meldingen voor ander verkeer verborgen"). */
+.panel .answer {
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-3) var(--s-3) calc(var(--s-3) + 6px);
+}
+
+.panel .answer__hidden {
+  display: none;
+}
+
+/* The list tools are icon buttons here (the legend keeps its name for AT and as a tooltip), so
+   the list sentence can share their line. */
+.panel .legend__btn {
+  padding: 0;
+  justify-content: center;
+}
+
+.panel .legend__btn-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Wide enough for "Ernstigste eerst" (taal-13); the longest label may still end in an ellipsis. */
+.panel .sort__select {
+  max-width: 11rem;
+}
+
+.panel__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex: none;
+  margin-left: auto;
+}
+
+.panel__body {
+  /* The panel scrolls as a whole now; the list flows in it. */
+  flex: none;
+  overflow: visible;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.panel.is-detail .panel__body {
+  border-top: 0;
+}
+
+.panel__view--detail {
+  padding-bottom: var(--s-4);
+}
+
+/* ------------------------------------------------------------------ drag handle */
+
+.panel__handle {
+  display: none;
+  width: 100%;
+  min-height: var(--touch);
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  /* The pointer drag in panel.ts needs the browser to stop scrolling for us — here only: on the
+     rest of the sheet a scroll must stay a scroll. */
+  touch-action: none;
+  background: var(--surface);
+}
+
+.panel__grip {
+  width: 44px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--text-3);
+  opacity: 0.55;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.panel__handle:hover .panel__grip,
+.panel__handle:focus-visible .panel__grip {
+  opacity: 1;
+}
+
+.panel__handle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.panel.is-dragging {
+  transition: none !important;
+}
+
+/* Terug / Deel of an open melding in the grip row (phone only, see the mobile block). */
+.panel__detailbar {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ result list */
+
+.list {
+  display: block;
+}
+
+.list__items {
+  display: flex;
+  flex-direction: column;
+}
+
+.list__items .item:last-child {
+  border-bottom: 0;
+}
+
+.list__more {
+  width: 100%;
+  justify-content: center;
+  min-height: var(--touch);
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* The list stops at its first 800 rows; say so where the rows end, not in a tooltip (toeg-11). */
+.list__cap {
+  margin: 0;
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--text-2);
+}
+
+.list .empty,
+.list .banner {
+  margin: var(--s-4);
+}
+
+.list .skeleton {
+  padding: var(--s-2) 0;
+}
+
+/* Mobile-only link at the bottom of the sheet to the explanation under the map. */
+.panel__more {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--touch);
+  margin: var(--s-2) var(--s-4) var(--s-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.panel__more:hover { color: var(--text); border-color: var(--text-3); }
+
+/* The ad inside an opened melding (ui/panel-ad.ts): under the answer, with air around it so it never sits against a button, and its rectangle centred in
+   the panel's width. ui/detail.ts writes the melding in two parts around the slot; they are spaced
+   as the one block they were. */
+.ad-slot--panel.is-enabled {
+  margin: var(--s-6) var(--s-4);
+  text-align: center;
+}
+
+.ad-slot--panel > .ad-slot__label {
+  text-align: left;
+}
+
+.panel__view--detail > .detail:has(+ .ad-slot--panel) {
+  padding-bottom: 0;
+}
+
+.panel .panel__view--detail > .detail.detail--rest {
+  padding-top: var(--s-4);
+}
+
+/* ------------------------------------------------------------------ detail mode */
+/* An open melding needs its verdict, period and detour in view, not the filters: the answer,
+   the filters and the list bar step aside. The sticky header (search, mode, Wanneer with its
+   date field) stays, so the moment the verdict is for stays visible and editable (mobiel-6). */
+
+.panel.is-detail .panel__answer,
+.panel.is-detail .panel__filters,
+.panel.is-detail .panel__bar {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ desktop panel */
+
+@media (min-width: 769px) {
+  .panel {
+    top: var(--s-4);
+    left: var(--s-4);
+    width: var(--panel-w);
+    max-height: calc(100% - 2 * var(--s-4));
+    border-radius: var(--r-3);
+  }
+
+  .panel::before {
+    border-radius: var(--r-3) var(--r-3) 0 0;
+  }
+
+  .panel__sticky {
+    border-radius: var(--r-3) var(--r-3) 0 0;
+  }
+}
+
+@media (min-width: 1440px) {
+  .panel {
+    top: var(--s-5);
+    left: var(--s-5);
+    max-height: calc(100% - 2 * var(--s-5));
+  }
+}
+
+/* ------------------------------------------------------------------ mobile sheet */
+
+@media (max-width: 768px) {
+  .panel {
+    top: 8px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    border-radius: var(--r-3) var(--r-3) 0 0;
+    border-bottom: 0;
+    /* `--sheet-y` is written by panel.ts; the fallback keeps the sheet half-open before JS runs. */
+    transform: translateY(var(--sheet-y, 50%));
+    will-change: transform;
+  }
+
+  .panel::before {
+    border-radius: var(--r-3) var(--r-3) 0 0;
+  }
+
+  .panel__handle {
+    display: flex;
+  }
+
+  .panel__sticky {
+    padding: 0 var(--s-4) var(--s-2);
+  }
+
+  .panel__body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .panel__more {
+    display: flex;
+  }
+
+  .list .empty,
+  .list .banner {
+    margin: var(--s-3);
+  }
+
+  /* Detail mode on a phone: Terug and Deel ride in the grip row, the search box steps aside, and
+     the date field and the mode share one row, so the verdict starts right under it. */
+  .panel__detailbar:not([hidden]) {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    height: var(--touch);
+    padding: 0 var(--s-2);
+    /* The grip in the middle stays a drag handle: only the two buttons take the pointer. */
+    pointer-events: none;
+  }
+
+  .panel__detail-btn {
+    pointer-events: auto;
+    min-height: var(--touch);
+    min-width: var(--touch);
+    padding: 0 var(--s-3);
+  }
+
+  .panel.is-detail .detail__top {
+    display: none;
+  }
+
+  .panel.is-detail .detail {
+    padding-top: var(--s-2);
+  }
+
+  /* One compact row: every pixel here pushes the verdict of the melding down. */
+  .panel.is-detail .panel__sticky {
+    padding-bottom: var(--s-1);
+  }
+
+  .panel.is-detail .mode {
+    padding: 1px;
+  }
+
+  .panel.is-detail .panel__sticky {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--s-2);
+  }
+
+  .panel.is-detail .panel__row,
+  .panel.is-detail .when,
+  .panel.is-detail .when__pick {
+    display: contents;
+  }
+
+  /* Detail view keeps only the date beside the mode; the day parts return with the list. */
+  .panel.is-detail .datepick__parts,
+  .panel.is-detail .datepick__time {
+    display: none;
+  }
+
+  .panel.is-detail .panel__row > [data-search],
+  .panel.is-detail .when__label,
+  .panel.is-detail .when__chips {
+    display: none;
+  }
+
+  .panel.is-detail .when__date {
+    grid-column: 1;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  .panel.is-detail .panel__row > [data-mode] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .panel.is-detail .when__notes {
+    grid-column: 1 / -1;
+  }
+
+  .panel.is-detail .when__date-label span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .panel {
+    will-change: auto;
+  }
+}
+
+/* Narrow phones (400 px and below): tighter padding; the time chips may take two rows. */
+@media (max-width: 400px) {
+  .panel__sticky {
+    padding-inline: var(--s-3);
+  }
+
+  /* Detail mode, date field beside the mode: the full "dd-mm-jjjj --:--" needs the room of the
+     icon and of the × (a phone's own date picker has a clear action; back in the list the ×
+     is there again). */
+  .panel.is-detail .when__date-label,
+  .panel.is-detail .when__clear {
+    display: none;
+  }
+
+  .panel.is-detail .when__date {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: var(--s-2);
+  }
+
+  .item {
+    padding-inline: var(--s-3);
+  }
+}
+
+/* No WebGL2: the map is a static image, so give the list the whole stage. */
+.app__stage[data-no-webgl] .panel {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  max-height: 62%;
+  border-radius: var(--r-3) var(--r-3) 0 0;
+  transform: none;
+}
+
+.app__stage[data-no-webgl] .panel__scroll::after {
+  height: 0;
+}
+
+/* ------------------------------------------------------------------ closed motorways */
+/* "Nu dicht op snelwegen: [A2] [A27] …" at national zoom (ui/closed-roads.ts). Every badge is a
+   44 px link to the road page (or, without a known page, a button that opens road mode). */
+/* "Jouw plekken" on the map (ui/saved-places.ts): the same rule as the text pages (pages.css),
+   shown only when the head's inline script found saved places. */
+.saved-places {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: 0 0 var(--s-3);
+}
+
+:root[data-saved] .saved-places {
+  display: flex;
+}
+
+/* Laid out like "Nu dicht op snelwegen" right under it (.closed-roads). */
+.panel__saved {
+  gap: var(--s-1) var(--s-2);
+  padding: var(--s-1) var(--s-3) 0 var(--s-4);
+}
+
+.panel__saved .saved-places__label {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.panel__saved [data-saved-list] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel__saved a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  text-decoration: none;
+}
+
+.panel__saved .chip {
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.panel__saved a:hover .chip,
+.panel__saved .chip:hover { border-color: var(--text-3); }
+.panel__saved a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.closed-roads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  padding: var(--s-1) var(--s-3) var(--s-2) var(--s-4);
+}
+
+.closed-roads[hidden] { display: none; }
+
+.closed-roads__lead {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.closed-roads__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.closed-roads__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.closed-roads__btn:hover .badge { box-shadow: 0 0 0 2px var(--accent); }
+.closed-roads__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.closed-roads__more { font-size: var(--text-sm); color: var(--text-2); padding-left: var(--s-1); }
