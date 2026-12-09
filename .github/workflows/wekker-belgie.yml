@@ -1,0 +1,70 @@
+# De wekker voor de Belgische site: houdt "Data België" op een cadans van ongeveer tien minuten.
+# Zelfde werking als wekker.yml (lees daar het waarom): wachten op de wait timer van de
+# environment "wekker", de gepubliceerde site en data controleren, de volgende run starten.
+# De beslissing staat in infra/wekker/next.mjs, de controle in infra/wekker/check.mjs; beide
+# krijgen alles via variabelen en zijn dus voor elke site bruikbaar.
+name: Wekker België
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: wekker-belgie
+  cancel-in-progress: false
+
+permissions:
+  actions: write # de volgende run van Data België starten
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  wek:
+    name: Wacht, controleer, wek
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Dezelfde environment als de Nederlandse wekker: één wait timer van 8 minuten voor beide.
+    environment: wekker
+    steps:
+      - name: Check out (alleen de controle)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: infra/wekker
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Ketencontrole (site en data)
+        env:
+          SITE_URL: https://www.wegwerkzaamhedenbelgie.be/
+          # BE_DATA_BASE eindigt op een schuine streep (deploy-belgie.yml controleert dat).
+          DATA_META_URL: ${{ vars.BE_DATA_BASE }}meta.json
+          MAX_DATA_AGE_MINUTES: "30"
+          HEALTHCHECK_URL: ${{ secrets.BE_HEALTHCHECK_URL }}
+        run: node infra/wekker/check.mjs
+
+      - name: Volgende run van Data België starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          created=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.created_at' || true)
+          runs=$(gh run list -R "$REPO" --workflow data-belgie.yml --limit 10 --json status,createdAt || echo '[]')
+          action=$(node infra/wekker/next.mjs "$created" "$runs")
+          case "$action" in
+            dispatch-data)
+              gh workflow run data-belgie.yml -R "$REPO" --ref "$GITHUB_REF_NAME" ;;
+            rearm)
+              gh workflow run wekker-belgie.yml -R "$REPO" --ref "$GITHUB_REF_NAME" ;;
+            stop)
+              echo "::warning::De wekker heeft niet gewacht; de keten stopt. Controleer de wait timer op de environment 'wekker'." ;;
+            *)
+              echo "::error::Onbekende beslissing '$action'; de wekker wordt opnieuw gezet."
+              gh workflow run wekker-belgie.yml -R "$REPO" --ref "$GITHUB_REF_NAME" ;;
+          esac

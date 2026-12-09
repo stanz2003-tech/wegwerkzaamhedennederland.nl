@@ -1,0 +1,51 @@
+{
+  "name": "Wegwerk België",
+  "longName": "Wegwerkzaamheden België",
+  "tagline": "Alle wegenwerken van Vlaanderen op één kaart",
+  "url": "https://www.wegwerkzaamhedenbelgie.be",
+  "dataBase": "/data/",
+  "contactEmail": "info@wegwerkzaamhedenbelgie.be",
+  "locale": "nl-BE",
+  "ogImage": "/og-image.png",
+  "refreshMinutes": 10,
+  "planningRefreshMinutes": 15,
+  "owner": {
+    "name": "Stan Zegwaard",
+    "address": "",
+    "city": "Almkerk",
+    "kvk": "",
+    "btw": ""
+  },
+  "ads": {
+    "enabled": true,
+    "adsenseClient": "ca-pub-2154960775763414",
+    "slots": {
+      "panel": "",
+      "list": "",
+      "article": "",
+      "top": "",
+      "side": "",
+      "feed": ""
+    }
+  },
+  "seo": {
+    "alwaysIndex": [
+      "/gemeente/antwerpen/",
+      "/gemeente/gent/",
+      "/gemeente/brugge/",
+      "/gemeente/leuven/",
+      "/gemeente/mechelen/",
+      "/gemeente/aalst/",
+      "/gemeente/kortrijk/",
+      "/gemeente/hasselt/"
+    ]
+  },
+  "indexnow": {
+    "key": "13f9766862d32d2b06fddc05c52aa5dc"
+  },
+  "analytics": {
+    "provider": "cloudflare",
+    "token": ""
+  },
+  "attribution": "Kaart: © OpenStreetMap-bijdragers, OpenMapTiles · Data: GIPOD (Digitaal Vlaanderen), Vlaams Verkeerscentrum, AWV · MapLibre"
+}

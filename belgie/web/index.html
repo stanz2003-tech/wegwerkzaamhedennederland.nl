@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="nl-BE">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Wegenwerken Vlaanderen – live kaart | Wegwerk België</title>
+    <meta
+      name="description"
+      content="Kan ik erdoor? Alle wegenwerken, afsluitingen en files van Vlaanderen op één live kaart, voor auto, vrachtwagen en fiets. Elk kwartier bijgewerkt."
+    />
+    <link rel="canonical" href="https://www.wegwerkzaamhedenbelgie.be/" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta name="google-adsense-account" content="ca-pub-2154960775763414" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Wegwerkzaamheden België" />
+    <meta property="og:locale" content="nl_BE" />
+    <meta property="og:title" content="Wegenwerken Vlaanderen – live kaart | Wegwerk België" />
+    <meta
+      property="og:description"
+      content="Zie in één oogopslag welke wegen dicht zijn, waar gewerkt wordt en waar de files staan. Open data van GIPOD en het Vlaams Verkeerscentrum op één kaart."
+    />
+    <meta property="og:url" content="https://www.wegwerkzaamhedenbelgie.be/" />
+    <meta property="og:image" content="https://www.wegwerkzaamhedenbelgie.be/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kan ik erdoor? Wegwerk België: alle wegenwerken van Vlaanderen op één kaart" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Wegenwerken Vlaanderen – live kaart | Wegwerk België" />
+    <meta
+      name="twitter:description"
+      content="Zie in één oogopslag welke wegen dicht zijn, waar gewerkt wordt en waar de files staan."
+    />
+    <meta name="theme-color" content="#15171b" />
+
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('theme');
+          if (t === 'light' || t === 'dark') {
+            document.documentElement.dataset.theme = t;
+          }
+        } catch (e) {}
+        // Saved places ("Jouw plekken", ui/saved-places.ts): reserve the row before the first paint.
+        try{var s=JSON.parse(localStorage.getItem('wegwerk:plekken')||'[]'),n=0,i,p=location.pathname.replace(/\/?$/,'/'),r=/^\/(weg|gemeente|plaats)\/[a-z0-9]+(-[a-z0-9]+)*\/$/;for(i=0;i<s.length&&i<6;i++){if(s[i]&&typeof s[i].href==='string'&&r.test(s[i].href)&&typeof s[i].name==='string'&&s[i].name&&s[i].href!==p){n++;}}if(n){document.documentElement.dataset.saved=String(n);}}catch(e){}
+      })();
+    </script>
+
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-868a235a.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Wegwerkzaamheden België",
+        "alternateName": "Wegwerk België",
+        "url": "https://www.wegwerkzaamhedenbelgie.be/",
+        "logo": "https://www.wegwerkzaamhedenbelgie.be/logo.png",
+        "email": "info@wegwerkzaamhedenbelgie.be"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Wegwerkzaamheden België",
+        "alternateName": "Wegwerk België",
+        "url": "https://www.wegwerkzaamhedenbelgie.be/",
+        "inLanguage": "nl-BE",
+        "description": "Alle wegenwerken, afsluitingen, files en incidenten in Vlaanderen op één kaart, gevoed door open data van GIPOD (Digitaal Vlaanderen) en het Vlaams Verkeerscentrum.",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://www.wegwerkzaamhedenbelgie.be/?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+  </head>
+
+  <body class="app-body">
+    <!-- ui/panel-layout.ts takes these over, so following one never scrolls the page away from
+         the map (without JS they are plain fragment links). -->
+    <a class="skip-link" href="#search-input" data-skip>Naar zoeken</a>
+    <a class="skip-link" href="#list-heading" data-skip>Naar de meldingen</a>
+
+    <header class="topbar" data-topbar>
+      <a class="brand" href="/" aria-label="Wegwerkzaamheden België – naar de kaart">
+        <svg class="brand__mark" viewBox="0 0 120 88" width="36" height="26" aria-hidden="true" focusable="false"><defs><clipPath id="hm-board"><rect x="6" y="8" width="108" height="32" rx="4"/></clipPath></defs><path d="M30 24L17 82M30 24L43 82M90 24L77 82M90 24L103 82" stroke="#ffc917" stroke-width="8" stroke-linecap="round" fill="none"/><rect x="6" y="8" width="108" height="32" rx="4" fill="#ffc917"/><path d="M22 8H38L6 40H-10ZM86 8H102L70 40H54ZM118 8H134L102 40H86Z" fill="#1b1b1f" clip-path="url(#hm-board)"/><path d="M54 8H70L38 40H22Z" fill="#d8232a" clip-path="url(#hm-board)"/><rect x="6" y="8" width="108" height="32" rx="4" fill="none" stroke="#ffc917" stroke-width="3.5"/></svg>
+        <span class="brand__word">Wegwerkzaamheden</span>
+        <span class="brand__sub">België</span>
+      </a>
+      <p class="topbar__tagline">Alle wegenwerken van Vlaanderen op één kaart</p>
+      <span class="live" data-live hidden></span>
+      <nav class="topbar__nav" id="topbar-nav" data-nav aria-label="Hoofdnavigatie">
+        <ul>
+          <li><a href="/">Kaart</a></li>
+          <li><a href="/dit-weekend/">Dit weekend</a></li>
+          <li><a href="/wegen/">Wegen</a></li>
+          <li><a href="/plaatsen/">Plaatsen</a></li>
+          <li><a href="/afsluitingen/">Afsluitingen</a></li>
+          <li><a href="/files/">Files</a></li>
+          <li><a href="/veelgestelde-vragen/">Veelgestelde vragen</a></li>
+          <li><a href="/uitleg/">Uitleg</a></li>
+          <li><a href="/over/">Over</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Donker of licht thema"></button>
+      <button
+        class="menu-toggle"
+        type="button"
+        data-menu-toggle
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="topbar-nav"
+      ></button>
+    </header>
+
+    <main id="main" class="app">
+      <div class="app__stage" data-stage>
+        <!-- The panel comes before the map in the DOM, so keyboard and screen-reader users reach
+             search and the answer before the map canvas (toeg-5). Both are absolutely positioned
+             in the stage, so nothing moves on screen. -->
+        <aside class="panel" data-panel aria-labelledby="panel-heading">
+          <button class="panel__handle" type="button" data-sheet-handle aria-label="Paneel vergroten">
+            <span class="panel__grip" aria-hidden="true"></span>
+          </button>
+          <!-- Phone only, while a melding is open: Terug and Deel ride in the grip row, so the
+               verdict of the melding starts right under the date field (ui/panel-layout.ts). -->
+          <div class="panel__detailbar" data-detail-bar hidden>
+            <button type="button" class="btn btn--ghost panel__detail-btn" data-panel-back></button>
+            <button type="button" class="btn btn--ghost panel__detail-btn" data-panel-share aria-label="Deel deze melding"></button>
+          </div>
+          <!-- ONE scroll container for everything below the grip: search, mode and Wanneer stay
+               sticky at its top, the answer, the filters and the whole list scroll under them
+               (mobiel-1, overzicht-1). -->
+          <div class="panel__scroll" data-panel-scroll>
+            <div class="panel__sticky" data-panel-sticky>
+              <h2 class="sr-only" id="panel-heading">Kan ik erdoor?</h2>
+              <div class="panel__row">
+                <div data-search></div>
+                <div data-mode></div>
+              </div>
+              <div data-when></div>
+            </div>
+            <div class="panel__stale" data-stale hidden></div>
+            <!-- National zoom only: the motorways with a closure, each a button into road mode. Right
+                 under the header, so it is in view on a phone's half-open sheet (review 2026-10-16). -->
+            <nav class="saved-places panel__saved" id="saved-places" aria-labelledby="saved-places-title">
+              <p class="saved-places__label" id="saved-places-title">Jouw plekken</p>
+              <ul class="chips chips--badges" data-saved-list></ul>
+            </nav>
+            <div class="panel__roads closed-roads" data-closed-roads hidden></div>
+            <!-- Route mode (ui/route-controller.ts): the "Route plannen" bar, its form, the route card. -->
+            <div class="panel__route" id="route-panel" data-route hidden></div>
+            <div class="panel__answer" data-answer hidden></div>
+            <!-- The answer for the view (the verdict sentence) comes before the filters. -->
+            <div class="panel__bar">
+              <p class="panel__summary" data-summary>Meldingen worden geladen…</p>
+              <div class="panel__tools">
+                <div data-sort></div>
+                <div data-legend></div>
+              </div>
+            </div>
+            <details class="panel__filters" data-filters>
+              <summary class="panel__filters-summary" data-filters-summary>Filters · alle soorten</summary>
+              <div class="panel__filters-body">
+                <div data-cats></div>
+                <div class="panel__relevance">
+                  <div data-relevant></div>
+                  <button type="button" class="panel__hidden" data-hidden hidden></button>
+                </div>
+              </div>
+            </details>
+            <!-- The one live region of the page (ui/announce.ts): a short answer after a user action,
+                 never the list or the counts, and never after panning or the 90 s refresh (toeg-1). -->
+            <p class="sr-only" role="status" data-announce></p>
+            <h2 class="sr-only" id="list-heading" tabindex="-1">Meldingen</h2>
+            <div class="panel__body" data-panel-body>
+              <div class="panel__view" data-list></div>
+              <!-- The one ad of the map page stands inside an opened melding, under its answer
+                   (ui/panel-ad.ts). ui/detail.ts writes the melding around this slot and never takes
+                   it out; it is empty and without height until a melding is opened. -->
+              <div class="panel__view panel__view--detail" data-detail hidden><div class="ad-slot ad-slot--panel" data-ad-slot="panel" data-detail-break aria-hidden="true"></div></div>
+              <a class="panel__more" href="#uitleg" data-scroll-uitleg>Meer over deze kaart <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+        </aside>
+
+        <section class="map" aria-label="Kaart van Vlaanderen met alle meldingen">
+          <div class="map__canvas" id="map" data-map></div>
+          <div class="map__notice" data-map-error hidden></div>
+          <a class="map__uitleg" href="#uitleg" data-scroll-uitleg>Uitleg en alle wegen <span aria-hidden="true">↓</span></a>
+          <noscript>
+            <div class="map__notice is-visible">
+              <p class="map__notice-title">De kaart heeft JavaScript nodig.</p>
+              <p>
+                Zonder JavaScript kun je de kaart niet gebruiken. De overzichten per weg en plaats werken wel:
+                <a href="/wegen/">wegen</a>, <a href="/plaatsen/">plaatsen</a>,
+                <a href="/afsluitingen/">afsluitingen</a> en <a href="/files/">files</a>.
+              </p>
+            </div>
+          </noscript>
+        </section>
+      </div>
+
+      <section class="home" id="uitleg" aria-labelledby="home-title">
+        <div class="home__inner">
+          <div class="home__lead">
+            <h1 class="home__title" id="home-title" tabindex="-1">Kan ik erdoor? Alle wegenwerken van Vlaanderen op één kaart</h1>
+            <p class="home__text">
+              Kies bovenaan het paneel voor wie je kijkt (auto, vrachtwagen of fiets) en wanneer je wilt rijden. De kaart en de
+              lijst geven dan per melding één oordeel: <strong>weg dicht</strong>, <strong>dicht in één richting</strong>,
+              <strong>doorrijden mogelijk</strong> (met wat je merkt: rijstroken, snelheid, vertraging) of
+              <strong>geen hinder</strong>. Zoek een wegnummer en je ziet alleen die weg, met het antwoord bovenaan.
+            </p>
+            <div class="home__cards">
+              <article class="home__card">
+                <h2 class="home__card-title">Zo lees je de kaart</h2>
+                <ul class="home__pills" aria-label="Betekenis van de kleuren">
+                  <li><span class="vpill vpill--dicht vpill--sm" style="--vpill-color: var(--v-dicht)"><span class="vpill__icon" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Weg dicht</span><span>Je kunt er niet langs; volg de omleiding. Op de kaart rood met witte streepjes.</span></li>
+                  <li><span class="vpill vpill--rijbaan vpill--sm" style="--vpill-color: var(--v-rijbaan)"><span class="vpill__dot" aria-hidden="true"></span>Dicht in één richting</span><span>Eén rijrichting is dicht; de andere kant op kun je door, tenzij daar een eigen melding voor staat. Rijd je de dichte kant op, volg dan de omleiding.</span></li>
+                  <li><span class="vpill vpill--hinder vpill--sm" style="--vpill-color: var(--v-hinder)"><span class="vpill__dot" aria-hidden="true"></span>Doorrijden mogelijk</span><span>Je kunt er langs, met minder rijstroken, een lagere snelheid of wat vertraging. Staat er “Oprit dicht”, “Afrit dicht” of “Verbindingsweg dicht”, dan is alleen dat deel dicht en rijd je op de weg zelf door.</span></li>
+                  <li><span class="vpill vpill--onbekend vpill--sm" style="--vpill-color: var(--v-onbekend)"><span class="vpill__dot" aria-hidden="true"></span>Gevolgen onduidelijk</span><span>De wegbeheerder meldt niet duidelijk of en wanneer je erdoor kunt. Ga er niet van uit dat het kan.</span></li>
+                  <li><span class="vpill vpill--geen vpill--sm" style="--vpill-color: var(--v-geen)"><span class="vpill__dot" aria-hidden="true"></span>Geen hinder</span><span>Gemeld, maar zonder merkbaar gevolg voor het verkeer.</span></li>
+                  <li><span class="vpill vpill--nvt vpill--sm" style="--vpill-color: var(--v-nvt)"><span class="vpill__dot" aria-hidden="true"></span>Geldt niet voor jou</span><span>Alleen voor ander verkeer, bijvoorbeeld een afgesloten fietspad. Vervaagd of verborgen.</span></li>
+                </ul>
+                <p>Pijltjes op een lijn wijzen de rijrichting aan die dicht is. Files en incidenten houden hun eigen kleur; een blauwe stippellijn is de omleiding van een geopende melding.</p>
+              </article>
+              <article class="home__card">
+                <h2 class="home__card-title">Vooruitkijken</h2>
+                <p>
+                  Bij <strong>Wanneer?</strong> kies je nu, vandaag, morgen, dit weekend of een precieze datum en tijd. De kaart
+                  laat dan zien wat op dát moment geldt. Werk dat alleen 's nachts of op bepaalde dagen geldt, telt alleen
+                  binnen die uren mee zodra de wegbeheerder de tijden heeft gepubliceerd. Zijn de tijden nog niet bekend, dan telt het werk de hele periode mee en staat er "niet de hele tijd; tijden in het detail".
+                </p>
+                <p>
+                  Elke weg heeft een eigen pagina met een zevendaagse strook en een datumcheck: <a href="/wegen/">alle wegen</a>,
+                  bijvoorbeeld <a href="/weg/e40/">de E40</a> of <a href="/weg/r0/">de Brusselse ring R0</a>.
+                </p>
+              </article>
+              <article class="home__card">
+                <h2 class="home__card-title">Waar komt de data vandaan</h2>
+                <p>
+                  Werken, afsluitingen en omleidingen komen uit GIPOD, het platform van Digitaal Vlaanderen waarin
+                  gemeenten, nutsbedrijven en het Agentschap Wegen en Verkeer hun werken melden. Files, ongevallen en werken
+                  op de snelwegen komen van het Vlaams Verkeerscentrum. We halen die open data elke tien minuten op en zetten
+                  ze zonder handmatige stap om naar deze kaart. De achtergrondkaart komt van OpenStreetMap, via OpenFreeMap.
+                </p>
+                <p>
+                  Wegwerk is geen officiële bron: volg langs de weg altijd de borden en de aanwijzingen van de wegbeheerder.
+                  <a href="/over/">Meer over Wegwerk</a> · <a href="/veelgestelde-vragen/">veelgestelde vragen</a>.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <nav class="home__links" aria-labelledby="home-links-title">
+            <h2 class="home__h2" id="home-links-title">Overzichten per weg, plaats en periode</h2>
+            <ul class="home__linklist">
+              <li>
+                <a href="/wegen/"><strong>Alle wegen</strong><span>Snelwegen, ringwegen en gewestwegen met hun eigen pagina</span></a>
+              </li>
+              <li>
+                <a href="/plaatsen/"><strong>Alle plaatsen</strong><span>Gemeenten en deelgemeenten van A tot Z</span></a>
+              </li>
+              <li>
+                <a href="/afsluitingen/"><strong>Afsluitingen</strong><span>Wegen en rijbanen die nu dicht zijn</span></a>
+              </li>
+              <li><a href="/files/"><strong>Files</strong><span>Actuele files en langzaam rijdend verkeer</span></a></li>
+              <li><a href="/vandaag/"><strong>Vandaag</strong><span>Alles wat vandaag speelt op de weg</span></a></li>
+              <li>
+                <a href="/dit-weekend/"><strong>Dit weekend</strong><span>Weekendafsluitingen en grote werken</span></a>
+              </li>
+              <li>
+                <a href="/uitleg/"><strong>Uitleg</strong><span>Meldingen lezen, omrijden en weekendafsluitingen</span></a>
+              </li>
+              <li>
+                <a href="/veelgestelde-vragen/"><strong>Veelgestelde vragen</strong><span>App, fouten melden, bronnen</span></a>
+              </li>
+            </ul>
+            <p class="home__updated" data-home-updated>De gegevens worden geladen.</p>
+
+            <section class="home__popular" aria-labelledby="home-popular-title">
+              <h2 class="home__h2" id="home-popular-title">Grote wegen en steden</h2>
+              <ul class="home__popular-roads" aria-label="Wegen">
+                <li><a class="badge badge--e" href="/weg/e40/" title="Wegenwerken E40">E40</a></li>
+                <li><a class="badge badge--e" href="/weg/e17/" title="Wegenwerken E17">E17</a></li>
+                <li><a class="badge badge--e" href="/weg/e19/" title="Wegenwerken E19">E19</a></li>
+                <li><a class="badge badge--e" href="/weg/e313/" title="Wegenwerken E313">E313</a></li>
+                <li><a class="badge badge--r" href="/weg/r0/" title="Wegenwerken R0">R0</a></li>
+                <li><a class="badge badge--r" href="/weg/r1/" title="Wegenwerken R1">R1</a></li>
+              </ul>
+              <ul class="home__popular-places" aria-label="Gemeenten">
+                <li><a href="/gemeente/antwerpen/">Antwerpen</a></li>
+                <li><a href="/gemeente/gent/">Gent</a></li>
+                <li><a href="/gemeente/brugge/">Brugge</a></li>
+                <li><a href="/gemeente/leuven/">Leuven</a></li>
+                <li><a href="/gemeente/mechelen/">Mechelen</a></li>
+                <li><a href="/gemeente/hasselt/">Hasselt</a></li>
+                <li><a href="/gemeente/kortrijk/">Kortrijk</a></li>
+                <li><a href="/gemeente/aalst/">Aalst</a></li>
+              </ul>
+            </section>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer__inner">
+        <p class="footer__attribution">
+          Kaart: © OpenStreetMap-bijdragers, OpenMapTiles · Data: GIPOD (Digitaal Vlaanderen), Vlaams Verkeerscentrum, AWV · MapLibre
+        </p>
+        <nav class="footer__nav" aria-label="Over deze site">
+          <a href="/over/">Over Wegwerk</a>
+          <a href="/veelgestelde-vragen/">Veelgestelde vragen</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/cookies/">Cookies</a>
+          <a href="/disclaimer/">Disclaimer</a>
+          <a href="/colofon/">Colofon</a>
+          <a href="/contact/">Contact</a>
+          <a href="#" data-cmp-open>Cookie-instellingen</a>
+        </nav>
+        <p class="footer__note">
+          De gegevens komen uit GIPOD (Digitaal Vlaanderen) en van het Vlaams Verkeerscentrum en worden elke tien
+          minuten vernieuwd. Wegwerk is geen officiële bron; volg onderweg altijd de borden langs de weg.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

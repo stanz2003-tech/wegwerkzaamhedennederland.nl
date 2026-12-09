@@ -1,0 +1,400 @@
+{
+ "version": "fixture-1",
+ "source": "Fixture: a small part of the Flemish road registry (Wegenregister / AWV), for tests and npm run dev",
+ "roads": [
+  {
+   "road": "E40",
+   "slug": "e40",
+   "type": "E",
+   "names": [
+    "Oostende → Brussel",
+    "Brussel → Luik"
+   ],
+   "lon": 4.05,
+   "lat": 50.93,
+   "bbox": [
+    2.58,
+    50.62,
+    6.12,
+    51.24
+   ],
+   "points": 210,
+   "aliases": [
+    "A10",
+    "A3",
+    "A18"
+   ]
+  },
+  {
+   "road": "E17",
+   "slug": "e17",
+   "type": "E",
+   "names": [
+    "Kortrijk → Gent",
+    "Gent → Antwerpen"
+   ],
+   "lon": 3.75,
+   "lat": 51.03,
+   "bbox": [
+    3.17,
+    50.76,
+    4.4,
+    51.21
+   ],
+   "points": 96,
+   "aliases": [
+    "A14"
+   ]
+  },
+  {
+   "road": "E19",
+   "slug": "e19",
+   "type": "E",
+   "names": [
+    "Brussel → Antwerpen",
+    "Antwerpen → Breda"
+   ],
+   "lon": 4.45,
+   "lat": 51.1,
+   "bbox": [
+    4.36,
+    50.87,
+    4.74,
+    51.48
+   ],
+   "points": 88,
+   "aliases": [
+    "A1"
+   ]
+  },
+  {
+   "road": "E313",
+   "slug": "e313",
+   "type": "E",
+   "names": [
+    "Antwerpen → Hasselt",
+    "Hasselt → Luik"
+   ],
+   "lon": 5,
+   "lat": 51.05,
+   "bbox": [
+    4.44,
+    50.66,
+    5.6,
+    51.22
+   ],
+   "points": 110,
+   "aliases": [
+    "A13"
+   ]
+  },
+  {
+   "road": "E314",
+   "slug": "e314",
+   "type": "E",
+   "names": [
+    "Leuven → Genk",
+    "Genk → Aken"
+   ],
+   "lon": 5.15,
+   "lat": 50.95,
+   "bbox": [
+    4.66,
+    50.86,
+    5.8,
+    51.01
+   ],
+   "points": 92,
+   "aliases": [
+    "A2"
+   ]
+  },
+  {
+   "road": "E34",
+   "slug": "e34",
+   "type": "E",
+   "names": [
+    "Antwerpen → Turnhout",
+    "Turnhout → Eindhoven"
+   ],
+   "lon": 4.8,
+   "lat": 51.25,
+   "bbox": [
+    3.2,
+    51.18,
+    5.14,
+    51.35
+   ],
+   "points": 84,
+   "aliases": [
+    "A21"
+   ]
+  },
+  {
+   "road": "E403",
+   "slug": "e403",
+   "type": "E",
+   "names": [
+    "Brugge → Kortrijk",
+    "Kortrijk → Doornik"
+   ],
+   "lon": 3.2,
+   "lat": 50.95,
+   "bbox": [
+    3.15,
+    50.6,
+    3.3,
+    51.2
+   ],
+   "points": 61,
+   "aliases": [
+    "A17"
+   ]
+  },
+  {
+   "road": "A12",
+   "slug": "a12",
+   "type": "A",
+   "names": [
+    "Brussel → Antwerpen",
+    "Antwerpen → Bergen op Zoom",
+    "Boomsesteenweg"
+   ],
+   "lon": 4.36,
+   "lat": 51.1,
+   "bbox": [
+    4.27,
+    50.9,
+    4.4,
+    51.38
+   ],
+   "points": 73,
+   "aliases": []
+  },
+  {
+   "road": "R0",
+   "slug": "r0",
+   "type": "R",
+   "names": [
+    "Ring rond Brussel"
+   ],
+   "lon": 4.38,
+   "lat": 50.85,
+   "bbox": [
+    4.24,
+    50.72,
+    4.5,
+    50.93
+   ],
+   "points": 68,
+   "aliases": []
+  },
+  {
+   "road": "R1",
+   "slug": "r1",
+   "type": "R",
+   "names": [
+    "Ring rond Antwerpen"
+   ],
+   "lon": 4.43,
+   "lat": 51.21,
+   "bbox": [
+    4.36,
+    51.18,
+    4.47,
+    51.25
+   ],
+   "points": 32,
+   "aliases": []
+  },
+  {
+   "road": "R4",
+   "slug": "r4",
+   "type": "R",
+   "names": [
+    "Ring rond Gent"
+   ],
+   "lon": 3.74,
+   "lat": 51.07,
+   "bbox": [
+    3.62,
+    50.99,
+    3.85,
+    51.2
+   ],
+   "points": 57,
+   "aliases": []
+  },
+  {
+   "road": "R8",
+   "slug": "r8",
+   "type": "R",
+   "names": [
+    "Ring rond Kortrijk"
+   ],
+   "lon": 3.27,
+   "lat": 50.82,
+   "bbox": [
+    3.21,
+    50.79,
+    3.33,
+    50.85
+   ],
+   "points": 21,
+   "aliases": []
+  },
+  {
+   "road": "N9",
+   "slug": "n9",
+   "type": "N",
+   "names": [
+    "Brussel → Gent",
+    "Gent → Brugge",
+    "Brugsesteenweg"
+   ],
+   "lon": 3.6,
+   "lat": 51.08,
+   "bbox": [
+    2.92,
+    50.86,
+    4.33,
+    51.23
+   ],
+   "points": 140,
+   "aliases": []
+  },
+  {
+   "road": "N60",
+   "slug": "n60",
+   "type": "N",
+   "names": [
+    "Gent → Oudenaarde",
+    "Oudenaarde → Ronse"
+   ],
+   "lon": 3.65,
+   "lat": 50.9,
+   "bbox": [
+    3.58,
+    50.74,
+    3.72,
+    51.03
+   ],
+   "points": 48,
+   "aliases": []
+  },
+  {
+   "road": "N70",
+   "slug": "n70",
+   "type": "N",
+   "names": [
+    "Gent → Sint-Niklaas",
+    "Sint-Niklaas → Antwerpen"
+   ],
+   "lon": 4.05,
+   "lat": 51.13,
+   "bbox": [
+    3.74,
+    51.06,
+    4.36,
+    51.21
+   ],
+   "points": 77,
+   "aliases": []
+  },
+  {
+   "road": "N71",
+   "slug": "n71",
+   "type": "N",
+   "names": [
+    "Geel → Mol",
+    "Mol → Lommel"
+   ],
+   "lon": 5.15,
+   "lat": 51.2,
+   "bbox": [
+    4.98,
+    51.16,
+    5.47,
+    51.24
+   ],
+   "points": 39,
+   "aliases": []
+  },
+  {
+   "road": "N15",
+   "slug": "n15",
+   "type": "N",
+   "names": [
+    "Mechelen → Heist-op-den-Berg",
+    "Putsesteenweg"
+   ],
+   "lon": 4.6,
+   "lat": 51.03,
+   "bbox": [
+    4.47,
+    51.01,
+    4.75,
+    51.08
+   ],
+   "points": 28,
+   "aliases": []
+  },
+  {
+   "road": "N2",
+   "slug": "n2",
+   "type": "N",
+   "names": [
+    "Brussel → Leuven",
+    "Leuven → Hasselt",
+    "Hasselt → Maastricht"
+   ],
+   "lon": 4.95,
+   "lat": 50.92,
+   "bbox": [
+    4.38,
+    50.85,
+    5.69,
+    50.95
+   ],
+   "points": 120,
+   "aliases": []
+  },
+  {
+   "road": "N8",
+   "slug": "n8",
+   "type": "N",
+   "names": [
+    "Kortrijk → Ieper",
+    "Ieper → Veurne"
+   ],
+   "lon": 3.05,
+   "lat": 50.85,
+   "bbox": [
+    2.66,
+    50.77,
+    3.27,
+    51.08
+   ],
+   "points": 88,
+   "aliases": []
+  },
+  {
+   "road": "N203a",
+   "slug": "n203a",
+   "type": "N",
+   "names": [
+    "Halle → Tubeke"
+   ],
+   "lon": 4.22,
+   "lat": 50.71,
+   "bbox": [
+    4.2,
+    50.69,
+    4.25,
+    50.74
+   ],
+   "points": 9,
+   "aliases": []
+  }
+ ]
+}

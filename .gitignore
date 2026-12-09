@@ -40,3 +40,11 @@ Thumbs.db
 # verdienmodel, advertentiestrategie). Ze blijven lokaal in deze map staan.
 docs/onderzoek.md
 docs/research/
+
+# Belgian site (belgie/): build output, generated data and parsed-feed snapshots
+belgie/web/dist/
+belgie/web/public/data/
+belgie/web/public/lists/
+belgie/pipeline/out/
+belgie/pipeline/tmp/
+belgie/pipeline/cache/last/

@@ -1,0 +1,816 @@
+{
+ "version": "fixture-1",
+ "source": "Fixture: a small part of the Flemish registry (VRBG2025 + postinfo), for tests and npm run dev",
+ "gemeenten": [
+  {
+   "code": "44021",
+   "naam": "Gent",
+   "slug": "gent",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.725,
+   "lat": 51.0538
+  },
+  {
+   "code": "11002",
+   "naam": "Antwerpen",
+   "slug": "antwerpen",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.4025,
+   "lat": 51.2194
+  },
+  {
+   "code": "24062",
+   "naam": "Leuven",
+   "slug": "leuven",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.7005,
+   "lat": 50.8798
+  },
+  {
+   "code": "71022",
+   "naam": "Hasselt",
+   "slug": "hasselt",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.3378,
+   "lat": 50.9307
+  },
+  {
+   "code": "31005",
+   "naam": "Brugge",
+   "slug": "brugge",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.2247,
+   "lat": 51.2093
+  },
+  {
+   "code": "12025",
+   "naam": "Mechelen",
+   "slug": "mechelen",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.4777,
+   "lat": 51.0259
+  },
+  {
+   "code": "41002",
+   "naam": "Aalst",
+   "slug": "aalst",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.0355,
+   "lat": 50.9378
+  },
+  {
+   "code": "34022",
+   "naam": "Kortrijk",
+   "slug": "kortrijk",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.2649,
+   "lat": 50.828
+  },
+  {
+   "code": "72020",
+   "naam": "Lommel",
+   "slug": "lommel",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.3126,
+   "lat": 51.2307
+  },
+  {
+   "code": "12005",
+   "naam": "Bonheiden",
+   "slug": "bonheiden",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.5469,
+   "lat": 51.0226
+  },
+  {
+   "code": "13008",
+   "naam": "Geel",
+   "slug": "geel",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.9896,
+   "lat": 51.162
+  },
+  {
+   "code": "46021",
+   "naam": "Sint-Niklaas",
+   "slug": "sint-niklaas",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.1437,
+   "lat": 51.165
+  },
+  {
+   "code": "35013",
+   "naam": "Oostende",
+   "slug": "oostende",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 2.92,
+   "lat": 51.23
+  },
+  {
+   "code": "71016",
+   "naam": "Genk",
+   "slug": "genk",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.5,
+   "lat": 50.965
+  },
+  {
+   "code": "23027",
+   "naam": "Halle",
+   "slug": "halle",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.236,
+   "lat": 50.734
+  },
+  {
+   "code": "23003",
+   "naam": "Beersel",
+   "slug": "beersel",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.302,
+   "lat": 50.766
+  },
+  {
+   "code": "24135",
+   "naam": "Tielt-Winge",
+   "slug": "tielt-winge",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.901,
+   "lat": 50.92
+  },
+  {
+   "code": "73107",
+   "naam": "Maasmechelen",
+   "slug": "maasmechelen",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.694,
+   "lat": 50.964
+  },
+  {
+   "code": "41082",
+   "naam": "Erpe-Mere",
+   "slug": "erpe-mere",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.965,
+   "lat": 50.925
+  },
+  {
+   "code": "23086",
+   "naam": "Ternat",
+   "slug": "ternat",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.167,
+   "lat": 50.871
+  },
+  {
+   "code": "11024",
+   "naam": "Kontich",
+   "slug": "kontich",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.447,
+   "lat": 51.133
+  },
+  {
+   "code": "23096",
+   "naam": "Zemst",
+   "slug": "zemst",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.46,
+   "lat": 50.984
+  },
+  {
+   "code": "11005",
+   "naam": "Boom",
+   "slug": "boom",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.369,
+   "lat": 51.09
+  },
+  {
+   "code": "36015",
+   "naam": "Roeselare",
+   "slug": "roeselare",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.125,
+   "lat": 50.947
+  },
+  {
+   "code": "42023",
+   "naam": "Waasmunster",
+   "slug": "waasmunster",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.085,
+   "lat": 51.107
+  }
+ ],
+ "woonplaatsen": [
+  {
+   "code": "9000",
+   "naam": "Gent",
+   "slug": "gent",
+   "gemeente": "Gent",
+   "gemeenteCode": "44021",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.725,
+   "lat": 51.0538
+  },
+  {
+   "code": "9050",
+   "naam": "Ledeberg",
+   "slug": "ledeberg",
+   "gemeente": "Gent",
+   "gemeenteCode": "44021",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.743,
+   "lat": 51.038
+  },
+  {
+   "code": "9050",
+   "naam": "Gentbrugge",
+   "slug": "gentbrugge",
+   "gemeente": "Gent",
+   "gemeenteCode": "44021",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.764,
+   "lat": 51.037
+  },
+  {
+   "code": "9040",
+   "naam": "Sint-Amandsberg",
+   "slug": "sint-amandsberg",
+   "gemeente": "Gent",
+   "gemeenteCode": "44021",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.75,
+   "lat": 51.06
+  },
+  {
+   "code": "9031",
+   "naam": "Drongen",
+   "slug": "drongen",
+   "gemeente": "Gent",
+   "gemeenteCode": "44021",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.66,
+   "lat": 51.05
+  },
+  {
+   "code": "2000",
+   "naam": "Antwerpen",
+   "slug": "antwerpen",
+   "gemeente": "Antwerpen",
+   "gemeenteCode": "11002",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.4025,
+   "lat": 51.2194
+  },
+  {
+   "code": "2600",
+   "naam": "Berchem",
+   "slug": "berchem",
+   "gemeente": "Antwerpen",
+   "gemeenteCode": "11002",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.433,
+   "lat": 51.193
+  },
+  {
+   "code": "2100",
+   "naam": "Deurne",
+   "slug": "deurne",
+   "gemeente": "Antwerpen",
+   "gemeenteCode": "11002",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.466,
+   "lat": 51.22
+  },
+  {
+   "code": "2170",
+   "naam": "Merksem",
+   "slug": "merksem",
+   "gemeente": "Antwerpen",
+   "gemeenteCode": "11002",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.444,
+   "lat": 51.244
+  },
+  {
+   "code": "2180",
+   "naam": "Ekeren",
+   "slug": "ekeren",
+   "gemeente": "Antwerpen",
+   "gemeenteCode": "11002",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.417,
+   "lat": 51.279
+  },
+  {
+   "code": "3000",
+   "naam": "Leuven",
+   "slug": "leuven",
+   "gemeente": "Leuven",
+   "gemeenteCode": "24062",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.7005,
+   "lat": 50.8798
+  },
+  {
+   "code": "3001",
+   "naam": "Heverlee",
+   "slug": "heverlee",
+   "gemeente": "Leuven",
+   "gemeenteCode": "24062",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.695,
+   "lat": 50.863
+  },
+  {
+   "code": "3010",
+   "naam": "Kessel-Lo",
+   "slug": "kessel-lo",
+   "gemeente": "Leuven",
+   "gemeenteCode": "24062",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.733,
+   "lat": 50.887
+  },
+  {
+   "code": "3500",
+   "naam": "Hasselt",
+   "slug": "hasselt",
+   "gemeente": "Hasselt",
+   "gemeenteCode": "71022",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.3378,
+   "lat": 50.9307
+  },
+  {
+   "code": "3510",
+   "naam": "Kermt",
+   "slug": "kermt",
+   "gemeente": "Hasselt",
+   "gemeenteCode": "71022",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.256,
+   "lat": 50.947
+  },
+  {
+   "code": "8000",
+   "naam": "Brugge",
+   "slug": "brugge",
+   "gemeente": "Brugge",
+   "gemeenteCode": "31005",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.2247,
+   "lat": 51.2093
+  },
+  {
+   "code": "8380",
+   "naam": "Zeebrugge",
+   "slug": "zeebrugge",
+   "gemeente": "Brugge",
+   "gemeenteCode": "31005",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.206,
+   "lat": 51.329
+  },
+  {
+   "code": "8310",
+   "naam": "Sint-Kruis",
+   "slug": "sint-kruis",
+   "gemeente": "Brugge",
+   "gemeenteCode": "31005",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.253,
+   "lat": 51.214
+  },
+  {
+   "code": "2800",
+   "naam": "Mechelen",
+   "slug": "mechelen",
+   "gemeente": "Mechelen",
+   "gemeenteCode": "12025",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.4777,
+   "lat": 51.0259
+  },
+  {
+   "code": "2800",
+   "naam": "Walem",
+   "slug": "walem",
+   "gemeente": "Mechelen",
+   "gemeenteCode": "12025",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.457,
+   "lat": 51.068
+  },
+  {
+   "code": "9300",
+   "naam": "Aalst",
+   "slug": "aalst",
+   "gemeente": "Aalst",
+   "gemeenteCode": "41002",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.0355,
+   "lat": 50.9378
+  },
+  {
+   "code": "9320",
+   "naam": "Erembodegem",
+   "slug": "erembodegem",
+   "gemeente": "Aalst",
+   "gemeenteCode": "41002",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.049,
+   "lat": 50.919
+  },
+  {
+   "code": "8500",
+   "naam": "Kortrijk",
+   "slug": "kortrijk",
+   "gemeente": "Kortrijk",
+   "gemeenteCode": "34022",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.2649,
+   "lat": 50.828
+  },
+  {
+   "code": "8501",
+   "naam": "Heule",
+   "slug": "heule",
+   "gemeente": "Kortrijk",
+   "gemeenteCode": "34022",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.238,
+   "lat": 50.842
+  },
+  {
+   "code": "3920",
+   "naam": "Lommel",
+   "slug": "lommel",
+   "gemeente": "Lommel",
+   "gemeenteCode": "72020",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.3126,
+   "lat": 51.2307
+  },
+  {
+   "code": "2820",
+   "naam": "Bonheiden",
+   "slug": "bonheiden",
+   "gemeente": "Bonheiden",
+   "gemeenteCode": "12005",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.5469,
+   "lat": 51.0226
+  },
+  {
+   "code": "2820",
+   "naam": "Rijmenam",
+   "slug": "rijmenam",
+   "gemeente": "Bonheiden",
+   "gemeenteCode": "12005",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.583,
+   "lat": 51
+  },
+  {
+   "code": "2440",
+   "naam": "Geel",
+   "slug": "geel",
+   "gemeente": "Geel",
+   "gemeenteCode": "13008",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.9896,
+   "lat": 51.162
+  },
+  {
+   "code": "9100",
+   "naam": "Sint-Niklaas",
+   "slug": "sint-niklaas",
+   "gemeente": "Sint-Niklaas",
+   "gemeenteCode": "46021",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.1437,
+   "lat": 51.165
+  },
+  {
+   "code": "9111",
+   "naam": "Belsele",
+   "slug": "belsele",
+   "gemeente": "Sint-Niklaas",
+   "gemeenteCode": "46021",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.09,
+   "lat": 51.15
+  },
+  {
+   "code": "8400",
+   "naam": "Oostende",
+   "slug": "oostende",
+   "gemeente": "Oostende",
+   "gemeenteCode": "35013",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 2.92,
+   "lat": 51.23
+  },
+  {
+   "code": "3600",
+   "naam": "Genk",
+   "slug": "genk",
+   "gemeente": "Genk",
+   "gemeenteCode": "71016",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.5,
+   "lat": 50.965
+  },
+  {
+   "code": "1500",
+   "naam": "Halle",
+   "slug": "halle",
+   "gemeente": "Halle",
+   "gemeenteCode": "23027",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.236,
+   "lat": 50.734
+  },
+  {
+   "code": "1501",
+   "naam": "Buizingen",
+   "slug": "buizingen",
+   "gemeente": "Halle",
+   "gemeenteCode": "23027",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.254,
+   "lat": 50.745
+  },
+  {
+   "code": "1502",
+   "naam": "Lembeek",
+   "slug": "lembeek",
+   "gemeente": "Halle",
+   "gemeenteCode": "23027",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.218,
+   "lat": 50.714
+  },
+  {
+   "code": "1650",
+   "naam": "Beersel",
+   "slug": "beersel",
+   "gemeente": "Beersel",
+   "gemeenteCode": "23003",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.302,
+   "lat": 50.766
+  },
+  {
+   "code": "1651",
+   "naam": "Lot",
+   "slug": "lot",
+   "gemeente": "Beersel",
+   "gemeenteCode": "23003",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.274,
+   "lat": 50.765
+  },
+  {
+   "code": "1652",
+   "naam": "Alsemberg",
+   "slug": "alsemberg",
+   "gemeente": "Beersel",
+   "gemeenteCode": "23003",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.337,
+   "lat": 50.741
+  },
+  {
+   "code": "3390",
+   "naam": "Tielt",
+   "slug": "tielt-tielt-winge",
+   "gemeente": "Tielt-Winge",
+   "gemeenteCode": "24135",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.901,
+   "lat": 50.942
+  },
+  {
+   "code": "3390",
+   "naam": "Sint-Joris-Winge",
+   "slug": "sint-joris-winge",
+   "gemeente": "Tielt-Winge",
+   "gemeenteCode": "24135",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.878,
+   "lat": 50.906
+  },
+  {
+   "code": "3391",
+   "naam": "Meensel-Kiezegem",
+   "slug": "meensel-kiezegem",
+   "gemeente": "Tielt-Winge",
+   "gemeenteCode": "24135",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.92,
+   "lat": 50.9
+  },
+  {
+   "code": "3630",
+   "naam": "Maasmechelen",
+   "slug": "maasmechelen",
+   "gemeente": "Maasmechelen",
+   "gemeenteCode": "73107",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.694,
+   "lat": 50.964
+  },
+  {
+   "code": "3630",
+   "naam": "Eisden",
+   "slug": "eisden",
+   "gemeente": "Maasmechelen",
+   "gemeenteCode": "73107",
+   "prov": "Limburg",
+   "provCode": "BE-VLI",
+   "lon": 5.713,
+   "lat": 50.986
+  },
+  {
+   "code": "9420",
+   "naam": "Erpe",
+   "slug": "erpe",
+   "gemeente": "Erpe-Mere",
+   "gemeenteCode": "41082",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.971,
+   "lat": 50.934
+  },
+  {
+   "code": "9420",
+   "naam": "Mere",
+   "slug": "mere",
+   "gemeente": "Erpe-Mere",
+   "gemeenteCode": "41082",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 3.969,
+   "lat": 50.92
+  },
+  {
+   "code": "1740",
+   "naam": "Ternat",
+   "slug": "ternat",
+   "gemeente": "Ternat",
+   "gemeenteCode": "23086",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.167,
+   "lat": 50.871
+  },
+  {
+   "code": "2550",
+   "naam": "Kontich",
+   "slug": "kontich",
+   "gemeente": "Kontich",
+   "gemeenteCode": "11024",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.447,
+   "lat": 51.133
+  },
+  {
+   "code": "1980",
+   "naam": "Zemst",
+   "slug": "zemst",
+   "gemeente": "Zemst",
+   "gemeenteCode": "23096",
+   "prov": "Vlaams-Brabant",
+   "provCode": "BE-VBR",
+   "lon": 4.46,
+   "lat": 50.984
+  },
+  {
+   "code": "2850",
+   "naam": "Boom",
+   "slug": "boom",
+   "gemeente": "Boom",
+   "gemeenteCode": "11005",
+   "prov": "Antwerpen",
+   "provCode": "BE-VAN",
+   "lon": 4.369,
+   "lat": 51.09
+  },
+  {
+   "code": "8800",
+   "naam": "Roeselare",
+   "slug": "roeselare",
+   "gemeente": "Roeselare",
+   "gemeenteCode": "36015",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.125,
+   "lat": 50.947
+  },
+  {
+   "code": "8800",
+   "naam": "Rumbeke",
+   "slug": "rumbeke",
+   "gemeente": "Roeselare",
+   "gemeenteCode": "36015",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.159,
+   "lat": 50.931
+  },
+  {
+   "code": "9250",
+   "naam": "Waasmunster",
+   "slug": "waasmunster",
+   "gemeente": "Waasmunster",
+   "gemeenteCode": "42023",
+   "prov": "Oost-Vlaanderen",
+   "provCode": "BE-VOV",
+   "lon": 4.085,
+   "lat": 51.107
+  },
+  {
+   "code": "8501",
+   "naam": "Bissegem",
+   "slug": "bissegem",
+   "gemeente": "Kortrijk",
+   "gemeenteCode": "34022",
+   "prov": "West-Vlaanderen",
+   "provCode": "BE-VWV",
+   "lon": 3.224,
+   "lat": 50.824
+  }
+ ]
+}

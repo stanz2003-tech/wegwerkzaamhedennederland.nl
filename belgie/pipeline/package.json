@@ -1,0 +1,14 @@
+{
+  "name": "@wegwerk-be/pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Haalt open data van GIPOD, het Vlaams Verkeerscentrum en AWV op en zet het om naar het datacontract van de site.",
+  "scripts": {
+    "data": "node bin/run.js --out ../web/public/data --cache cache",
+    "test": "node --test --experimental-test-coverage \"--test-coverage-include=src/**/*.js\" \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "saxes": "^6.0.0"
+  }
+}
