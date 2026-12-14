@@ -1,0 +1,166 @@
+# England: replay a monthly Street Manager archive into the permit state (spec §2 "First fill
+# and repair"). The archive of a month appears on the 1st of the next month, usually between 08:00
+# and 10:00 UTC, sometimes weeks later (June 2026 came on 21 July), so the job tries on the 2nd and
+# again on the 9th and the 23rd; a month already in the log (`archives.json` in the state) is not
+# downloaded again. Replaying is safe at any time: an older message never overwrites a newer one
+# (tombstones last 45 days, spec §2). It also repairs any message the receiver missed
+# (`meta.sources.streetManager.gap`).
+#
+# By hand (Actions → Archive England → Run workflow): give one or more months, e.g. "2026-11
+# 2026-12", for the first fill at launch or after the state was lost.
+name: Archive England
+
+on:
+  schedule:
+    - cron: "40 11 2,9,23 * *"
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Months to replay, YYYY-MM, separated by spaces (empty: last month)"
+        type: string
+        default: ""
+
+# The same group as Data England: never two writers of the state at once.
+concurrency:
+  group: data-england
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  replay:
+    name: Replay archive into the state
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # The R2 key is given only to the two steps that talk to R2, never to the steps that download
+    # or parse the archives.
+    env:
+      STATE_DIR: england/pipeline/state
+    steps:
+      - name: Is the state bucket configured?
+        id: check
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.EN_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.EN_R2_SECRET_ACCESS_KEY }}
+          R2_STATE_BUCKET: ${{ secrets.EN_R2_STATE_BUCKET }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::notice::Archive England writes the live state from main only; this run is on $GITHUB_REF. Nothing was replayed."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$R2_ACCOUNT_ID" ] || [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ] || [ -z "$R2_STATE_BUCKET" ]; then
+            echo "::notice::Archive England is not configured yet (england/docs/handleiding.md). Nothing was replayed."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: england
+          persist-credentials: false
+
+      # The replay uses Node's own modules only: nothing to install.
+      - name: Set up Node 24
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # First the state, which also holds the log of months already replayed (archives.json).
+      - name: Restore the state
+        if: steps.check.outputs.configured == 'true'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.EN_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.EN_R2_SECRET_ACCESS_KEY }}
+          R2_STATE_BUCKET: ${{ secrets.EN_R2_STATE_BUCKET }}
+          R2_JURISDICTION: ${{ secrets.EN_R2_JURISDICTION }}
+        run: node england/infra/state-r2.mjs pull --dir "$STATE_DIR"
+
+      # Downloaded archives are data, not code: their own folder, only ever parsed. On a scheduled
+      # day a month that is already in the log is skipped: replaying it again changes nothing and
+      # holds up Data England (same concurrency group). A run by hand replays what it is given.
+      - name: Download the archives
+        id: download
+        if: steps.check.outputs.configured == 'true'
+        env:
+          MONTHS: ${{ inputs.months }}
+        run: |
+          months="$MONTHS"
+          scheduled=false
+          if [ -z "$months" ]; then
+            months=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
+            scheduled=true
+          fi
+          # Outside the checkout, so nothing downloaded sits next to the code.
+          ARCHIVE_DIR="$RUNNER_TEMP/sm-archive"
+          mkdir -p "$ARCHIVE_DIR"
+          archives=""
+          replayed=""
+          for month in $months; do
+            case "$month" in
+              20[0-9][0-9]-[01][0-9]) ;;
+              *) echo "::error::'$month' is not a month (YYYY-MM)." ; exit 1 ;;
+            esac
+            if [ "$scheduled" = "true" ] && node england/pipeline/bin/archive-log.js has --log "$STATE_DIR/archives.json" --month "$month"; then
+              echo "::notice::The archive of $month was replayed before; nothing to do."
+              continue
+            fi
+            url="https://opendata.manage-roadworks.service.gov.uk/permit/${month%-*}/${month#*-}.zip"
+            file="$ARCHIVE_DIR/permit-$month.zip"
+            # https only (also after a redirect), a few redirects, and a size cap: a month is
+            # about 1 GB (November 2026: 993 MB).
+            set +e
+            status=$(curl -sS -L --proto '=https' --proto-redir '=https' --max-redirs 3 \
+              --max-filesize 4000000000 --retry 2 -o "$file" -w '%{http_code}' "$url")
+            code=$?
+            set -e
+            if [ "$code" = "0" ] && [ "$status" = "200" ]; then
+              echo "Downloaded $month ($(du -h "$file" | cut -f1))."
+              archives="$archives $file"
+              replayed="$replayed $month"
+            else
+              rm -f "$file"
+              echo "::notice::The archive of $month is not available (HTTP $status, curl exit $code); the job tries again on a later day."
+            fi
+          done
+          echo "archives=$archives" >> "$GITHUB_OUTPUT"
+          echo "months=$replayed" >> "$GITHUB_OUTPUT"
+
+      - name: Replay
+        if: steps.download.outputs.archives != ''
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          ARCHIVES: ${{ steps.download.outputs.archives }}
+        run: |
+          args=()
+          for file in $ARCHIVES; do args+=(--archive "$file"); done
+          node england/pipeline/bin/replay-archive.js --state "$STATE_DIR/permits.ndjson.gz" "${args[@]}"
+
+      - name: Log the replayed months
+        if: steps.download.outputs.archives != ''
+        env:
+          MONTHS_DONE: ${{ steps.download.outputs.months }}
+        run: |
+          args=()
+          for month in $MONTHS_DONE; do args+=(--month "$month"); done
+          node england/pipeline/bin/archive-log.js add --log "$STATE_DIR/archives.json" "${args[@]}"
+
+      - name: Save the state
+        if: steps.download.outputs.archives != ''
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.EN_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.EN_R2_SECRET_ACCESS_KEY }}
+          R2_STATE_BUCKET: ${{ secrets.EN_R2_STATE_BUCKET }}
+          R2_JURISDICTION: ${{ secrets.EN_R2_JURISDICTION }}
+        run: node england/infra/state-r2.mjs push --dir "$STATE_DIR"

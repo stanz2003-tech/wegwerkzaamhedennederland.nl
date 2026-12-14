@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<!-- @head -->
+</head>
+<body data-page="list" data-list="{{list}}" data-region="{{region}}" data-region-code="{{regionCode}}">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- @header -->
+<main id="main" class="page page--wide">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      {{#each crumbs}}<li><a href="{{href}}">{{name}}</a></li>
+      {{/each}}<li aria-current="page">{{crumbCurrent}}</li>
+    </ol>
+  </nav>
+
+<!-- @saved-places -->
+
+  <header class="page-head page-head--region">
+    <p class="page-head__kicker">{{kicker}}</p>
+    <h1>{{heading}}</h1>
+    <p class="page-head__lead">{{lead}}</p>
+    <p class="page-head__meta"><span id="list-summary">{{summaryFallback}}</span> <span class="page-head__sep" aria-hidden="true">·</span> <span>Page updated <time id="list-updated" datetime="{{buildIso}}">{{buildLabel}}</time></span> <span class="page-head__sep" aria-hidden="true">·</span> <a href="{{mapHref}}">See it on the map</a></p>
+  </header>
+
+  <nav class="quick-links" aria-labelledby="quick-links-title">
+    <p class="quick-links__label" id="quick-links-title">Jump to</p>
+    <ul class="chips">
+      <li><a class="chip chip--more" href="#region-areas">{{areaCount}} council areas</a></li>
+      {{#if hasRoads}}<li><a class="chip chip--more" href="#region-roads">{{roadCount}} roads</a></li>{{/if}}
+    </ul>
+  </nav>
+
+  <section class="list-page" aria-label="Today in {{region}}">
+    <div id="list-items" class="list-items entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}>{{{snapshotList}}}</div>
+    <div id="list-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
+  </section>
+
+  <div class="ad-slot ad-slot--article" data-ad-slot="article" aria-hidden="true"></div>
+
+  <section class="list-groups" aria-label="Council areas and roads in {{region}}">
+    <section class="list-group" aria-labelledby="region-areas">
+      <h2 id="region-areas">{{areasTitle}} <span class="list-group__count">{{areaCount}}</span></h2>
+      <ul class="chips">
+        {{#each areas}}<li><a class="chip chip--area" href="{{href}}" data-area="{{name}}">{{name}}</a></li>
+        {{/each}}
+      </ul>
+    </section>
+    {{#if hasRoads}}<section class="list-group" aria-labelledby="region-roads">
+      <h2 id="region-roads">{{roadsTitle}} <span class="list-group__count">{{roadCount}}</span></h2>
+      <ul class="chips chips--badges">
+        {{#each roads}}<li><a class="badge badge--{{badgeClass}}" href="{{href}}">{{road}}</a></li>
+        {{/each}}
+      </ul>
+    </section>{{/if}}
+  </section>
+</main>
+<!-- @footer -->
+<script type="module" src="/src/pages/list.ts"></script>
+</body>
+</html>

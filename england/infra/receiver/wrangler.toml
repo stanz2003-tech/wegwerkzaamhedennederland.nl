@@ -1,0 +1,35 @@
+# Roadworks England: the Street Manager receiver. A Cloudflare Worker with a D1 database that takes
+# the permit messages Street Manager sends through Amazon SNS and keeps them seven days for the
+# pipeline (england/docs/spec.md §2). Setup, step by step: england/docs/handleiding.md.
+#
+#   cd england/infra/receiver
+#   npx wrangler@4 d1 create roadworks-england-receiver     # once; paste the database_id below
+#   npx wrangler@4 deploy
+#   npx wrangler@4 secret put SNS_KEY        # random; part of the address given to Street Manager
+#   npx wrangler@4 secret put EXPORT_TOKEN   # random; the same value as the GitHub secret EN_RECEIVER_TOKEN
+#
+# Fits the Workers Free plan: one request per message (busiest weekday of November 2026: about
+# 50,000 of the 100,000 a day), one D1 row write per message, about 200 MB of D1 storage for seven
+# days (500 MB allowed), a few ms of CPU per message (one RSA signature check).
+
+name = "roadworks-england-receiver"
+main = "src/worker.mjs"
+compatibility_date = "2026-10-01"
+
+# Street Manager needs a public address: https://roadworks-england-receiver.<account>.workers.dev
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "roadworks-england-receiver"
+# Filled in once by the owner after `wrangler d1 create` (an id, not a secret).
+database_id = "REPLACE-WITH-THE-ID-FROM-WRANGLER-D1-CREATE"
+
+# Keeps the receiver's log lines (refusals, failures): dashboard > Workers & Pages > Logs.
+# Invocation logs are off: they record the request URL, and the /sns/ path holds SNS_KEY.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false

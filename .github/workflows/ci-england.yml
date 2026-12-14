@@ -1,0 +1,72 @@
+# England site (england/): tests, type check and a fixture-data build on every change to it.
+# england/ is self-contained (its own package.json and lockfile), so it has its own CI; the
+# Dutch CI does not install or test it.
+name: CI England
+
+on:
+  push:
+    paths:
+      - "england/**"
+      - "!england/docs/**"
+      - ".github/workflows/*-england.yml"
+  pull_request:
+    paths:
+      - "england/**"
+      - "!england/docs/**"
+      - ".github/workflows/*-england.yml"
+
+concurrency:
+  group: ci-england-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: england
+
+jobs:
+  test:
+    name: Test, typecheck, build (England)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: england/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Pipeline tests
+        run: npm test -w @roadworks/pipeline
+
+      - name: Infra tests (R2 uploader, state, SigV4, wekker, receiver)
+        run: node --test "infra/test/*.test.mjs" "infra/wekker/test/*.test.mjs" "infra/receiver/test/*.test.mjs"
+
+      - name: Type check web
+        run: npm run typecheck -w @roadworks/web
+
+      - name: Build web with fixture data
+        run: npm run build -w @roadworks/web
+
+      - name: Web unit tests
+        run: npm test -w @roadworks/web
+
+      - name: Upload built site
+        uses: actions/upload-artifact@v7
+        with:
+          name: england-web-dist
+          path: england/web/dist
+          retention-days: 3
+          if-no-files-found: error

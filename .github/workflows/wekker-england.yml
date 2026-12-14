@@ -1,0 +1,70 @@
+# De wekker voor Engeland: houdt Data England op een cadans van ongeveer twintig minuten.
+# Een kopie van wekker.yml van de Nederlandse site (lees de uitleg daar); verschillen:
+#   - environment "wekker-england" met een wait timer van 15 minuten (Settings → Environments);
+#   - de controle kijkt naar de Engelse site en data (variabelen EN_SITE_URL en EN_DATA_BASE);
+#   - de beslissing komt van england/infra/wekker/next.mjs.
+name: Wekker England
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: wekker-england
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  wek:
+    name: Wait, check, wake (England)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: wekker-england
+    steps:
+      - name: Check out (the check only)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: england/infra/wekker
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Chain check (site and data)
+        env:
+          SITE_URL: ${{ vars.EN_SITE_URL }}
+          DATA_META_URL: ${{ vars.EN_DATA_BASE && format('{0}meta.json', vars.EN_DATA_BASE) || '' }}
+          MAX_DATA_AGE_MINUTES: "50"
+          HEALTHCHECK_URL: ${{ secrets.EN_HEALTHCHECK_URL }}
+        run: node england/infra/wekker/check.mjs
+
+      - name: Start the next data run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          REF: ${{ github.ref_name }}
+        run: |
+          created=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.created_at' || true)
+          runs=$(gh run list -R "$REPO" --workflow data-england.yml --limit 10 --json status,createdAt || echo '[]')
+          action=$(node england/infra/wekker/next.mjs "$created" "$runs")
+          case "$action" in
+            dispatch-data)
+              gh workflow run data-england.yml -R "$REPO" --ref "$REF" ;;
+            rearm)
+              gh workflow run wekker-england.yml -R "$REPO" --ref "$REF" ;;
+            stop)
+              echo "::warning::The wekker did not wait; the chain stops. Check the wait timer on the environment 'wekker-england'." ;;
+            *)
+              echo "::error::Unknown decision '$action'; the wekker is set again."
+              gh workflow run wekker-england.yml -R "$REPO" --ref "$REF" ;;
+          esac
