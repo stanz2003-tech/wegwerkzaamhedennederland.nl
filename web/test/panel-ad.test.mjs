@@ -238,6 +238,13 @@ describe('where the map slot stands and how it is wired', () => {
     assert.match(css, /\.panel \.panel__view--detail > \.detail\.detail--rest\s*\{\s*padding-top:\s*var\(--s-4\);/);
   });
 
+  it('a full 48 px of air between the ad and the buttons around it, against accidental taps', () => {
+    // 15 Dec 2026: AdSense set an ad serving limit for "invalid traffic". On a phone the ad stood
+    // 24 px under "Route hiernaartoe" / "Alleen de … bekijken", where a tap that misses lands on the ad.
+    const rule = css.slice(css.indexOf('.ad-slot--panel.is-enabled {'), css.indexOf('}', css.indexOf('.ad-slot--panel.is-enabled {')));
+    assert.match(rule, /margin:\s*var\(--s-12\) var\(--s-4\);/);
+  });
+
   it('the slot has an ad unit of its own, so the map shows up apart in the AdSense reports', () => {
     assert.match(config.ads.slots.panel, /^\d{10}$/);
     assert.notEqual(config.ads.slots.panel, config.ads.slots.article);

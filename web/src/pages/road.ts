@@ -25,7 +25,6 @@ import { slugify } from '../data/types';
 import { readUrlState } from '../data/url-state';
 import { renderEntityNotice, renderEntitySkeleton } from '../ui/entity-list';
 import { bodyAttr, bootPage, dataAsOfLabel, showListNotice, stampUpdated, startEntityList } from '../ui/page-boot';
-import { mountStroomTip } from '../ui/stroom-tip';
 import { releaseForecastSlot } from '../ui/forecast-slot';
 import { updateQuestionBlock } from '../ui/question-block';
 import { roadQuestions } from '../ui/road-questions';
@@ -99,4 +98,3 @@ async function main(): Promise<void> {
 
 // Whatever happened, the reserved forecast slot must not stay a skeleton.
 boot.adsAfter(main().finally(() => releaseForecastSlot(forecastEl)));
-mountStroomTip();
