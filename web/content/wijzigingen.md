@@ -6,12 +6,14 @@ description: Logboek van Wegwerk: nieuwe functies, verbeterde oordelen en herste
 heading: Wijzigingen
 kicker: Over deze site
 lead: Wegwerk wordt elke week beter. Hier staan de belangrijkste veranderingen, de nieuwste bovenaan. De verkeersgegevens zelf worden los daarvan elke {{refreshMinutes}} minuten (actueel beeld) en ongeveer elk kwartier (planning) vernieuwd; de pagina's per weg, plaats en brug twee keer per dag.
-updated: 2026-12-07
+updated: 2026-12-15
 ---
 
 ## December 2026
 
-**7 december** — Onder de kaart op de pagina van een weg of plaats staat een klein kaartje met het **goedkoopste uur voor stroom**, vandaag of vannacht, met de prijs per kWh. Het komt van [stroomprijzenperuur.nl](https://www.stroomprijzenperuur.nl/), een andere site van dezelfde uitgever. Handig als je de wasmachine of de auto wilt laten draaien als het goedkoop is.
+**15 december** — Het kaartje met het goedkoopste uur voor stroom onder de kaart van een weg of plaats is weer weg. Op de kaart staat de advertentie in een geopende melding nu verder van de knoppen, zodat je er niet per ongeluk op tikt als je "Route hiernaartoe" wilt.
+
+**7 december** — Onder de kaart op de pagina van een weg of plaats staat een klein kaartje met het **goedkoopste uur voor stroom**, vandaag of vannacht, met de prijs per kWh.
 
 **4 december** — Een straat die **twee weken of langer dicht is voor auto's** heeft nu een eigen pagina. Bovenaan staat of je er nu langs kunt, daaronder tot wanneer de straat dicht is, wie het gemeld heeft en, als de wegbeheerder die noemt, hoe je omrijdt. Je vindt de straten op de pagina van je [plaats of gemeente](/plaatsen/), onder **Langer afgesloten straten**. Is de afsluiting voorbij, dan verdwijnt de pagina weer.
 
