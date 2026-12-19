@@ -125,21 +125,40 @@ describe('one page per gemeente name', () => {
     assert.equal(model.byPath.has('/plaats/alblasserdam/'), false);
     assert.ok(model.byPath.has('/gemeente/alblasserdam/'));
     assert.deepEqual(model.redirects.find((r) => r.from === '/plaats/alblasserdam/'), { from: '/plaats/alblasserdam/', to: '/gemeente/alblasserdam/' });
-    assert.ok(model.redirects.length > 50 && model.redirects.length < 120, `${model.redirects.length} redirects`);
+    // 74 only-kernen + ~150 kernen among several (below); Cloudflare Pages allows 2,000 lines.
+    assert.ok(model.redirects.length > 180 && model.redirects.length < 300, `${model.redirects.length} redirects`);
   });
 
-  it('a gemeente with several woonplaatsen keeps the one with its name (Aalten)', () => {
-    assert.ok(model.byPath.has('/plaats/aalten/'));
-    assert.ok(model.byPath.has('/plaats/lexmond/'));
-    assert.equal(model.redirects.some((r) => r.from === '/plaats/aalten/'), false);
+  // 2026-12-19: Google's December core update took 71% of the gemeente pages' clicks (24–26 Nov
+  // vs 15–17 Dec), and "wegwerkzaamheden <plaats>" fell from position 4.6 to 9.7. 153 woonplaatsen
+  // named like their gemeente (Utrecht, Amsterdam, Aalten) had a page of their own beside the
+  // gemeente page with nearly the same list (Amsterdam 191 = 191 meldingen), both indexed, both
+  // competing for that one search. The gemeente page, which also holds the other kernen, owns it.
+  it('a woonplaats named like its gemeente redirects, also among several woonplaatsen (Aalten, Utrecht)', () => {
+    for (const slug of ['aalten', 'utrecht', 'amsterdam', 's-hertogenbosch']) {
+      assert.equal(model.byPath.has(`/plaats/${slug}/`), false, slug);
+      assert.ok(model.byPath.has(`/gemeente/${slug}/`), slug);
+      assert.deepEqual(model.redirects.find((r) => r.from === `/plaats/${slug}/`), { from: `/plaats/${slug}/`, to: `/gemeente/${slug}/` });
+    }
+    // The other kernen keep their page, and a woonplaats of another gemeente is untouched.
+    for (const slug of ['bredevoort', 'dinxperlo', 'de-meern', 'vleuten', 'weesp', 'lexmond']) assert.ok(model.byPath.has(`/plaats/${slug}/`), slug);
   });
 
   it('no page links to a redirected woonplaats; the map manifest still knows it', () => {
-    const gem = renderPage(model.byPath.get('/gemeente/alblasserdam/'), model, templates);
-    assert.doesNotMatch(gem, /href="\/plaats\/alblasserdam\/"/);
+    for (const slug of ['alblasserdam', 'aalten']) {
+      const gem = renderPage(model.byPath.get(`/gemeente/${slug}/`), model, templates);
+      assert.doesNotMatch(gem, new RegExp(`href="/plaats/${slug}/"`));
+      assert.ok(buildEntityManifest(model).woonplaatsen.some((w) => w.slug === slug));
+    }
     const list = renderPage(model.byPath.get('/plaatsen/'), model, templates);
-    assert.doesNotMatch(list, /href="\/plaats\/alblasserdam\/"/);
-    assert.ok(buildEntityManifest(model).woonplaatsen.some((w) => w.slug === 'alblasserdam'));
+    assert.doesNotMatch(list, /href="\/plaats\/(alblasserdam|aalten|utrecht)\/"/);
+    // The gemeente page still leads to its other kernen, the kern of its own name left out.
+    const aalten = renderPage(model.byPath.get('/gemeente/aalten/'), model, templates);
+    assert.match(aalten, /href="\/plaats\/bredevoort\/"/);
+    // A kern links back to its gemeente, not to the redirected namesake.
+    const bredevoort = renderPage(model.byPath.get('/plaats/bredevoort/'), model, templates);
+    assert.match(bredevoort, /href="\/gemeente\/aalten\/"/);
+    assert.doesNotMatch(bredevoort, /href="\/plaats\/aalten\/"/);
   });
 
   it('_redirects has both spellings with 301', () => {

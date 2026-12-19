@@ -59,7 +59,7 @@ describe('browser caching (public/_headers)', () => {
       '/',
       '/index.html',
       '/weg/a2/',
-      '/plaats/utrecht/',
+      '/plaats/de-meern/',
       '/404.html',
       '/data/meta.json',
       '/data/index/all.json',
@@ -133,8 +133,17 @@ describe('security headers (public/_headers)', () => {
     const h = headersFor('/');
     assert.doesNotMatch(h['strict-transport-security'], /includeSubDomains|preload/i);
     assert.doesNotMatch(h['permissions-policy'], /geolocation/);
-    // A Content-Security-Policy or X-Frame-Options comes after the AdSense review, report-only first.
-    assert.equal(h['content-security-policy'], undefined);
+    // X-Frame-Options can name no other site, and AdSense shows the site in a frame for its preview.
     assert.equal(h['x-frame-options'], undefined);
+  });
+
+  // 2026-12-19: AdSense limited ad serving for invalid traffic on 14 Dec, and on 18 Dec its report
+  // counted 29 page views with the site's ad code on intervalbv.sharepoint.com: another site showed
+  // these pages, ads and all, inside its own. Only the site itself and Google (the AdSense preview)
+  // may frame a page now. The policy holds nothing else, so it cannot block a script or an ad.
+  it('only the site itself and Google may show a page in a frame', () => {
+    for (const path of ['/', '/gemeente/utrecht/', '/straat/europalaan-utrecht/', '/ads.txt']) {
+      assert.equal(headersFor(path)['content-security-policy'], "frame-ancestors 'self' https://*.google.com", path);
+    }
   });
 });

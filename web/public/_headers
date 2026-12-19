@@ -22,11 +22,18 @@
 #   Permissions-Policy         the site never asks for camera, microphone, payment or USB; a script
 #                              that tries (also a third party's) is refused. Geolocation stays
 #                              allowed: "mijn locatie" on the map uses it.
+#   Content-Security-Policy    (added 2026-12-19) only frame-ancestors: no other site may show a
+#                              page inside its own, ads and all. AdSense limited ad serving for
+#                              invalid traffic on 14 Dec, and on 18 Dec counted page views of the
+#                              site's ad code on intervalbv.sharepoint.com. Google stays allowed:
+#                              AdSense shows the site in a frame for its ad preview. The policy has
+#                              no other directive, so it cannot block AdSense or the consent message;
+#                              a fuller one comes as Content-Security-Policy-Report-Only first.
 # Deliberately NOT set here:
-#   Content-Security-Policy    a wrong one blocks AdSense or Google's consent message. Introduce it
-#                              as Content-Security-Policy-Report-Only first, after the review.
-#   X-Frame-Options            AdSense shows the site in a frame for its ad preview.
+#   X-Frame-Options            it can name no other site (Google's preview), and frame-ancestors
+#                              above replaces it in every current browser.
 # X-Content-Type-Options and Referrer-Policy are already added by Cloudflare.
 /*
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), payment=(), usb=()
+  Content-Security-Policy: frame-ancestors 'self' https://*.google.com
