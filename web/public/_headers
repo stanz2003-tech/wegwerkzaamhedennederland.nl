@@ -29,6 +29,9 @@
 #                              AdSense shows the site in a frame for its ad preview. The policy has
 #                              no other directive, so it cannot block AdSense or the consent message;
 #                              a fuller one comes as Content-Security-Policy-Report-Only first.
+#                              Later that day: the SharePoint views began 18 Dec, four days after the
+#                              limit, so they did not cause it. Interval's SharePoint may frame again
+#                              (Stan, 19 Dec); every other site stays blocked.
 # Deliberately NOT set here:
 #   X-Frame-Options            it can name no other site (Google's preview), and frame-ancestors
 #                              above replaces it in every current browser.
@@ -36,4 +39,4 @@
 /*
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), payment=(), usb=()
-  Content-Security-Policy: frame-ancestors 'self' https://*.google.com
+  Content-Security-Policy: frame-ancestors 'self' https://*.google.com https://intervalbv.sharepoint.com
