@@ -1,0 +1,218 @@
+# England data pipeline: Street Manager (through the receiver), National Highways and TfL →
+# data files → Cloudflare R2, about every twenty minutes (england/docs/spec.md §2).
+#
+# The cadence comes from wekker-england.yml, as on the Dutch site: every run ends by dispatching
+# the wekker, which waits on an environment timer, checks the published site and dispatches the
+# next run. The schedule below is only the fallback that restarts the chain.
+#
+# The pipeline's memory (every open permit, the receiver cursor) lives in a private R2 bucket
+# (`_state/`, england/infra/state-r2.mjs): pulled before the run, pushed after it.
+# Exit codes of the pipeline: 0 publish · 1 failed · 2 validation floor not met (never publish).
+name: Data England
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - "england/pipeline/src/**"
+      - "england/pipeline/static/**"
+      - "england/pipeline/bin/**"
+  workflow_dispatch:
+    inputs:
+      accept_drop:
+        description: "Publish even if the Street Manager works fell by more than 40% since the last run (only after checking why)"
+        type: boolean
+        default: false
+
+# Shared with archive-england.yml: a replay of the monthly archive and a data run must never
+# write the state at the same time.
+concurrency:
+  group: data-england
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write # dispatch the wekker; keep the schedule enabled
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OUT_DIR: england/pipeline/out
+  STATE_DIR: england/pipeline/state
+  CACHE_DIR: england/pipeline/cache
+
+jobs:
+  # Until the England secrets exist the workflow skips (green) with a notice, so setting up the
+  # Dutch repository's Actions does not mail a failure every twenty minutes.
+  preflight:
+    name: Check configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Are the England secrets set?
+        id: check
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          EN_R2_ACCESS_KEY_ID: ${{ secrets.EN_R2_ACCESS_KEY_ID }}
+          EN_R2_SECRET_ACCESS_KEY: ${{ secrets.EN_R2_SECRET_ACCESS_KEY }}
+          EN_R2_BUCKET: ${{ secrets.EN_R2_BUCKET }}
+          EN_R2_STATE_BUCKET: ${{ secrets.EN_R2_STATE_BUCKET }}
+        run: |
+          # Only main publishes: a run started by hand on another branch would put that branch's
+          # output on the live site.
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Data England publishes from main only; this run is on $GITHUB_REF. Nothing was published."
+            exit 0
+          fi
+          missing=""
+          for name in R2_ACCOUNT_ID EN_R2_ACCESS_KEY_ID EN_R2_SECRET_ACCESS_KEY EN_R2_BUCKET EN_R2_STATE_BUCKET; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Data England is not configured yet: missing secret(s)$missing (england/docs/handleiding.md). Nothing was published."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  data:
+    name: Fetch, convert, publish (England)
+    needs: preflight
+    if: needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The R2 key is given only to the steps that talk to R2, not to the pipeline itself.
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: england
+          persist-credentials: false
+
+      # The pipeline and the R2 tools use Node's own modules only: nothing to install.
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Restore the state
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.EN_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.EN_R2_SECRET_ACCESS_KEY }}
+          R2_STATE_BUCKET: ${{ secrets.EN_R2_STATE_BUCKET }}
+          R2_JURISDICTION: ${{ secrets.EN_R2_JURISDICTION }}
+        run: node england/infra/state-r2.mjs pull --dir "$STATE_DIR"
+
+      - name: Run pipeline
+        env:
+          RECEIVER_URL: ${{ secrets.EN_RECEIVER_URL }}
+          RECEIVER_TOKEN: ${{ secrets.EN_RECEIVER_TOKEN }}
+          ACCEPT_DROP: ${{ inputs.accept_drop == true }}
+        run: |
+          set +e
+          extra=()
+          [ "$ACCEPT_DROP" = "true" ] && extra+=(--accept-drop)
+          node england/pipeline/bin/run.js --out "$OUT_DIR" --state "$STATE_DIR" "${extra[@]}" | tee pipeline-summary.txt
+          code=${PIPESTATUS[0]}
+          case "$code" in
+            0) echo "Pipeline finished." ;;
+            2) echo "::error::Validation floor not met (exit 2): nothing published, the last good data stays online. Is the state lost? See england/docs/handleiding.md." ; exit 2 ;;
+            *) echo "::error::Pipeline failed (exit $code): nothing published." ; exit "$code" ;;
+          esac
+
+      # Road and area files go every hour, minor works every 6 hours: the uploader reads
+      # meta.json (entities.due, minor.due) itself. Numbers: england/docs/spec.md §6.
+      - name: Upload changed files to R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.EN_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.EN_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.EN_R2_BUCKET }}
+          R2_JURISDICTION: ${{ secrets.EN_R2_JURISDICTION }}
+        run: node england/infra/upload-r2.mjs --out "$OUT_DIR" --cache "$CACHE_DIR" | tee upload-summary.txt
+
+      # After the upload: the state may only move on once the data it describes is published.
+      # A run that fails before this point reads the same receiver messages again next time.
+      - name: Save the state
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.EN_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.EN_R2_SECRET_ACCESS_KEY }}
+          R2_STATE_BUCKET: ${{ secrets.EN_R2_STATE_BUCKET }}
+          R2_JURISDICTION: ${{ secrets.EN_R2_JURISDICTION }}
+        run: node england/infra/state-r2.mjs push --dir "$STATE_DIR"
+
+      - name: Keep the schedule alive
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "/repos/${GITHUB_REPOSITORY}/actions/workflows/data-england.yml/enable"
+
+      # Last, after the data is published and the state saved: a receiver that has failed for two
+      # hours turns the run red (GitHub mails it), so a frozen map does not go unnoticed.
+      - name: Are the sources healthy?
+        run: node england/pipeline/bin/health.js --meta "$OUT_DIR/meta.json" | tee health-summary.txt
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Pipeline"
+            echo '```'
+            cat pipeline-summary.txt 2>/dev/null || echo "(no summary: the pipeline did not finish)"
+            echo '```'
+            echo "### Upload"
+            echo '```'
+            cat upload-summary.txt 2>/dev/null || echo "(nothing uploaded)"
+            echo '```'
+            echo "### Sources"
+            echo '```'
+            cat health-summary.txt 2>/dev/null || echo "(not checked)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Keeps the chain going, also after a failed run: dispatch the wekker, which waits and starts
+  # the next run. Same rules as the Dutch data.yml (one chain only; check the dispatch arrived).
+  next:
+    name: Set the wekker
+    needs: [preflight, data]
+    if: always() && needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Dispatch wekker-england
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+        run: |
+          recent=$(date -u -d '25 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          pending=$(gh run list -R "$REPO" --workflow wekker-england.yml --limit 10 --json status,createdAt --jq "[.[] | select(.status != \"completed\" and .createdAt >= \"$recent\")] | length" || echo 0)
+          if [ "${pending:-0}" -gt 0 ]; then
+            echo "A wekker is already waiting; no second chain."
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run wekker-england.yml -R "$REPO" --ref "$REF" || true
+            for wait in 1 2 3 4 5 6; do
+              sleep 10
+              seen=$(gh run list -R "$REPO" --workflow wekker-england.yml --limit 5 --json createdAt --jq "[.[] | select(.createdAt >= \"$since\")] | length" || echo 0)
+              if [ "${seen:-0}" -gt 0 ]; then
+                echo "Wekker set: the next run starts in about fifteen minutes."
+                exit 0
+              fi
+            done
+            echo "::warning::Attempt $attempt: the wekker run did not appear; trying again."
+          done
+          echo "::error::Could not set the wekker. The schedule (:17 and :47) or the next push restarts the chain."
+          exit 1

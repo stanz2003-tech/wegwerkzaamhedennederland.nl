@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# build output
+web/dist/
+
+# generated data (pipeline output for local dev)
+web/public/data/
+pipeline/out/
+pipeline/tmp/
+
+# The pipeline's state and the uploader's local manifest copy. England commits neither: the state
+# lives in a private R2 bucket (infra/state-r2.mjs) and the uploader trusts the manifest in R2.
+pipeline/state/
+pipeline/cache/
+
+# generated page lists copied out of pipeline/static
+web/public/lists/
+
+# local env and secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/

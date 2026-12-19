@@ -1,0 +1,134 @@
+# Builds the England site (england/web) and deploys it to its own Cloudflare Pages project.
+# Runs on pushes to main that touch the site, four times a day (pages carry a snapshot of the data
+# in their HTML, and "tonight" needs an afternoon build; the minor works change every 6 hours),
+# or manually. Data is never deployed here: it goes to R2 through Data England.
+name: Deploy England
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "england/web/**"
+      - "england/pipeline/static/**"
+      - "england/package.json"
+      - "england/package-lock.json"
+      - ".github/workflows/deploy-england.yml"
+  schedule:
+    - cron: "23 4,10,15,20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-england
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  deployments: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  preflight:
+    name: Check configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - name: Are the England settings there?
+        id: check
+        env:
+          EN_DATA_BASE: ${{ vars.EN_DATA_BASE }}
+          EN_PAGES_PROJECT: ${{ vars.EN_PAGES_PROJECT }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          # Only main goes live: a run started by hand on another branch would deploy that branch.
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deploy England deploys from main only; this run is on $GITHUB_REF. Nothing was deployed."
+            exit 0
+          fi
+          missing=""
+          [ -z "$EN_DATA_BASE" ] && missing="$missing EN_DATA_BASE(variable)"
+          [ -z "$EN_PAGES_PROJECT" ] && missing="$missing EN_PAGES_PROJECT(variable)"
+          [ -z "$CLOUDFLARE_ACCOUNT_ID" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID(secret)"
+          [ -z "$CLOUDFLARE_API_TOKEN" ] && missing="$missing CLOUDFLARE_API_TOKEN(secret)"
+          if [ -n "$missing" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deploy England is not configured yet:$missing (england/docs/handleiding.md). Nothing was deployed."
+            exit 0
+          fi
+          case "$EN_DATA_BASE" in
+            https://*/) ;;
+            *) echo "::error::EN_DATA_BASE must start with https:// and end with a slash, e.g. https://data.example.co.uk/v1/" ; exit 1 ;;
+          esac
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Build and deploy England to Cloudflare Pages
+    needs: preflight
+    if: needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATA_BASE: ${{ vars.EN_DATA_BASE }}
+      CF_PAGES_PROJECT: ${{ vars.EN_PAGES_PROJECT }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: england/package-lock.json
+
+      - name: Install dependencies
+        working-directory: england
+        run: npm ci --no-audit --no-fund
+
+      - name: Build site
+        working-directory: england
+        env:
+          VITE_DATA_BASE: ${{ vars.EN_DATA_BASE }}
+          VITE_ROUTING_URL: ${{ vars.EN_ROUTING_URL }}
+        run: npm run build -w @roadworks/web
+
+      - name: Ensure the Pages project exists
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects"
+          status=$(curl -sS -o project.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "${api}/${CF_PAGES_PROJECT}")
+          if [ "$status" = "200" ]; then
+            echo "Pages project '${CF_PAGES_PROJECT}' exists."
+            exit 0
+          fi
+          if [ "$status" != "404" ] && ! grep -q '"code": *8000007' project.json; then
+            echo "::error::Cloudflare API returned HTTP $status while looking up the Pages project:"
+            cat project.json
+            exit 1
+          fi
+          echo "Creating Pages project '${CF_PAGES_PROJECT}' (production branch: main)."
+          curl -sS --fail-with-body -X POST "$api" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
+            --data "{\"name\":\"${CF_PAGES_PROJECT}\",\"production_branch\":\"main\"}" > create.json
+          jq -e '.success == true' create.json > /dev/null || { cat create.json; exit 1; }
+          echo "Created. Add the custom domain in the Cloudflare dashboard (Workers & Pages > project > Custom domains)."
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          wranglerVersion: "4"
+          command: pages deploy england/web/dist --project-name=${{ vars.EN_PAGES_PROJECT }} --branch=main --commit-dirty=true --commit-hash=${{ github.sha }}

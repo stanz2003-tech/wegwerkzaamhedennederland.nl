@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Roadworks and road closures near you: live map of England</title>
+    <meta
+      name="description"
+      content="Can I get through? Road closures, roadworks and incidents in England on one live map, from Street Manager, National Highways and TfL."
+    />
+    <link rel="canonical" href="https://www.roadworksengland.co.uk/" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta name="google-adsense-account" content="ca-pub-2154960775763414" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Roadworks England" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:title" content="Roadworks and road closures near you: live map of England" />
+    <meta
+      property="og:description"
+      content="See at a glance which roads are closed and where the roadworks are. Open data from Street Manager, National Highways and TfL on one map."
+    />
+    <meta property="og:url" content="https://www.roadworksengland.co.uk/" />
+    <meta property="og:image" content="https://www.roadworksengland.co.uk/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Can I get through? Roadworks England: road closures and roadworks in England on one map" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Roadworks and road closures near you: live map of England" />
+    <meta
+      name="twitter:description"
+      content="See at a glance which roads are closed and where the roadworks are."
+    />
+    <meta name="theme-color" content="#15171b" />
+
+    <!-- Same as templates/partials/head-theme.html: the theme and the saved-places row
+         (ui/saved-places.ts) are set before the first paint. -->
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;}}catch(e){}try{var s=JSON.parse(localStorage.getItem('roadworks:places')||'[]'),n=0,i,p=location.pathname.replace(/\/?$/,'/'),r=/^\/((road|area|roadworks|region)\/[a-z0-9]+(-[a-z0-9]+)*|street\/[a-z0-9]+(-[a-z0-9]+)*\/[a-z0-9]+(-[a-z0-9]+)*)\/$/;for(i=0;i<s.length&&i<6;i++){if(s[i]&&typeof s[i].href==='string'&&r.test(s[i].href)&&typeof s[i].name==='string'&&s[i].name&&s[i].href!==p){n++;}}if(n){document.documentElement.dataset.saved=String(n);}}catch(e){}})();</script>
+
+    <link rel="preload" href="/fonts/ibm-plex-sans-latin-868a235a.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Roadworks England",
+        "url": "https://www.roadworksengland.co.uk/",
+        "logo": "https://www.roadworksengland.co.uk/logo.png",
+        "email": "info@roadworksengland.co.uk"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Roadworks England",
+        "url": "https://www.roadworksengland.co.uk/",
+        "inLanguage": "en-GB",
+        "description": "Road closures, roadworks and incidents in England on one map, from the open data of Street Manager, National Highways and Transport for London.",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://www.roadworksengland.co.uk/?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
+  </head>
+
+  <body class="app-body">
+    <!-- ui/panel-layout.ts takes these over, so following one never scrolls the page away from
+         the map (without JS they are plain fragment links). -->
+    <a class="skip-link" href="#search-input" data-skip>Skip to search</a>
+    <a class="skip-link" href="#list-heading" data-skip>Skip to the notices</a>
+
+    <header class="topbar" data-topbar>
+      <a class="brand" href="/" aria-label="Roadworks England: go to the map">
+        <svg class="brand__mark" viewBox="0 0 120 88" width="36" height="26" aria-hidden="true" focusable="false"><defs><clipPath id="hm-board"><rect x="6" y="8" width="108" height="32" rx="4"/></clipPath></defs><path d="M30 24L17 82M30 24L43 82M90 24L77 82M90 24L103 82" stroke="#ffc917" stroke-width="8" stroke-linecap="round" fill="none"/><rect x="6" y="8" width="108" height="32" rx="4" fill="#ffc917"/><path d="M22 8H38L6 40H-10ZM54 8H70L38 40H22ZM86 8H102L70 40H54ZM118 8H134L102 40H86Z" fill="#1b1b1f" clip-path="url(#hm-board)"/><rect x="6" y="8" width="108" height="32" rx="4" fill="none" stroke="#ffc917" stroke-width="3.5"/></svg>
+        <span class="brand__word">Roadworks</span>
+        <span class="brand__sub">England</span>
+      </a>
+      <p class="topbar__tagline">Road closures and roadworks in England on one map</p>
+      <span class="live" data-live hidden></span>
+      <nav class="topbar__nav" id="topbar-nav" data-nav aria-label="Main navigation">
+        <ul>
+          <li><a href="/">Map</a></li>
+          <li><a href="/road-closures/">Road closures</a></li>
+          <li><a href="/today/">Today</a></li>
+          <li><a href="/this-weekend/">This weekend</a></li>
+          <li><a href="/roads/">Roads</a></li>
+          <li><a href="/places/">Places</a></li>
+          <li><a href="/help/">Help</a></li>
+          <li><a href="/about/">About</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Dark or light theme"></button>
+      <button
+        class="menu-toggle"
+        type="button"
+        data-menu-toggle
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="topbar-nav"
+      ></button>
+    </header>
+
+    <main id="main" class="app">
+      <div class="app__stage" data-stage>
+        <!-- The panel comes before the map in the DOM, so keyboard and screen-reader users reach
+             search and the answer before the map canvas. Both are absolutely positioned
+             in the stage, so nothing moves on screen. -->
+        <aside class="panel" data-panel aria-labelledby="panel-heading">
+          <button class="panel__handle" type="button" data-sheet-handle aria-label="Expand panel">
+            <span class="panel__grip" aria-hidden="true"></span>
+          </button>
+          <!-- Phone only, while a notice is open: Back and Share ride in the grip row, so the
+               verdict starts right under the date field (ui/panel-layout.ts). -->
+          <div class="panel__detailbar" data-detail-bar hidden>
+            <button type="button" class="btn btn--ghost panel__detail-btn" data-panel-back></button>
+            <button type="button" class="btn btn--ghost panel__detail-btn" data-panel-share aria-label="Share this notice"></button>
+          </div>
+          <!-- ONE scroll container for everything below the grip: search and "When?" stay sticky
+               at its top, the answer, the filters and the whole list scroll under them. -->
+          <div class="panel__scroll" data-panel-scroll>
+            <div class="panel__sticky" data-panel-sticky>
+              <h2 class="sr-only" id="panel-heading">Can I get through?</h2>
+              <div class="panel__row">
+                <div data-search></div>
+              </div>
+              <div data-when></div>
+            </div>
+            <div class="panel__stale" data-stale hidden></div>
+            <nav class="saved-places panel__saved" id="saved-places" aria-labelledby="saved-places-title">
+              <p class="saved-places__label" id="saved-places-title">Your places</p>
+              <ul class="chips chips--badges" data-saved-list></ul>
+            </nav>
+            <!-- Zoomed out to all of England: the motorways with a closure, each a button into road
+                 mode, right under the header so it is in view on a phone's half-open sheet. -->
+            <div class="panel__roads closed-roads" data-closed-roads hidden></div>
+            <!-- Route mode (ui/route-controller.ts): the "Plan a route" bar, its form, the route card. -->
+            <div class="panel__route" id="route-panel" data-route hidden></div>
+            <div class="panel__answer" data-answer hidden></div>
+            <!-- The answer for the view (the verdict sentence) comes before the filters. -->
+            <div class="panel__bar">
+              <p class="panel__summary" data-summary>Loading notices…</p>
+              <div class="panel__tools">
+                <div data-sort></div>
+                <div data-legend></div>
+              </div>
+            </div>
+            <details class="panel__filters" data-filters>
+              <summary class="panel__filters-summary" data-filters-summary>Filters · all kinds</summary>
+              <div class="panel__filters-body">
+                <div data-cats></div>
+                <div class="panel__relevance">
+                  <div data-relevant></div>
+                  <button type="button" class="panel__hidden" data-hidden hidden></button>
+                </div>
+              </div>
+            </details>
+            <!-- The one live region of the page (ui/announce.ts): a short answer after a user action,
+                 never the list or the counts, and never after panning or the refresh. -->
+            <p class="sr-only" role="status" data-announce></p>
+            <h2 class="sr-only" id="list-heading" tabindex="-1">Notices</h2>
+            <div class="panel__body" data-panel-body>
+              <div class="panel__view" data-list></div>
+              <!-- The one ad of the map page stands inside an opened notice, under its answer
+                   (ui/panel-ad.ts). ui/detail.ts writes the notice around this slot and never takes
+                   it out; it is empty and without height until a notice is opened. -->
+              <div class="panel__view panel__view--detail" data-detail hidden><div class="ad-slot ad-slot--panel" data-ad-slot="panel" data-detail-break aria-hidden="true"></div></div>
+              <a class="panel__more" href="#about-the-map" data-scroll-explainer>More about this map <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+        </aside>
+
+        <section class="map" aria-label="Map of England with roadworks and road closures">
+          <div class="map__canvas" id="map" data-map></div>
+          <div class="map__notice" data-map-error hidden></div>
+          <a class="map__explainer" href="#about-the-map" data-scroll-explainer>How to read the map <span aria-hidden="true">↓</span></a>
+          <noscript>
+            <div class="map__notice is-visible">
+              <p class="map__notice-title">The map needs JavaScript.</p>
+              <p>
+                Without JavaScript the map cannot work, but the lists by road and by area can:
+                <a href="/roads/">roads</a>, <a href="/areas/">areas</a>,
+                <a href="/road-closures/">road closures</a> and <a href="/today/">today</a>.
+              </p>
+            </div>
+          </noscript>
+        </section>
+      </div>
+
+      <section class="home" id="about-the-map" aria-labelledby="home-title">
+        <div class="home__inner">
+          <div class="home__lead">
+            <h1 class="home__title" id="home-title" tabindex="-1">Can I get through? Road closures and roadworks in England on one map</h1>
+            <p class="home__text">
+              Choose at the top of the panel when you want to drive. The map and the list then give one verdict
+              per notice: <strong>road closed</strong>, <strong>closed in one direction</strong>,
+              <strong>open, delays possible</strong> (with what you will notice: temporary traffic lights, a closed
+              lane, a lower speed limit) or <strong>no disruption</strong>. Search for a road number or a place and
+              you see only that, with the answer at the top.
+            </p>
+            <div class="home__cards">
+              <article class="home__card">
+                <h2 class="home__card-title">How to read the map</h2>
+                <ul class="home__pills" aria-label="What the colours mean">
+                  <li><span class="vpill vpill--closed vpill--sm"><span class="vpill__icon" aria-hidden="true"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>Road closed</span><span>You can't get through; follow the diversion. Red with white dashes on the map.</span></li>
+                  <li><span class="vpill vpill--one-way vpill--sm"><span class="vpill__dot" aria-hidden="true"></span>Closed in one direction</span><span>One direction is closed. The other way is open unless it has its own notice. Arrows on the line point the closed way.</span></li>
+                  <li><span class="vpill vpill--delays vpill--sm"><span class="vpill__dot" aria-hidden="true"></span>Open, delays possible</span><span>You can get through, with traffic lights, a closed lane, a narrower road or a lower speed limit. A closed slip road leaves the main road itself open.</span></li>
+                  <li><span class="vpill vpill--unclear vpill--sm"><span class="vpill__dot" aria-hidden="true"></span>Impact unclear</span><span>The notice doesn't say clearly whether you can get through. Don't assume you can.</span></li>
+                  <li><span class="vpill vpill--clear vpill--sm"><span class="vpill__dot" aria-hidden="true"></span>No disruption</span><span>The works don't take up any of the road.</span></li>
+                  <li><span class="vpill vpill--other-traffic vpill--sm"><span class="vpill__dot" aria-hidden="true"></span>Doesn't apply to you</span><span>Only for other road users, such as a closed footpath. Faded or hidden.</span></li>
+                </ul>
+                <p>Incidents keep their own colour. A dashed blue line is the diversion of an opened notice.</p>
+              </article>
+              <article class="home__card">
+                <h2 class="home__card-title">Looking ahead</h2>
+                <p>
+                  Under <strong>When?</strong> you choose now, today, tomorrow, this weekend or an exact date and time.
+                  The map then shows what applies at that moment. Works that only run at night or on some days count
+                  only within those hours once the highway authority has published them.
+                </p>
+                <p>
+                  Every major road has its own page with a seven-day strip: <a href="/roads/">all roads</a>, for
+                  example <a href="/road/m25/">the M25</a> or <a href="/road/a1/">the A1</a>.
+                </p>
+              </article>
+              <article class="home__card">
+                <h2 class="home__card-title">Where the data comes from</h2>
+                <p>
+                  Straight from the highway authorities and utility companies through the Department for Transport's
+                  Street Manager, from National Highways for motorways and major A roads, and from Transport for
+                  London. We fetch this open data every 20 minutes and put it on this map without a manual step.
+                  The background map is OpenFreeMap, built on OpenStreetMap.
+                </p>
+                <p>
+                  Roadworks England is independent and not an official source: on the road, always follow the signs.
+                  <a href="/about/">About this site</a> · <a href="/data-sources/">data sources</a> ·
+                  <a href="/faq/">FAQ</a>.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <nav class="home__links" aria-labelledby="home-links-title">
+            <h2 class="home__h2" id="home-links-title">Lists by road, area and day</h2>
+            <ul class="home__linklist">
+              <li>
+                <a href="/roads/"><strong>All roads</strong><span>Motorways and major A roads, each with its own page</span></a>
+              </li>
+              <li>
+                <a href="/areas/"><strong>All areas</strong><span>Counties, cities and London boroughs from A to Z</span></a>
+              </li>
+              <li>
+                <a href="/places/"><strong>All places</strong><span>Towns and villages with works on their streets</span></a>
+              </li>
+              <li>
+                <a href="/road-closures/"><strong>Road closures</strong><span>Roads and carriageways closed right now</span></a>
+              </li>
+              <li><a href="/today/"><strong>Today</strong><span>Everything on the roads today</span></a></li>
+              <li><a href="/tonight/"><strong>Tonight</strong><span>Overnight closures on motorways and A roads</span></a></li>
+              <li>
+                <a href="/this-weekend/"><strong>This weekend</strong><span>Weekend closures and major works</span></a>
+              </li>
+              <li>
+                <a href="/help/"><strong>Help</strong><span>Reading a notice, diversions and weekend closures</span></a>
+              </li>
+              <li>
+                <a href="/faq/"><strong>FAQ</strong><span>Reporting a mistake, apps and permits</span></a>
+              </li>
+            </ul>
+            <p class="home__updated" data-home-updated>Loading the latest data…</p>
+
+            <section class="home__popular" aria-labelledby="home-popular-title">
+              <h2 class="home__h2" id="home-popular-title">Busy roads and areas</h2>
+              <ul class="home__popular-roads" aria-label="Roads">
+                <li><a class="badge badge--m" href="/road/m25/" title="Roadworks on the M25">M25</a></li>
+                <li><a class="badge badge--m" href="/road/m1/" title="Roadworks on the M1">M1</a></li>
+                <li><a class="badge badge--m" href="/road/m6/" title="Roadworks on the M6">M6</a></li>
+                <li><a class="badge badge--a" href="/road/a1/" title="Roadworks on the A1">A1</a></li>
+              </ul>
+              <ul class="home__popular-places" aria-label="Areas">
+                <li><a href="/area/birmingham/">Birmingham</a></li>
+                <li><a href="/area/manchester/">Manchester</a></li>
+                <li><a href="/area/leeds/">Leeds</a></li>
+                <li><a href="/area/bristol/">Bristol</a></li>
+                <li><a href="/area/kent/">Kent</a></li>
+                <li><a href="/area/surrey/">Surrey</a></li>
+                <li><a href="/area/essex/">Essex</a></li>
+                <li><a href="/area/hampshire/">Hampshire</a></li>
+              </ul>
+            </section>
+          </nav>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer__inner">
+        <p class="footer__independent"><strong>Independent. Not a government website.</strong></p>
+        <p class="footer__attribution">Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Roadworks: contains public sector information licensed under the Open Government Licence v3.0 · Powered by TfL Open Data · Contains OS data © Crown copyright and database rights 2026 · MapLibre</p>
+        <nav class="footer__nav" aria-label="About this site">
+          <a href="/about/">About</a>
+          <a href="/help/">Help</a>
+          <a href="/faq/">FAQ</a>
+          <a href="/roads/">Roads</a>
+          <a href="/areas/">Areas</a>
+          <a href="/places/">Places</a>
+          <a href="/whats-new/">What's new</a>
+          <a href="/data-sources/">Data sources</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/cookies/">Cookies</a>
+          <a href="/disclaimer/">Disclaimer</a>
+          <a href="/contact/">Contact</a>
+          <a href="#" data-cmp-open>Cookie settings</a>
+        </nav>
+        <p class="footer__note">
+          The data comes from England's highway authorities, utility companies, National Highways and Transport for
+          London, and is refreshed every 20 minutes. On the road, always follow the signs and any instructions from
+          traffic officers and the police.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

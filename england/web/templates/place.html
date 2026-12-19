@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<!-- @head -->
+</head>
+<body data-page="place" data-place-kind="{{kind}}" data-place-name="{{name}}" data-area="{{area}}" data-area-slug="{{areaSlug}}" data-region-code="{{regionCode}}" data-lon="{{lon}}" data-lat="{{lat}}">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- @header -->
+<main id="main" class="page page--wide">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      {{#each crumbs}}<li><a href="{{href}}">{{name}}</a></li>
+      {{/each}}<li aria-current="page">{{crumbCurrent}}</li>
+    </ol>
+  </nav>
+
+<!-- @saved-places -->
+
+  <header class="entity-hero entity-hero--compact entity-hero--place">
+    <div class="entity-hero__text">
+      <h1>{{heading}}</h1>
+      <p class="entity-hero__meta">
+        <span>{{kicker}}</span>
+        <span class="entity-hero__sep" aria-hidden="true">·</span>
+        <span>Page updated <time id="entity-updated" datetime="{{buildIso}}">{{buildLabel}}</time></span>
+      </p>
+      <button class="btn btn--secondary save-place" type="button" data-save-place data-name="{{name}}" aria-pressed="false"><svg class="save-place__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span data-save-label>Save this place</span></button>
+    </div>
+  </header>
+
+  <section class="entity-forecast" id="entity-forecast" {{#if hasSnapshot}}data-reserve{{else}}data-pending{{/if}} aria-label="Can I get through {{name}}?">{{#if hasSnapshot}}<div class="forecast__answer forecast-snapshot">{{{snapshotAnswer}}}</div>{{else}}<div class="forecast-pending" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only">Loading the answer.</p>{{/if}}</section>
+
+  {{#if weekendA}}<p class="weekend-line"><strong class="weekend-line__q">{{weekendQ}}</strong> <span data-weekend-answer>{{weekendA}}</span> <a class="weekend-line__link" href="/this-weekend/">All closures this weekend</a></p>{{/if}}
+
+  {{#if hasQuickLinks}}<nav class="quick-links" aria-labelledby="quick-links-title">
+    <p class="quick-links__label" id="quick-links-title">{{quickLinksTitle}}</p>
+    <ul class="chips chips--badges">
+      {{#each quickLinks}}<li><a class="{{cls}}" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>
+  </nav>{{/if}}
+
+  <section class="entity-live" aria-label="Closures and roadworks in {{name}}">
+    <div class="entity-mapcol">
+      <div id="entity-map" class="entity-map">
+        <p class="entity-map__fallback">Map of the notices in {{name}}. <a href="{{mapHref}}">Open {{name}} on the full map</a>.</p>
+      </div>
+      <a class="btn btn--secondary entity-mapcol__open" id="entity-map-link" href="{{mapHref}}">On the full map</a>
+    </div>
+    <div class="ad-row">
+      <div class="ad-slot ad-slot--article ad-slot--top" data-ad-slot="top" aria-hidden="true"></div>
+      <div class="ad-slot ad-slot--article ad-slot--side" data-ad-slot="side" aria-hidden="true"></div>
+    </div>
+    <div id="entity-list" class="entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}>{{{snapshotList}}}<div class="ad-slot ad-slot--article ad-slot--feed" data-ad-slot="feed" data-list-break aria-hidden="true"></div></div>
+    <div id="entity-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
+  </section>
+
+  <section class="road-questions" id="road-questions" aria-labelledby="rq-title"{{#unless hasQuestions}} hidden{{/unless}}>
+    <h2 class="road-questions__title" id="rq-title">Is anything closed in {{name}}?</h2>
+    <div id="road-questions-body">{{{questionsHtml}}}</div>
+  </section>
+
+  {{#if hasMinor}}<section class="minor-works" id="minor-works" aria-labelledby="minor-title">
+    <h2 class="minor-works__title" id="minor-title">{{minorTitle}}</h2>
+    <p class="minor-works__lead">{{minorLead}}</p>
+    <div class="minor-works__list entity-list">{{{minorHtml}}}</div>
+  </section>{{/if}}
+
+  {{#if hasClosedStreets}}<nav class="closed-streets" aria-labelledby="closed-streets-title">
+    <h2 class="closed-streets__title" id="closed-streets-title">{{closedStreetsTitle}}</h2>
+    <p class="closed-streets__note">Closed to traffic for two weeks or longer. Each street has its own page: until when it is closed and how to get round it.</p>
+    <ul class="chips">
+      {{#each closedStreets}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>
+  </nav>{{/if}}
+
+  <div class="ad-slot ad-slot--article" data-ad-slot="article" aria-hidden="true"></div>
+
+  <article class="prose prose--entity">
+    <div class="prose__body">
+    <section class="entity-about" aria-labelledby="about-title">
+      <h2 id="about-title">About {{name}}</h2>
+      <div class="entity-about__intro">{{{intro}}}</div>
+    </section>
+    <p>What <strong>Road closed</strong>, <strong>Closed in one direction</strong> and <strong>Open, delays possible</strong> mean, and how to read a notice, is in <a href="/help/reading-a-roadworks-notice/">How to read a roadworks notice</a>; how to find your way round a closure is in <a href="/help/diversions/">Diversions</a>. Why a closure is sometimes missing from the map is in the <a href="/faq/">FAQ</a>.</p>
+    </div>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions about {{name}}</h2>
+      {{#each faq}}<details class="faq__item">
+        <summary>{{q}}</summary>
+        <div class="faq__answer"><p>{{{a}}}</p></div>
+      </details>
+      {{/each}}
+    </section>
+  </article>
+
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">Nearby</h2>
+    {{#if hasNearbyRoads}}<h3 class="related__sub">{{nearbyRoadsTitle}}</h3>
+    <ul class="related__list chips chips--badges">
+      {{#each nearbyRoads}}<li><a class="badge badge--{{badgeClass}}" href="{{href}}" title="{{road}} closures">{{road}}</a></li>
+      {{/each}}
+    </ul>{{/if}}
+    {{#if hasRelatedAreas}}<h3 class="related__sub">{{relatedAreasTitle}}</h3>
+    <ul class="related__list chips">
+      {{#each relatedAreas}}<li><a class="chip chip--area" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>{{/if}}
+    {{#if hasRelatedPlaces}}<h3 class="related__sub">{{relatedPlacesTitle}}</h3>
+    <ul class="related__list chips">
+      {{#each relatedPlaces}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
+      {{/each}}
+    </ul>{{/if}}
+    <p class="related__more"><a href="/places/">All towns and areas</a> · <a href="/roads/">roads</a> · <a href="/road-closures/">current road closures</a></p>
+  </section>
+</main>
+<!-- @footer -->
+<script type="module" src="/src/pages/place.ts"></script>
+</body>
+</html>

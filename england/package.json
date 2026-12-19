@@ -1,0 +1,23 @@
+{
+  "name": "roadworks-england",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Roadworks and road closures in England on one map, from open data. Sister site of wegwerkzaamhedennederland.nl; self-contained so it can move to its own repository.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "pipeline",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "data": "node pipeline/bin/run.js --out web/public/data --state pipeline/state --floor 0",
+    "dev": "npm run dev -w @roadworks/web",
+    "build": "npm run build -w @roadworks/web",
+    "preview": "npm run preview -w @roadworks/web",
+    "typecheck": "npm run typecheck -w @roadworks/web",
+    "test": "npm test -w @roadworks/pipeline && npm test -w @roadworks/web"
+  }
+}

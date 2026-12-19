@@ -1,0 +1,11 @@
+{
+  "name": "@roadworks/pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fetches open roadworks data for England and converts it to the compact data files of the site.",
+  "scripts": {
+    "start": "node bin/run.js",
+    "test": "node --test --experimental-test-coverage \"--test-coverage-include=src/**/*.js\" \"test/**/*.test.js\""
+  }
+}

@@ -1,0 +1,2144 @@
+[
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-238555",
+  "url": "/Road/All/Disruption/TIMS-238555",
+  "point": "[-0.098252,51.593518]",
+  "severity": "Moderate",
+  "ordinal": 6,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A1080] Westbury Avenue (Both directions) between [A105] Green Lanes and Crawley Road - Road is closed due to Thames Water works. ",
+  "currentUpdate": "Use an alternative route. There are no reported delays on diversion.",
+  "currentUpdateDateTime": "2026-12-07T16:33:01Z",
+  "corridorIds": [],
+  "startDateTime": "2026-11-23T16:56:00Z",
+  "endDateTime": "2026-12-11T23:59:00Z",
+  "lastModifiedTime": "2026-12-07T16:33:01Z",
+  "levelOfInterest": "High",
+  "location": "[A1080] WESTBURY AVENUE (N15 ,N22 ,N8 ) (Haringey)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.098252,
+    51.593518
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      -0.1037507742,
+      51.5906832159
+     ],
+     [
+      -0.1037230623,
+      51.5905497201
+     ],
+     [
+      -0.1036331229,
+      51.5904273246
+     ],
+     [
+      -0.1034890257,
+      51.5903270104
+     ],
+     [
+      -0.1033036987,
+      51.5902577773
+     ],
+     [
+      -0.1029314696,
+      51.5902282129
+     ],
+     [
+      -0.1027241809,
+      51.5902662624
+     ],
+     [
+      -0.102544281,
+      51.590340843
+     ],
+     [
+      -0.0952560744,
+      51.5945351061
+     ],
+     [
+      -0.0946023188,
+      51.5949396926
+     ],
+     [
+      -0.0944504203,
+      51.5950873267
+     ],
+     [
+      -0.0944009861,
+      51.5952378696
+     ],
+     [
+      -0.0944476234,
+      51.5954107925
+     ],
+     [
+      -0.09457332,
+      51.5955430137
+     ],
+     [
+      -0.0947943338,
+      51.5956516341
+     ],
+     [
+      -0.0950652657,
+      51.5956993092
+     ],
+     [
+      -0.0953448678,
+      51.5956787806
+     ],
+     [
+      -0.095590572,
+      51.5955931737
+     ],
+     [
+      -0.0962368017,
+      51.5951944595
+     ],
+     [
+      -0.1032553028,
+      51.5911757699
+     ],
+     [
+      -0.1036353266,
+      51.5909174564
+     ],
+     [
+      -0.1037507742,
+      51.5906832159
+     ]
+    ]
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A1080] WESTBURY AVENUE (N15 ,N22 ,N8)",
+    "closure": "Closed",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.103176,51.590497],[-0.103316,51.590376]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.102709,51.590878],[-0.102164,51.591184]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.103029,51.590673],[-0.103044,51.590615]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.103044,51.590615],[-0.103176,51.590497]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.096812,51.594259],[-0.096588,51.594385]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.095826,51.59482],[-0.095656,51.594918]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.103029,51.590673],[-0.102939,51.590733]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.100697,51.592024],[-0.100446,51.592168]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.102164,51.591184],[-0.100697,51.592024]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.098407,51.593335],[-0.096812,51.594259]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.095656,51.594918],[-0.095122,51.595251]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.102939,51.590733],[-0.102709,51.590878]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.100307,51.592247],[-0.098407,51.593335]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.100446,51.592168],[-0.100377,51.592208]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.100377,51.592208],[-0.100307,51.592247]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.096588,51.594385],[-0.09633,51.594532]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.09633,51.594532],[-0.095826,51.59482]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 238555,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-200007",
+  "url": "/Road/All/Disruption/TIMS-200007",
+  "point": "[-0.087718,51.512021]",
+  "severity": "Minimal",
+  "ordinal": 25,
+  "category": "Works",
+  "subCategory": "Borough works",
+  "comments": "King William Street (Southbound) at the junction of Lombard Street - Road closed to facilitate highway authority works.",
+  "currentUpdate": "Use an alternative route. Delays are possible on diversion. ",
+  "currentUpdateDateTime": "2026-12-06T22:24:44Z",
+  "corridorIds": [
+   "bishopsgate cross route"
+  ],
+  "startDateTime": "2024-07-08T07:00:00Z",
+  "endDateTime": "2027-02-01T19:00:00Z",
+  "lastModifiedTime": "2026-12-06T22:24:45Z",
+  "levelOfInterest": "Medium",
+  "location": "KING WILLIAM STREET (EC3V,EC4N,EC4R) (City of London)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.087718,
+    51.512021
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "KING WILLIAM STREET (EC3V,EC4N,EC4R)",
+    "closure": "Closed",
+    "directions": "Southbound",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.088143,51.51247],[-0.088264,51.512631]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.087512,51.511713],[-0.087758,51.512023]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.088403,51.512798],[-0.088458,51.512879]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.087758,51.512023],[-0.087868,51.51215]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.088264,51.512631],[-0.088403,51.512798]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.087375,51.511549],[-0.087512,51.511713]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.086923,51.510975],[-0.087155,51.511294]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.086923,51.510975],[-0.086663,51.510914]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.087155,51.511294],[-0.087375,51.511549]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.087868,51.51215],[-0.088143,51.51247]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 200007,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-216408",
+  "url": "/Road/All/Disruption/TIMS-216408",
+  "point": "[-0.13886,51.530139]",
+  "severity": "Minimal",
+  "ordinal": 30,
+  "category": "Works",
+  "subCategory": "Network Rail works",
+  "comments": "[A400] Hampstead Road (Both directions) at the junction of Robert Street - Various restrictions in place, including temporary signals, for HS2 works. Additionally, Varndell Street is closed in both directions.",
+  "currentUpdate": "Use an alternative route.  Delays are possible on diversion. ",
+  "currentUpdateDateTime": "2026-12-06T22:28:53Z",
+  "corridorIds": [
+   "inner ring"
+  ],
+  "startDateTime": "2022-08-11T07:00:00Z",
+  "endDateTime": "2027-07-31T22:59:00Z",
+  "lastModifiedTime": "2026-12-06T22:28:53Z",
+  "levelOfInterest": "Medium",
+  "location": "[A400] HAMPSTEAD ROAD (NW1 ) (Camden)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.13886,
+    51.530139
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "VARNDELL STREET (NW1)",
+    "closure": "Closed",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.139329,51.529382],[-0.139706,51.529387]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.140359,51.529397],[-0.140458,51.529398]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.138708,51.529373],[-0.139218,51.52938]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.139218,51.52938],[-0.139329,51.529382]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.139706,51.529387],[-0.140359,51.529397]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.140749,51.529403],[-0.141613,51.529417]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.140458,51.529398],[-0.140749,51.529403]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 216408,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239353",
+  "url": "/Road/All/Disruption/TIMS-239353",
+  "point": "[-0.336607,51.580077]",
+  "severity": "Moderate",
+  "ordinal": 4,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[B458] College Road (Both directions) between [B457] Station Road and Kymberley Road - Temporary traffic signals in use for Thames Water works. ",
+  "currentUpdate": "There are no reported delays.  ",
+  "currentUpdateDateTime": "2026-12-07T19:20:17Z",
+  "corridorIds": [],
+  "startDateTime": "2026-12-07T09:30:00Z",
+  "endDateTime": "2026-12-08T16:00:00Z",
+  "lastModifiedTime": "2026-12-07T19:20:17Z",
+  "levelOfInterest": "High",
+  "location": "[B458] COLLEGE ROAD (HA1 ) (Harrow)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.336607,
+    51.580077
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-236361",
+  "url": "/Road/All/Disruption/TIMS-236361",
+  "point": "[-0.004133,51.506783]",
+  "severity": "Moderate",
+  "ordinal": 2,
+  "category": "Works",
+  "subCategory": "TfL works",
+  "comments": "[A102] Blackwall Tunnel (Southbound) at the junction of [A12] Blackwall Tunnel Northern Approach - The tunnel is closed southbound due to works, from 22:00 on Friday until 05:00 on the following Tuesday on the following dates: Friday 04 December to Tuesday 08 December, Friday 11 December to Tuesday 15 December.",
+  "currentUpdate": "Use an alternative route. Traffic is flowing well on diversion.",
+  "currentUpdateDateTime": "2026-12-07T18:54:51Z",
+  "corridorIds": [
+   "blackwall tunnel"
+  ],
+  "startDateTime": "2026-12-11T22:00:00Z",
+  "endDateTime": "2026-12-15T05:00:00Z",
+  "lastModifiedTime": "2026-12-07T19:58:31Z",
+  "levelOfInterest": "High",
+  "location": "[A102] BLACKWALL TUNNEL (E14 ,SE10 ) (Greenwich,Tower Hamlets)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.004133,
+    51.506783
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A102] BLACKWALL TUNNEL (E14 ,SE10)",
+    "closure": "Open",
+    "directions": "Southbound",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.005539,51.508073],[-0.005455,51.507999]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.005187,51.507744],[-0.004595,51.507197]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.000205,51.504244],[0.000934,51.50384]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.003801,51.506452],[-0.003699,51.506373]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.005386,51.507926],[-0.005303,51.507853]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.005303,51.507853],[-0.005187,51.507744]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.005455,51.507999],[-0.005386,51.507926]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.003699,51.506373],[-0.002043,51.505427]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.004595,51.507197],[-0.003801,51.506452]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.000934,51.50384],[0.002016,51.501426]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.002,51.501331],[0.001976,51.501189]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.006576,51.50907],[-0.005539,51.508073]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.002016,51.501426],[0.002,51.501331]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.001976,51.501189],[0.001968,51.501132]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.002043,51.505427],[0.000205,51.504244]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.001968,51.501132],[0.001908,51.500734]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 236361,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-11T22:00:00Z",
+    "endTime": "2026-12-15T05:00:00Z"
+   }
+  ]
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239348",
+  "url": "/Road/All/Disruption/TIMS-239348",
+  "point": "[-0.28314,51.376845]",
+  "severity": "Minimal",
+  "ordinal": 67,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A3] Hook Rise North (Both directions) at the junction of Princes Avenue - The road is closed due to utility works.",
+  "currentUpdate": "Use an alternative route. There are no reported delays on diversion. ",
+  "currentUpdateDateTime": "2026-12-07T19:13:05Z",
+  "corridorIds": [
+   "a3"
+  ],
+  "startDateTime": "2026-12-07T16:01:00Z",
+  "endDateTime": "2026-12-12T23:59:00Z",
+  "lastModifiedTime": "2026-12-07T19:13:24Z",
+  "levelOfInterest": "Low",
+  "location": "[A3] HOOK RISE NORTH (KT5 ,KT6 ) (Kingston upon Thames)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.28314,
+    51.376845
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A3] HOOK RISE NORTH (KT5 ,KT6)",
+    "closure": "Open",
+    "directions": "Both directions",
+    "sourceSystemId": 239348,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-237462",
+  "url": "/Road/All/Disruption/TIMS-237462",
+  "point": "[-0.15332,51.504823]",
+  "severity": "Moderate",
+  "ordinal": 3,
+  "category": "Planned events",
+  "subCategory": "Community event",
+  "comments": "Winter Wonderland  - Hyde Park - [A4202] Park Lane (All approaches) at Hyde Park - Winter Wonderland is taking place at this location.",
+  "currentUpdate": "Traffic is flowing well. ",
+  "currentUpdateDateTime": "2026-12-07T19:19:15Z",
+  "corridorIds": [
+   "inner ring"
+  ],
+  "startDateTime": "2026-12-07T09:00:00Z",
+  "endDateTime": "2026-12-07T23:59:00Z",
+  "lastModifiedTime": "2026-12-07T19:19:57Z",
+  "levelOfInterest": "High",
+  "location": "[A4202] PARK LANE (W1J ,W1K ) (Westminster)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.15332,
+    51.504823
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-08T09:00:00Z",
+    "endTime": "2026-12-08T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-09T09:00:00Z",
+    "endTime": "2026-12-09T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-10T09:00:00Z",
+    "endTime": "2026-12-10T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-11T09:00:00Z",
+    "endTime": "2026-12-11T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-12T09:00:00Z",
+    "endTime": "2026-12-12T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2027-01-01T09:00:00Z",
+    "endTime": "2027-01-01T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2027-01-02T09:00:00Z",
+    "endTime": "2027-01-02T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2027-01-03T09:00:00Z",
+    "endTime": "2027-01-03T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-26T09:00:00Z",
+    "endTime": "2026-12-26T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-27T09:00:00Z",
+    "endTime": "2026-12-27T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-28T09:00:00Z",
+    "endTime": "2026-12-28T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-29T09:00:00Z",
+    "endTime": "2026-12-29T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-30T09:00:00Z",
+    "endTime": "2026-12-30T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-31T09:00:00Z",
+    "endTime": "2026-12-31T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-19T09:00:00Z",
+    "endTime": "2026-12-19T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-20T09:00:00Z",
+    "endTime": "2026-12-20T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-21T09:00:00Z",
+    "endTime": "2026-12-21T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-22T09:00:00Z",
+    "endTime": "2026-12-22T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-23T09:00:00Z",
+    "endTime": "2026-12-23T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-24T09:00:00Z",
+    "endTime": "2026-12-24T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-13T09:00:00Z",
+    "endTime": "2026-12-13T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-14T09:00:00Z",
+    "endTime": "2026-12-14T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-15T09:00:00Z",
+    "endTime": "2026-12-15T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-16T09:00:00Z",
+    "endTime": "2026-12-16T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-17T09:00:00Z",
+    "endTime": "2026-12-17T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-18T09:00:00Z",
+    "endTime": "2026-12-18T23:59:00Z"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.RoadDisruptionSchedule, Tfl.Api.Presentation.Entities",
+    "startTime": "2026-12-07T09:00:00Z",
+    "endTime": "2026-12-07T23:59:00Z"
+   }
+  ]
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239230",
+  "url": "/Road/All/Disruption/TIMS-239230",
+  "point": "[-0.033,51.475891]",
+  "severity": "Moderate",
+  "ordinal": 1,
+  "category": "Asset issues",
+  "subCategory": "Traffic signal fault",
+  "comments": "[A2] New Cross Road (All approaches) at the junction of [A20] Amersham Road - Traffic signals are out of order. ",
+  "currentUpdate": "Use caution on approach. Traffic is flowing well. ",
+  "currentUpdateDateTime": "2026-12-07T19:07:52Z",
+  "corridorIds": [
+   "a2"
+  ],
+  "startDateTime": "2026-12-04T20:19:23Z",
+  "endDateTime": "2026-12-04T23:59:59Z",
+  "lastModifiedTime": "2026-12-07T19:07:52Z",
+  "levelOfInterest": "High",
+  "location": "[A2] NEW CROSS ROAD (SE14 ,SE8 ) (Lewisham)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.033,
+    51.475891
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239354",
+  "url": "/Road/All/Disruption/TIMS-239354",
+  "point": "[-0.203761,51.561824]",
+  "severity": "Minimal",
+  "ordinal": 24,
+  "category": "Hazards",
+  "subCategory": "Fire",
+  "comments": "[A41] Hendon Way (Southbound) at the junction of [A407] Cricklewood Lane - The lanes three and four (of four) are blocked due to a vehicle fire. ",
+  "currentUpdate": "Traffic is flowing well. ",
+  "currentUpdateDateTime": "2026-12-07T19:15:38Z",
+  "corridorIds": [
+   "a41"
+  ],
+  "startDateTime": "2026-12-07T18:36:31Z",
+  "endDateTime": "2026-12-07T23:59:59Z",
+  "lastModifiedTime": "2026-12-07T19:42:37Z",
+  "levelOfInterest": "Medium",
+  "location": "[A41] HENDON WAY (NW11 ,NW2 ,NW3 ) (Barnet)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.203761,
+    51.561824
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A41] HENDON WAY (NW11 ,NW2 ,NW3)",
+    "closure": "Open",
+    "directions": "Southbound",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.203644,51.561416],[-0.203762,51.561555]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.203762,51.561555],[-0.205013,51.563676]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 239354,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239215",
+  "url": "/Road/All/Disruption/TIMS-239215",
+  "point": "[-0.146737,51.49413]",
+  "severity": "Minimal",
+  "ordinal": 31,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A3214] Buckingham Palace Road (All directions) at the junction of [A3213] Eccleston Street - Temporary traffic lights in operation to facilitate utility work.",
+  "currentUpdate": "Traffic is flowing well. ",
+  "currentUpdateDateTime": "2026-12-07T19:18:27Z",
+  "corridorIds": [
+   "inner ring"
+  ],
+  "startDateTime": "2026-12-06T09:30:00Z",
+  "endDateTime": "2026-12-13T23:59:00Z",
+  "lastModifiedTime": "2026-12-07T19:18:41Z",
+  "levelOfInterest": "Medium",
+  "location": "[A3214] BUCKINGHAM PALACE ROAD (SW1E ,SW1V ,SW1W ) (Westminster)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.146737,
+    51.49413
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A3213] ECCLESTON STREET (SW1W ,SW1X)",
+    "closure": "Closed",
+    "directions": "Westbound",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.148975,51.495065],[-0.149296,51.495322]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.149911,51.495781],[-0.150366,51.496108]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.149575,51.495533],[-0.149911,51.495781]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.147532,51.494363],[-0.148568,51.494769]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.150836,51.496416],[-0.151328,51.496721]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.149296,51.495322],[-0.149575,51.495533]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.147406,51.49433],[-0.147532,51.494363]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.148568,51.494769],[-0.148975,51.495065]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.150366,51.496108],[-0.150836,51.496416]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.146815,51.494148],[-0.147406,51.49433]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 239215,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-238249",
+  "url": "/Road/All/Disruption/TIMS-238249",
+  "point": "[-0.071624,51.584091]",
+  "severity": "Minimal",
+  "ordinal": 48,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A503] Broad Lane (Both directions) at the junction of [A10] High Road - Temporary signals due to Thames Water works. Also access into and out Talbot Road and Rangemoor Road are closed. ",
+  "currentUpdate": "Delays are possible ",
+  "currentUpdateDateTime": "2026-12-06T22:42:23Z",
+  "corridorIds": [
+   "a10"
+  ],
+  "startDateTime": "2026-11-27T00:01:00Z",
+  "endDateTime": "2026-12-14T19:00:00Z",
+  "lastModifiedTime": "2026-12-06T22:42:23Z",
+  "levelOfInterest": "Low",
+  "location": "[A503] BROAD LANE (N15 ) (Haringey)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.071624,
+    51.584091
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "RANGEMOOR ROAD (N15)",
+    "closure": "Closed",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.069854,51.584048],[-0.069799,51.583764]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.069799,51.583764],[-0.06977,51.5837]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 238249,
+    "sourceSystemKey": "TIMS"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "TALBOT ROAD (N15)",
+    "closure": "Closed",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.069882,51.584418],[-0.069877,51.58439]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.069877,51.58439],[-0.069854,51.584048]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.069959,51.584847],[-0.069882,51.584418]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.069998,51.585066],[-0.069959,51.584847]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.070131,51.585689],[-0.069998,51.585066]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 238249,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-218924",
+  "url": "/Road/All/Disruption/TIMS-218924",
+  "point": "[0.059826,51.493773]",
+  "severity": "Minimal",
+  "ordinal": 39,
+  "category": "Works",
+  "subCategory": "TfL works",
+  "comments": "[A206] Woolwich Church Street (Both directions) at the junction of [A206] Woolwich Ferry Roundabout - Various restrictions in place to facilitate the installation of a segregated cycle lane.",
+  "currentUpdate": "Delays are possible.",
+  "currentUpdateDateTime": "2026-12-06T20:58:22Z",
+  "corridorIds": [],
+  "startDateTime": "2025-10-24T16:30:00Z",
+  "endDateTime": "2027-07-31T22:59:00Z",
+  "lastModifiedTime": "2026-12-06T20:58:22Z",
+  "levelOfInterest": "Medium",
+  "location": "[A206] WOOLWICH CHURCH STREET (SE18 ) (Greenwich)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    0.059826,
+    51.493773
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A206] WOOLWICH HIGH STREET (SE18)",
+    "closure": "Open",
+    "directions": "Eastbound",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.063206,51.493815],[0.063289,51.493833]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.063289,51.493833],[0.064004,51.493956]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.065748,51.493655],[0.065805,51.493767]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.065832,51.493618],[0.065748,51.493655]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.061618,51.493755],[0.061894,51.493676]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.064004,51.493956],[0.064205,51.493943]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.064205,51.493943],[0.065711,51.4938]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.06258,51.493684],[0.063206,51.493815]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.065711,51.4938],[0.065805,51.493767]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.061894,51.493676],[0.06258,51.493684]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 218924,
+    "sourceSystemKey": "TIMS"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A206] WOOLWICH CHURCH STREET (SE18 ,SE7)",
+    "closure": "Open",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.05311,51.492779],[0.052885,51.492739]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054049,51.492765],[0.053808,51.492786]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.055594,51.492891],[0.054988,51.492807]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.057862,51.493507],[0.058013,51.493559]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.046664,51.492442],[0.045976,51.492545]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.047366,51.492377],[0.046947,51.492416]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.048614,51.492274],[0.047665,51.492357]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.050613,51.492128],[0.05041,51.492136]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.052885,51.492739],[0.052206,51.492515]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054606,51.492774],[0.054421,51.492775]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054988,51.492807],[0.054837,51.49279]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.0558,51.492923],[0.055705,51.492908]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.059817,51.493702],[0.060783,51.493832]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.053403,51.492803],[0.05311,51.492779]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.056394,51.492976],[0.057862,51.493507]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.045535,51.492539],[0.045363,51.492682]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.045976,51.492545],[0.045717,51.492549]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.05041,51.492136],[0.048614,51.492274]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.051373,51.492237],[0.050942,51.492143]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.053808,51.492786],[0.053403,51.492803]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054253,51.492752],[0.054049,51.492765]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.0558,51.492923],[0.056077,51.492951]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.05163,51.492308],[0.051373,51.492237]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.052206,51.492515],[0.05163,51.492308]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.056394,51.492976],[0.056077,51.492951]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.047665,51.492357],[0.047366,51.492377]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.050942,51.492143],[0.050773,51.492136]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.058013,51.493559],[0.059817,51.493702]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.045717,51.492549],[0.045535,51.492539]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.046947,51.492416],[0.046664,51.492442]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.050773,51.492136],[0.050613,51.492128]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054421,51.492775],[0.054253,51.492752]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054606,51.492774],[0.054837,51.49279]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.055705,51.492908],[0.055594,51.492891]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 218924,
+    "sourceSystemKey": "TIMS"
+   },
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A206] WOOLWICH CHURCH STREET (SE18 ,SE7)",
+    "closure": "Open",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.05311,51.492779],[0.052885,51.492739]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054049,51.492765],[0.053808,51.492786]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.055594,51.492891],[0.054988,51.492807]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.057862,51.493507],[0.058013,51.493559]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.046664,51.492442],[0.045976,51.492545]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.047366,51.492377],[0.046947,51.492416]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.048614,51.492274],[0.047665,51.492357]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.050613,51.492128],[0.05041,51.492136]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.052885,51.492739],[0.052206,51.492515]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054606,51.492774],[0.054421,51.492775]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054988,51.492807],[0.054837,51.49279]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.0558,51.492923],[0.055705,51.492908]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.059817,51.493702],[0.060783,51.493832]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.053403,51.492803],[0.05311,51.492779]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.056394,51.492976],[0.057862,51.493507]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.045535,51.492539],[0.045363,51.492682]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.045976,51.492545],[0.045717,51.492549]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.05041,51.492136],[0.048614,51.492274]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.051373,51.492237],[0.050942,51.492143]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.053808,51.492786],[0.053403,51.492803]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054253,51.492752],[0.054049,51.492765]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.0558,51.492923],[0.056077,51.492951]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.05163,51.492308],[0.051373,51.492237]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.052206,51.492515],[0.05163,51.492308]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.056394,51.492976],[0.056077,51.492951]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.047665,51.492357],[0.047366,51.492377]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.050942,51.492143],[0.050773,51.492136]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.058013,51.493559],[0.059817,51.493702]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.045717,51.492549],[0.045535,51.492539]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.046947,51.492416],[0.046664,51.492442]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.050773,51.492136],[0.050613,51.492128]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054421,51.492775],[0.054253,51.492752]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.054606,51.492774],[0.054837,51.49279]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.055705,51.492908],[0.055594,51.492891]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 218924,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-236121",
+  "url": "/Road/All/Disruption/TIMS-236121",
+  "point": "[-0.064343,51.440928]",
+  "severity": "Minimal",
+  "ordinal": 56,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A205] Lordship Lane (Northbound) at the junction of Sydenham Hill - The bus lane is closed to facilitate repairs to a burst water main.",
+  "currentUpdate": "Delays are possible.",
+  "currentUpdateDateTime": "2026-12-06T21:15:37Z",
+  "corridorIds": [
+   "a205"
+  ],
+  "startDateTime": "2026-10-24T23:30:00Z",
+  "endDateTime": "2026-12-08T19:00:00Z",
+  "lastModifiedTime": "2026-12-06T21:16:08Z",
+  "levelOfInterest": "Low",
+  "location": "[A205] LORDSHIP LANE (SE21 ,SE22 ,SE23 ) (Lewisham,Southwark)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.064343,
+    51.440928
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "SYDENHAM RISE (SE23)",
+    "closure": "Closed",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.063517,51.438605],[-0.063142,51.438976]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.061705,51.440283],[-0.061614,51.440374]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.063567,51.438562],[-0.063517,51.438605]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062782,51.439318],[-0.062891,51.439213]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062675,51.43943],[-0.062294,51.439795]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062294,51.439795],[-0.062186,51.439893]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062186,51.439893],[-0.062056,51.440002]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062782,51.439318],[-0.062726,51.439372]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062726,51.439372],[-0.062675,51.43943]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.061769,51.440231],[-0.061705,51.440283]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.063142,51.438976],[-0.062978,51.43913]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.063738,51.438457],[-0.063567,51.438562]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.06293,51.439175],[-0.062891,51.439213]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062056,51.440002],[-0.061769,51.440231]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.061614,51.440374],[-0.061641,51.440552]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.062978,51.43913],[-0.06293,51.439175]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 236121,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239310",
+  "url": "/Road/All/Disruption/TIMS-239310",
+  "point": "[-0.129324,51.465719]",
+  "severity": "Minimal",
+  "ordinal": 64,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A3] Clapham Road (Southbound) at the junction of [B221] Bedford Road - Lane one (of two) is closed due to emergency gas works. In addition, Bedford Road is closed northbound at the junction. ",
+  "currentUpdate": "Traffic is flowing well. Use an alternative route.",
+  "currentUpdateDateTime": "2026-12-07T19:39:27Z",
+  "corridorIds": [
+   "a24"
+  ],
+  "startDateTime": "2026-12-07T09:16:00Z",
+  "endDateTime": "2026-12-12T23:59:00Z",
+  "lastModifiedTime": "2026-12-07T19:39:47Z",
+  "levelOfInterest": "Low",
+  "location": "[A3] CLAPHAM ROAD (SW4 ,SW9 ) (Lambeth)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.129324,
+    51.465719
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[B221] BEDFORD ROAD (SW4 ,SW9)",
+    "closure": "Closed",
+    "directions": "Northbound",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129398,51.464927],[-0.129399,51.464395]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129387,51.463935],[-0.129394,51.46371]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129389,51.464287],[-0.129379,51.46417]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129379,51.46417],[-0.129387,51.463935]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129397,51.46513],[-0.129694,51.465338]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129397,51.46513],[-0.129398,51.464927]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129394,51.46371],[-0.129377,51.463154]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[-0.129399,51.464395],[-0.129389,51.464287]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 239310,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-210389",
+  "url": "/Road/All/Disruption/TIMS-210389",
+  "point": "[-0.221845,51.515699]",
+  "severity": "Minimal",
+  "ordinal": 22,
+  "category": "Works",
+  "subCategory": "TfL works",
+  "comments": "[A40] Westway (Eastbound) at the junction of [A3220] West Cross Route - The exit slip road to the Northern Roundabout is closed to facilitate repair works. ",
+  "currentUpdate": "Use an alternative route. Delays are possible on diversion. ",
+  "currentUpdateDateTime": "2026-12-06T22:40:20Z",
+  "corridorIds": [
+   "a40"
+  ],
+  "startDateTime": "2026-11-04T13:50:00Z",
+  "endDateTime": "2027-06-30T16:00:00Z",
+  "lastModifiedTime": "2026-12-06T22:40:20Z",
+  "levelOfInterest": "Medium",
+  "location": "[A40] WESTWAY (W10 ,W12 ) (Hammersmith & Fulham,Kensington & Chelsea)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.221845,
+    51.515699
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239334",
+  "url": "/Road/All/Disruption/TIMS-239334",
+  "point": "[-0.252123,51.620483]",
+  "severity": "Minimal",
+  "ordinal": 75,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A1] Watford Way (Southbound) at the junction of Northway Crescent - The footpath is blocked due to Cadent Gas works. ",
+  "currentUpdate": "Traffic is flowing well. ",
+  "currentUpdateDateTime": "2026-12-07T16:37:07Z",
+  "corridorIds": [
+   "a41"
+  ],
+  "startDateTime": "2026-12-07T14:29:00Z",
+  "endDateTime": "2026-12-11T23:59:00Z",
+  "lastModifiedTime": "2026-12-07T16:37:07Z",
+  "levelOfInterest": "Low",
+  "location": "[A1] WATFORD WAY (NW7 ) (Barnet)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.252123,
+    51.620483
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-232622",
+  "url": "/Road/All/Disruption/TIMS-232622",
+  "point": "[-0.109282,51.531861]",
+  "severity": "Minimal",
+  "ordinal": 47,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "[A501] Pentonville Road (Both directions) at the junction of Baron Street - Contraflow in place for Thames Water works.",
+  "currentUpdate": "Delays are possible. ",
+  "currentUpdateDateTime": "2026-12-06T22:21:37Z",
+  "corridorIds": [
+   "a1",
+   "inner ring"
+  ],
+  "startDateTime": "2026-09-09T23:00:00Z",
+  "endDateTime": "2026-12-18T19:00:00Z",
+  "lastModifiedTime": "2026-12-06T22:21:37Z",
+  "levelOfInterest": "Low",
+  "location": "[A501] PENTONVILLE ROAD (EC1V ,N1 ,WC1X ) (Islington)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.109282,
+    51.531861
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-238929",
+  "url": "/Road/All/Disruption/TIMS-238929",
+  "point": "[-0.214323,51.465613]",
+  "severity": "Moderate",
+  "ordinal": 7,
+  "category": "Works",
+  "subCategory": "Borough works",
+  "comments": "[A219] Putney High Street (All approaches) at the junction of [B306] Lower Richmond Road - Road restricted due to Local Borough Works. ",
+  "currentUpdate": "There are no reported delays.",
+  "currentUpdateDateTime": "2026-12-07T19:03:55Z",
+  "corridorIds": [],
+  "startDateTime": "2026-11-30T16:00:00Z",
+  "endDateTime": "2027-03-04T23:59:00Z",
+  "lastModifiedTime": "2026-12-07T19:06:24Z",
+  "levelOfInterest": "High",
+  "location": "[A219] PUTNEY HIGH STREET (SW15 ) (Wandsworth)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.214323,
+    51.465613
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ }
+]

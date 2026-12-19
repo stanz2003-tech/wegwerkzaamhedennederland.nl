@@ -1,0 +1,43 @@
+{
+  "name": "Roadworks England",
+  "longName": "Roadworks England",
+  "tagline": "Road closures and roadworks in England on one map",
+  "url": "https://www.roadworksengland.co.uk",
+  "dataBase": "/data/",
+  "contactEmail": "info@roadworksengland.co.uk",
+  "locale": "en-GB",
+  "ogImage": "/og-image.png",
+  "refreshMinutes": 20,
+  "planningRefreshMinutes": 20,
+  "owner": {
+    "name": "Stan Zegwaard",
+    "address": "",
+    "city": "Almkerk",
+    "country": "the Netherlands",
+    "kvk": "",
+    "btw": ""
+  },
+  "ads": {
+    "enabled": true,
+    "adsenseClient": "ca-pub-2154960775763414",
+    "slots": {
+      "panel": "",
+      "list": "",
+      "article": "",
+      "top": "",
+      "side": "",
+      "feed": ""
+    }
+  },
+  "seo": {
+    "alwaysIndex": []
+  },
+  "indexnow": {
+    "key": "52002af18f5db619d8b4ba02712f7faa"
+  },
+  "analytics": {
+    "provider": "cloudflare",
+    "token": ""
+  },
+  "attribution": "Map: OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors · Roadworks: contains public sector information licensed under the Open Government Licence v3.0 · Powered by TfL Open Data · Contains OS data © Crown copyright and database rights 2026 · MapLibre"
+}
