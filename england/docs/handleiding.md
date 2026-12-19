@@ -28,6 +28,13 @@ gratis limieten van Cloudflare en GitHub (§14).
 
 Overal waar `<domein>` staat, vul je je eigen domein in, bijvoorbeeld `roadworksengland.co.uk`.
 
+> **Stand op 19 december 2026.** Klaar: §1 (gekocht bij Cloudflare), §2 helemaal, §3.1 t/m 3.5
+> (buckets, adres `data.roadworksengland.co.uk`, CORS, Cache Rule), §4 helemaal (de ontvanger
+> draait op `https://roadworks-england-receiver.stanz2003.workers.dev`) en §11 (info@ stuurt door
+> naar je Gmail). De twee sleutels van §4.5 staan in `roadworks-england-sleutels.txt` op je
+> bureaublad, niet in de repository. Nog te doen door jou: §3.6 (R2-sleutel), §5 (Street
+> Manager), §6, §7 en §8.
+
 ---
 
 ## 1. Domein kopen

@@ -23,8 +23,8 @@ preview_urls = false
 [[d1_databases]]
 binding = "DB"
 database_name = "roadworks-england-receiver"
-# Filled in once by the owner after `wrangler d1 create` (an id, not a secret).
-database_id = "REPLACE-WITH-THE-ID-FROM-WRANGLER-D1-CREATE"
+# Created on 19 Dec 2026 with `wrangler d1 create` (an id, not a secret).
+database_id = "0a139ce2-6782-4ec7-a55b-9f77a869efa8"
 
 # Keeps the receiver's log lines (refusals, failures): dashboard > Workers & Pages > Logs.
 # Invocation logs are off: they record the request URL, and the /sns/ path holds SNS_KEY.
