@@ -11,6 +11,8 @@ updated: 2026-12-19
 
 ## December 2026
 
+**19 december** — Een straat krijgt nu pas een eigen pagina als ze **een maand of langer dicht is voor auto's** (was twee weken). Zo blijven de pagina's langer bestaan en vind je ze ook via Google terug. Is een afsluiting voorbij, dan kom je via het adres van de straatpagina voortaan op de pagina van de plaats, waar staat wat er nu speelt, in plaats van op een foutmelding.
+
 **19 december** — Een plaats met dezelfde naam als haar gemeente, zoals Utrecht, Amsterdam of Aalten, heeft geen aparte pagina meer naast die van de gemeente: beide lieten bijna dezelfde lijst zien. Wie de plaatspagina opent, komt nu op de [gemeentepagina](/gemeente/utrecht/), met alles van de plaats zelf en van de andere kernen erbij. Plaatsen als De Meern of Bredevoort houden hun eigen pagina. Verder kan een andere website onze pagina's niet meer binnen de eigen pagina tonen.
 
 **15 december** — Het kaartje met het goedkoopste uur voor stroom onder de kaart van een weg of plaats is weer weg. Op de kaart staat de advertentie in een geopende melding nu verder van de knoppen, zodat je er niet per ongeluk op tikt als je "Route hiernaartoe" wilt.

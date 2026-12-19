@@ -15,12 +15,14 @@ import type { EntityItem, ItemProperties } from './types';
 import { slugify } from './types';
 
 /**
- * A closure shorter than this gets no page of its own: it stays on the page of its place. Two
- * weeks, because a new page needs days to reach Google: the page of a one-week closure would be
- * gone again before anyone found it. On 2026-12-04: 1,747 streets at 7 days, 1,569 at 14
- * (1,466 without the ones that are only closed in blocks).
+ * A closure shorter than this gets no page of its own: it stays on the page of its place. A new
+ * page needs days to reach Google: the page of a one-week closure would be gone again before
+ * anyone found it. On 2026-12-04: 1,747 streets at 7 days, 1,569 at 14 (1,466 without the ones
+ * that are only closed in blocks). Raised from 14 to 30 days on 2026-12-19 to cut the churn of
+ * pages that appear and vanish within weeks: on 17 December Search Console mailed about the 404s
+ * of street pages whose closure had ended (since then those redirect, scripts/lib/street-redirects.mjs).
  */
-export const STREET_MIN_CLOSURE_DAYS = 14;
+export const STREET_MIN_CLOSURE_DAYS = 30;
 
 const DAY_MS = 86_400_000;
 
@@ -86,7 +88,7 @@ export function earnsStreetPage(p: Pick<ItemProperties, 'cat' | 'imp' | 'veh' | 
   if (!EARNING.has(p.cat) || !isCarClosure(p)) return false;
   // A measure that varies over time (nightly blocks, phases) carries the heaviest verdict of its
   // whole timeline: "dicht" may be two nights out of three weeks. It shows on a street page, but
-  // the promise "closed for two weeks or longer" has to come from a melding that is closed throughout.
+  // the promise "closed for 30 days or longer" has to come from a melding that is closed throughout.
   if (p.per === true) return false;
   const start = Date.parse(p.start);
   if (!Number.isFinite(start)) return false;
