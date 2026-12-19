@@ -6,7 +6,7 @@ wegwerkzaamheden en afsluitingen in Engeland op één kaart, met een pagina per 
 `england/` van deze repository. Wat nog ontbreekt zijn de dingen die alleen jij kunt doen:
 een domein kopen, accounts koppelen, sleutels aanmaken en één aanmelding bij de Britse overheid.
 
-**Kosten:** alleen het domein (± € 10 per jaar voor een `.co.uk`). Al het andere valt binnen de
+**Kosten:** alleen het domein (± € 5 per jaar voor een `.co.uk` bij Cloudflare). Al het andere valt binnen de
 gratis limieten van Cloudflare en GitHub (§14).
 
 **Tijd:** ± 2 uur werk, verspreid over een paar dagen, omdat de aanmelding bij Street Manager
@@ -32,35 +32,31 @@ Overal waar `<domein>` staat, vul je je eigen domein in, bijvoorbeeld `roadworks
 
 ## 1. Domein kopen
 
-Op 9 december 2026 waren deze namen nog vrij (gecontroleerd in het openbare register van Nominet
-en Verisign; een naam kan intussen weg zijn):
+Gekozen op 19 december 2026: **roadworksengland.co.uk**, in de lijn van je andere sites
+(wegwerkzaamhedennederland.nl en wegwerkzaamhedenbelgie.be). Die naam staat al in de code.
 
-| Naam | Waarom |
-|---|---|
-| **roadworksengland.co.uk** (advies) | precies wat mensen zoeken ("roadworks" + plaats); `.co.uk` vertrouwen Britten het meest |
-| roadworksmap.co.uk | kort, maar zegt niet dat het over Engeland gaat |
-| localroadworks.co.uk | past bij de plaats- en straatpagina's |
-| roadworksahead.co.uk | herkenbaar verkeersbord, minder duidelijk als zoekterm |
-| roadworksengland.com | alleen als extra, om de naam te beschermen (niet nodig) |
+1.1 Koop de naam bij Cloudflare, in hetzelfde account als de Nederlandse site: dashboard →
+**Domains** → **Registrations** → **Buy domain** → typ `roadworksengland.co.uk` → **Add to cart**
+→ **Continue to checkout**. Je vult zelf je contactgegevens (de eigenaar van het domein) en je
+betaalgegevens in. Cloudflare rekent de kostprijs: $ 5,30 per jaar op 19 december 2026, ook bij
+verlengen (TransIP vroeg € 24,99 plus btw per jaar). Iedereen mag een `.co.uk` kopen; je hoeft
+niet in het Verenigd Koninkrijk te wonen.
 
-1.1 Koop de naam bij TransIP (waar ook wegwerkzaamhedennederland.nl staat) of bij een andere
-registrar. Iedereen mag een `.co.uk` kopen; je hoeft niet in het Verenigd Koninkrijk te wonen.
-
-1.2 Kies je een andere naam dan `roadworksengland.co.uk`, zeg het tegen Claude: die past dan
-`england/web/site.config.json` aan (`url` en `contactEmail`). Dat is de enige plek waar de naam
-staat.
+1.2 Kies je toch een andere naam, zeg het tegen Claude: die past dan de naam in de site aan
+(`england/web/site.config.json` en een handvol andere bestanden, met de tests).
 
 ---
 
 ## 2. Domein in Cloudflare
 
 Dit gaat net als bij de Nederlandse site (`docs/handleiding.md` §3), in hetzelfde
-Cloudflare-account.
+Cloudflare-account. **Gekocht bij Cloudflare (§1.1)?** Dan staat het domein er al: sla 2.1 en
+2.2 over en begin bij 2.3.
 
 2.1 Cloudflare-dashboard → **Add a domain** → typ `<domein>` → plan **Free** → Cloudflare toont
 twee *nameservers*.
 
-2.2 TransIP → je domein → **Nameservers** → vervang ze door de twee van Cloudflare → opslaan.
+2.2 Je registrar (bijvoorbeeld TransIP) → je domein → **Nameservers** → vervang ze door de twee van Cloudflare → opslaan.
 Na een paar minuten tot een paar uur staat het domein in Cloudflare op **Active**.
 
 2.3 Domein → **SSL/TLS** → *Overview* → **Full (strict)**. Daarna **SSL/TLS** → *Edge
