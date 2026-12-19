@@ -97,7 +97,9 @@ describe('analytics without a token', () => {
     assert.equal(run({ provider: 'other', token: 'abc' }), false);
     assert.equal(run(undefined), false);
     if (site.analytics.token === '') assert.deepEqual(created, []);
-    // With a token the beacon is the only thing added.
+    // With a token the beacon is the only thing added. Count from zero: the configured token
+    // (live since 19 Dec 2026) already added one beacon in the first run above.
+    created.length = 0;
     assert.equal(run({ provider: 'cloudflare', token: 'abc' }), true);
     assert.equal(created.filter((c) => c === 'script').length, 1);
   });
