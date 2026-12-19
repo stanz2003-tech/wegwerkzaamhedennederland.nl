@@ -136,9 +136,10 @@ describe('place titles', () => {
   it('keep the gemeente on a woonplaats and tell a same-named woonplaats from its gemeente', () => {
     assert.equal(placeTitle({ naam: 'Lexmond', gemeente: 'Vijfheerenlanden' }, 'woonplaats'), 'Wegwerkzaamheden Lexmond (Vijfheerenlanden): wat is dicht?');
     assert.equal(placeTitle({ naam: 'Eindhoven', gemeente: 'Eindhoven' }, 'woonplaats'), 'Wegwerkzaamheden Eindhoven (woonplaats): wat is nu dicht?');
-    // Aalten has four woonplaatsen, so both pages exist; Eindhoven has only its own and the
-    // woonplaats URL redirects to the gemeente (pages.mjs mergedWoonplaatsen).
-    assert.notEqual(ctx('/plaats/aalten/').title, ctx('/gemeente/aalten/').title);
+    // Since 2026-12-19 the woonplaats of the gemeente's name never has a page of its own, also
+    // when there are more (Aalten has four): it redirects to the gemeente (pages.mjs mergedWoonplaatsen).
+    assert.equal(model.byPath.has('/plaats/aalten/'), false);
+    assert.notEqual(ctx('/plaats/bredevoort/').title, ctx('/gemeente/aalten/').title);
   });
 });
 
@@ -241,7 +242,7 @@ describe('robots.txt', () => {
   it('no generated page links to a map URL that robots.txt blocks', () => {
     const blocked = /href="\/\?(?:id|c|b)=/;
     const bridge = [...model.byPath.keys()].find((p) => p.startsWith('/brug/'));
-    for (const path of ['/weg/a2/', '/weg/n201/', '/gemeente/s-hertogenbosch/', '/plaats/aalten/', bridge, '/afsluitingen/', '/dit-weekend/']) {
+    for (const path of ['/weg/a2/', '/weg/n201/', '/gemeente/s-hertogenbosch/', '/plaats/bredevoort/', bridge, '/afsluitingen/', '/dit-weekend/']) {
       const page = model.byPath.get(path);
       if (!page) continue;
       const html = renderPage(page, model, templates);
@@ -249,7 +250,7 @@ describe('robots.txt', () => {
     }
     const road = renderPage(model.byPath.get('/weg/a2/'), model, templates);
     assert.match(road, /id="entity-map-link" href="\/#weg=a2"/, 'road mode on the big map, after #');
-    assert.match(renderPage(model.byPath.get('/plaats/aalten/'), model, templates), /href="\/#c=[\d.]+,[\d.]+&amp;z=12"|href="\/#c=[\d.]+,[\d.]+&z=12"/);
+    assert.match(renderPage(model.byPath.get('/plaats/bredevoort/'), model, templates), /href="\/#c=[\d.]+,[\d.]+&amp;z=12"|href="\/#c=[\d.]+,[\d.]+&z=12"/);
   });
 });
 
