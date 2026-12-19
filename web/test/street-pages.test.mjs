@@ -276,8 +276,12 @@ describe('the street page', () => {
   });
 
   it('links back to its place and gemeente; a woonplaats merged into its gemeente has one link', () => {
-    assert.match(html, /<a href="\/plaats\/utrecht\/">/);
+    const meern = renderPage(model.byPath.get('/straat/meerndijk-de-meern/'), model, templates);
+    assert.match(meern, /<a href="\/plaats\/de-meern\/">/);
+    assert.match(meern, /<a href="\/gemeente\/utrecht\/">/);
+    // Since 2026-12-19 the woonplaats Utrecht redirects to the gemeente too (pages.mjs mergedWoonplaatsen).
     assert.match(html, /<a href="\/gemeente\/utrecht\/">/);
+    assert.doesNotMatch(html, /href="\/plaats\/utrecht\/"/, '/plaats/utrecht/ redirects to the gemeente page');
     const nieuwegein = renderPage(model.byPath.get('/straat/nedereindseweg-nieuwegein/'), model, templates);
     assert.match(nieuwegein, /<a href="\/gemeente\/nieuwegein\/">/);
     assert.doesNotMatch(nieuwegein, /href="\/plaats\/nieuwegein\/"/, '/plaats/nieuwegein/ redirects to the gemeente page');

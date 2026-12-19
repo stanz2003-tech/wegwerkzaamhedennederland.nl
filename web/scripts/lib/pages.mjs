@@ -101,17 +101,23 @@ export function loadContent(webRoot, warn = console.warn) {
 /* ------------------------------------------------------------------------------------------ */
 
 /**
- * Woonplaatsen whose page would repeat the gemeente page: the only woonplaats of a gemeente with
- * the same name (Alblasserdam, 's-Gravenhage: 74 of them). Both pages showed exactly the same
- * roadworks and competed for the same searches, so the gemeente page owns the name and the
- * woonplaats URL redirects to it (301, `_redirects`).
+ * Woonplaatsen whose page would repeat the gemeente page: the woonplaats of a gemeente with the
+ * same name. The gemeente page owns the name and the woonplaats URL redirects to it (301,
+ * `_redirects`). First (2026-10-20) only a gemeente's only woonplaats (Alblasserdam,
+ * 's-Gravenhage: 74), whose page showed exactly the same roadworks. Since 2026-12-19 also the
+ * namesake among several woonplaatsen (Utrecht beside De Meern and Vleuten, Aalten beside
+ * Bredevoort: ~150): after Google's December core update both pages competed for
+ * "wegwerkzaamheden utrecht" with nearly the same list, and the gemeente page lost 71% of its
+ * clicks. The gemeente page holds that kern's roadworks and those of the other kernen.
  * @returns {Map<object, object>} woonplaats → its gemeente
  */
 export function mergedWoonplaatsen(gemeenten, woonplaatsenByGemeente) {
   const merged = new Map();
   for (const g of gemeenten) {
-    const own = woonplaatsenByGemeente.get(g.code) ?? [];
-    if (own.length === 1 && normalizeName(own[0].naam) === normalizeName(g.naam)) merged.set(own[0], g);
+    const name = normalizeName(g.naam);
+    for (const w of woonplaatsenByGemeente.get(g.code) ?? []) {
+      if (normalizeName(w.naam) === name) merged.set(w, g);
+    }
   }
   return merged;
 }
@@ -518,8 +524,8 @@ function placeContext(model, page) {
   const href = mapHref(p.lon, p.lat, zoom);
   const gemeenteName = isGemeente ? p.naam : p.gemeente ?? gemeente?.naam ?? '';
   const gemeenteLink = !isGemeente && gemeente ? ` of op de pagina van de <a href="/gemeente/${escapeHtml(gemeente.slug)}/">gemeente ${escapeHtml(gemeenteName)}</a>` : '';
-  // All woonplaatsen, the merged one included: a gemeente that took over its only kern's page
-  // (Alblasserdam) is all the more the page for that name.
+  // All woonplaatsen, the merged one included: a gemeente that took over the page of its kern of
+  // the same name (Alblasserdam, Utrecht) is all the more the page for that name.
   const ownPlaces = isGemeente ? (model.index.woonplaatsenByGemeente.get(p.code) ?? []) : [];
   const naming = { sameNameKern: isGemeente && hasSameNameKern(p, ownPlaces) };
   const placeSnap = snapshotVars(model, page, href);

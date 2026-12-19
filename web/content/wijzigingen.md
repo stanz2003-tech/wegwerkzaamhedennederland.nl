@@ -6,10 +6,12 @@ description: Logboek van Wegwerk: nieuwe functies, verbeterde oordelen en herste
 heading: Wijzigingen
 kicker: Over deze site
 lead: Wegwerk wordt elke week beter. Hier staan de belangrijkste veranderingen, de nieuwste bovenaan. De verkeersgegevens zelf worden los daarvan elke {{refreshMinutes}} minuten (actueel beeld) en ongeveer elk kwartier (planning) vernieuwd; de pagina's per weg, plaats en brug twee keer per dag.
-updated: 2026-12-15
+updated: 2026-12-19
 ---
 
 ## December 2026
+
+**19 december** — Een plaats met dezelfde naam als haar gemeente, zoals Utrecht, Amsterdam of Aalten, heeft geen aparte pagina meer naast die van de gemeente: beide lieten bijna dezelfde lijst zien. Wie de plaatspagina opent, komt nu op de [gemeentepagina](/gemeente/utrecht/), met alles van de plaats zelf en van de andere kernen erbij. Plaatsen als De Meern of Bredevoort houden hun eigen pagina. Verder kan een andere website onze pagina's niet meer binnen de eigen pagina tonen.
 
 **15 december** — Het kaartje met het goedkoopste uur voor stroom onder de kaart van een weg of plaats is weer weg. Op de kaart staat de advertentie in een geopende melding nu verder van de knoppen, zodat je er niet per ongeluk op tikt als je "Route hiernaartoe" wilt.
 

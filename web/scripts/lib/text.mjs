@@ -457,8 +457,9 @@ export function hasSameNameKern(gemeente, woonplaatsen) {
 
 /**
  * `sameNameKern` (gemeente pages, see hasSameNameKern). A woonplaats keeps its gemeente in the
- * title: 70 woonplaats names occur twice. A woonplaats named like its gemeente (/plaats/eindhoven/)
- * says "(woonplaats)" instead, so it does not repeat the gemeente page's title.
+ * title: 70 woonplaats names occur twice. A woonplaats named like its gemeente has no page since
+ * 2026-12-19 (pages.mjs mergedWoonplaatsen); given one anyway, it says "(woonplaats)" instead of
+ * "Eindhoven (Eindhoven)".
  */
 export function placeTitle(place, kind, { sameNameKern = false } = {}) {
   const name = placeAlias(place.naam) || place.naam;
