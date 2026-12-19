@@ -98,7 +98,9 @@ jobs:
         working-directory: england
         env:
           VITE_DATA_BASE: ${{ vars.EN_DATA_BASE }}
-          VITE_ROUTING_URL: ${{ vars.EN_ROUTING_URL }}
+          # An England key of its own when there is one (handleiding §13); until then the shared
+          # Geoapify key of the Dutch and Belgian sites, whose origin list also names this domain.
+          VITE_ROUTING_URL: ${{ vars.EN_ROUTING_URL || vars.ROUTING_URL }}
         run: npm run build -w @roadworks/web
 
       - name: Ensure the Pages project exists

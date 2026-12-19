@@ -216,11 +216,16 @@ gov.uk (*Plan and manage roadworks information*). Onder *Registration and onboar
 staat een link naar de **Open Data registration page**. Daar meld je het adres aan en accepteer je
 de gebruiksvoorwaarden (*Terms of Use*).
 
-5.3 Vul in:
-- het adres uit §4.7 (met `/sns/<sleutel A>` erachter);
-- als ze naar onderwerpen (*topics*) vragen: **permit**. Meldt DfT je ook aan voor *activity* en
-  *section 58*, dan is dat geen probleem: de ontvanger bevestigt alleen *permit* en negeert de rest;
-- doel: een gratis website die wegwerkzaamheden in Engeland op een kaart toont.
+5.3 Het formulier heet *Create account*
+(`https://www.manage-roadworks.service.gov.uk/open-data-onboarding`). Vul in:
+- je naam, bij *Organisation* `Roadworks England`, en een e-mailadres (info@ van de site mag);
+- bij *topics* alleen **Permit**. Pas als je dat vakje aanvinkt, verschijnt het veld *Endpoint for
+  permit notifications*: daar komt het adres uit §4.7 (met `/sns/<sleutel A>` erachter). Meldt DfT
+  je ook aan voor *activity* en *section 58*, dan is dat geen probleem: de ontvanger bevestigt
+  alleen *permit* en negeert de rest;
+- bij gebruik **Commercial use** en **Data aggregation** (de site heeft advertenties);
+- het vinkje bij de voorwaarden, dan **Submit application**. DfT verwerkt de aanvraag binnen één
+  werkdag. Ingediend op 19 december 2026.
 
 5.4 Na de goedkeuring stuurt Amazon een bevestigingsbericht naar de ontvanger; die bevestigt
 zelf. Vanaf dat moment komen er berichten binnen (op een werkdag ± 50.000). Controle:
@@ -376,9 +381,11 @@ Auto ads op dezelfde manier als bij de Nederlandse site: **anker en zijbalken aa
 
 ## 13. Routeplanner (optioneel)
 
-De Engelse site heeft alleen een routeplanner als er een routedienst is die advertenties toestaat.
-De gratis server van FOSSGIS die de Nederlandse site eerst gebruikte, mag niet op een site met
-advertenties. Dus:
+Sinds 19 december 2026 gebruikt de Engelse site dezelfde Geoapify-sleutel als de Nederlandse en
+Belgische site (`ROUTING_URL`): in het Geoapify-project "Wegwerk" staat
+`^https://(www\.)?roadworksengland\.co\.uk$` bij de toegestane adressen. De drie sites delen dan de
+gratis limiet van 3.000 routes per dag. Wordt Engeland druk, maak dan een eigen sleutel; die gaat
+vóór de gedeelde:
 
 13.1 myprojects.geoapify.com → je bestaande account → **nieuw project** "Roadworks England" →
 kopieer de **API key**.
@@ -389,7 +396,7 @@ kopieer de **API key**.
 `https://api.geoapify.com/v1/routing?apiKey=<sleutel>` → **Actions** → **Deploy England** →
 **Run workflow**.
 
-Zonder deze variabele toont de site geen routeknop; de rest werkt gewoon.
+Zonder `EN_ROUTING_URL` én zonder `ROUTING_URL` toont de site geen routeknop; de rest werkt gewoon.
 
 ---
 
