@@ -29,7 +29,7 @@ const NOW = Date.parse('2026-12-04T12:00:00Z');
 
 const visibleText = (html) => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-/** A closure of the Nedereindseweg in Utrecht, 20 November to 18 December. */
+/** A closure of the Nedereindseweg in Utrecht, 10 November to 18 December. */
 const item = (props = {}, detail = {}) => {
   const id = props.id ?? 'T1';
   return {
@@ -38,7 +38,7 @@ const item = (props = {}, detail = {}) => {
       geometry: { type: 'LineString', coordinates: [[5.05, 52.06], [5.06, 52.064]] },
       properties: {
         id, cat: 'afsluiting', sub: 'roadClosed', sev: 2, title: 'Nedereindseweg, Utrecht', roadType: 'lokaal',
-        gemeente: 'Utrecht', woonplaats: 'Utrecht', prov: 'Utrecht', start: '2026-11-20T06:00:00Z', end: '2026-12-18T16:00:00Z',
+        gemeente: 'Utrecht', woonplaats: 'Utrecht', prov: 'Utrecht', start: '2026-11-10T06:00:00Z', end: '2026-12-18T16:00:00Z',
         closed: true, src: 'Gemeente Utrecht', imp: 'dicht', ...props,
       },
     },
@@ -72,7 +72,7 @@ describe('which melding belongs to which street (data/street.ts)', () => {
     assert.equal(on(item({ road: 'N408' })), false);
   });
 
-  it('a street gets a page for works or a closure that shuts it for cars for two weeks or longer', () => {
+  it('a street gets a page for works or a closure that shuts it for cars for 30 days or longer', () => {
     const p = (props) => item(props).f.properties;
     assert.equal(street.earnsStreetPage(p(), NOW), true);
     assert.equal(street.earnsStreetPage(p({ imp: 'rijbaan' }), NOW), true, 'one direction closed counts');
@@ -80,7 +80,10 @@ describe('which melding belongs to which street (data/street.ts)', () => {
     assert.equal(street.earnsStreetPage(p({ end: undefined }), NOW), true, 'no end given');
     assert.equal(street.earnsStreetPage(p({ start: '2026-12-03T06:00:00Z', end: '2026-12-05T16:00:00Z' }), NOW), false, 'three days stays on the page of its place');
     assert.equal(street.earnsStreetPage(p({ start: '2026-12-01T06:00:00Z', end: '2026-12-11T16:00:00Z' }), NOW), false, 'ten days: gone before Google has the page');
-    assert.equal(street.STREET_MIN_CLOSURE_DAYS, 14);
+    // 2026-12-19: 14 → 30 days, after Search Console's 404 mail of 17 Dec about ended street pages.
+    assert.equal(street.STREET_MIN_CLOSURE_DAYS, 30);
+    assert.equal(street.earnsStreetPage(p({ start: '2026-11-20T06:00:00Z', end: '2026-12-18T16:00:00Z' }), NOW), false, 'four weeks: too short since 2026-12-19');
+    assert.equal(street.earnsStreetPage(p({ start: '2026-11-18T06:00:00Z', end: '2026-12-18T16:00:00Z' }), NOW), true, 'thirty days');
     assert.equal(street.earnsStreetPage(p({ end: '2026-12-04T11:00:00Z' }), NOW), false, 'already over');
     assert.equal(street.earnsStreetPage(p({ imp: 'hinder' }), NOW), false);
     assert.equal(street.earnsStreetPage(p({ veh: ['bicycle'] }), NOW), false, 'closed for cyclists only');
@@ -223,7 +226,7 @@ describe('the street page', () => {
     assert.match(visibleText(snap.listHtml), /2 meldingen op de Nedereindseweg in Utrecht/);
     assert.match(snap.questionsHtml, /Is de Nedereindseweg vandaag dicht\?/);
     assert.equal(snap.closure.src, 'Gemeente Utrecht');
-    assert.match(snap.closure.period, /20 nov .* 18 dec/);
+    assert.match(snap.closure.period, /10 nov .* 18 dec/);
     assert.match(snap.howLong, /^Nedereindseweg dicht: tot /);
   });
 

@@ -17,6 +17,7 @@ import { placesAlongRoad, roadPlacesFor, roadsThroughPlace } from './road-places
 import { MAX_QUICK_ROADS, placeQuickLinks, roadQuickLinks } from './quick-links.mjs';
 import { provinceContext, provinceHref, provinceLabel, provinceRoutes, provincesFrom, renderProvinceNav } from './province-pages.mjs';
 import { streetContext, streetIndex, streetLinks, streetRoutes } from './street-pages.mjs';
+import { MAX_REDIRECT_LINES, capStreetRedirects, decideStreetRedirects, streetRedirectTarget } from './street-redirects.mjs';
 import {
   alwaysIndexedBridge, bridgesInPlace, bridgesOnRoad, crossingHref, isRoadBridge, isTunnel, loadBridgeExtras, roadBridgeDescription, roadBridgeFaq, roadBridgeTitle, roadBridgeVars,
 } from './bridge-pages.mjs';
@@ -133,8 +134,10 @@ export function mergedWoonplaatsen(gemeenten, woonplaatsenByGemeente) {
  * `snapshotFor` (snapshot.mjs) gives road and place pages their server-visible content.
  * `streets` (street-pages.mjs collectStreets) are the closed streets with a page of their own;
  * they come from the live entity files, so without them there are no street pages.
+ * `streetMemory` (street-redirects.mjs previousStreetMemory) holds the street pages of earlier
+ * builds; those that ended within 90 days redirect to their place (`redirects`, `oneLine`).
  */
-export function buildModel({ webRoot, repoRoot, listsDir, activity = null, indexState = null, indexStateFailed = false, snapshotFor = null, streets = [], now = new Date(), warn = console.warn }) {
+export function buildModel({ webRoot, repoRoot, listsDir, activity = null, indexState = null, indexStateFailed = false, snapshotFor = null, streets = [], streetMemory = null, now = new Date(), warn = console.warn }) {
   const site = loadSite(webRoot);
   const lists = loadLists({ repoRoot, webRoot, listsDir, warn });
   const content = loadContent(webRoot, warn);
@@ -193,7 +196,8 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
       ...(isRoadBridge(b) ? { roadSlug: road?.slug ?? null, roadType: road?.type ?? null, gemeenteSlug: gemeente?.slug ?? null } : {}),
     });
   }
-  routes.push(...streetRoutes(streets));
+  const streetPages = streetRoutes(streets);
+  routes.push(...streetPages);
   for (const l of LIST_ROUTES) {
     if (!content.has(l.slug)) warn(`[gen-pages] content/${l.slug}.md ontbreekt – lijstpagina ${l.path} krijgt standaardtekst`);
     routes.push({ type: 'list', path: l.path, slug: l.slug, list: l.list, sitemap: true, priority: l.priority, changefreq: l.changefreq });
@@ -211,6 +215,8 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
   const bridgesAlways = lists.bridges.filter((b) => alwaysIndexedBridge(b, bridgeExtras)).map(crossingHref);
   // A motorway page answers "is er iets op de A28?" also when the answer is no: never out of Google.
   const motorwaysAlways = lists.roads.filter((r) => r.type === 'A').map((r) => `/weg/${r.slug}/`);
+  const ended = endedStreets({ streetPages, streetMemory, activity, indexStateFailed, merged, woonplaatsen: lists.woonplaatsen, placeLines: redirects.length * 2, today: now.toISOString().slice(0, 10), warn });
+  redirects.push(...ended.redirects);
   const { thin, quiet, lastActive } = thinPaths({ routes, activity, indexState, indexStateFailed, site, alsoAlways: [...bridgesAlways, ...motorwaysAlways], today: now.toISOString().slice(0, 10), gemeenteCount: lists.gemeenten.length, warn });
   const pages = routes.map((p) => (thin.has(p.path) ? { ...p, thin: true, sitemap: false } : quiet.has(p.path) ? { ...p, quiet: true } : p));
 
@@ -233,7 +239,7 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
   const roadPlaces = () => roadPlacesFor({ dir: join(webRoot, 'public', 'road-lines'), roads: lists.roads, woonplaatsen: lists.woonplaatsen, warn });
 
   return {
-    site, now, buildIso: now.toISOString(), lists, content, pages, counts, redirects, lastActive, snapshotFor,
+    site, now, buildIso: now.toISOString(), lists, content, pages, counts, redirects, lastActive, streetMemory: ended.memory, snapshotFor,
     byPath: new Map(pages.map((p) => [p.path, p])),
     index: {
       woonplaatsenByGemeente, woonplaatsBySlug: new Map(lists.woonplaatsen.map((w) => [w.slug, w])), gemeenteByCode, gemeenteByName, roadBySlug, roadByNumber,
@@ -242,6 +248,25 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
     },
     warn,
   };
+}
+
+/**
+ * The redirects of ended street pages (street-redirects.mjs) and the street memory for the next
+ * build. They follow the place redirects in `_redirects`, one line each, within MAX_REDIRECT_LINES.
+ */
+function endedStreets({ streetPages, streetMemory, activity, indexStateFailed, merged, woonplaatsen, placeLines, today, warn }) {
+  const woonplaatsBySlug = new Map(woonplaatsen.map((w) => [w.slug, w]));
+  const { memory, redirects } = decideStreetRedirects({
+    livePaths: streetPages.map((p) => p.path),
+    previous: streetMemory,
+    today,
+    memoryFailed: indexStateFailed,
+    hasData: activity !== null,
+    targetOf: (path) => streetRedirectTarget(path, { woonplaatsBySlug, merged }),
+  });
+  const { kept, dropped } = capStreetRedirects(redirects, MAX_REDIRECT_LINES - placeLines);
+  if (dropped > 0) warn(`[gen-pages] ${dropped} doorverwijzingen van verlopen straatpagina's weggelaten: _redirects zit aan ${MAX_REDIRECT_LINES} regels`);
+  return { memory, redirects: kept.map(({ from, to, oneLine }) => ({ from, to, oneLine })) };
 }
 
 /**
@@ -575,7 +600,7 @@ function placeContext(model, page) {
     placeBridges,
     hasPlaceBridges: placeBridges.length > 0,
     placeBridgesTitle: isGemeente ? `${crossingsTitle(placeBridges)} in de gemeente ${p.naam}` : `${crossingsTitle(placeBridges)} bij ${p.naam}`,
-    // Streets closed for a week or longer, each with a page of its own (street-pages.mjs).
+    // Streets closed for 30 days or longer, each with a page of its own (street-pages.mjs).
     closedStreets: closedStreets.links,
     hasClosedStreets: closedStreets.links.length > 0,
     closedStreetsTitle: `Langer afgesloten straten in ${isGemeente ? 'de gemeente ' : ''}${p.naam}`,

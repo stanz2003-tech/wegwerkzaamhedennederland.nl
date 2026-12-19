@@ -15,7 +15,10 @@
  * pages out of Google. Without usable data the memory is carried over unchanged (pages.mjs).
  *
  * The same file carries the memory of the sitemap's <lastmod> (`lastmod`, see lastmod.mjs); a
- * file without it, from before 2026-11, simply means no lastmod memory yet.
+ * file without it, from before 2026-11, simply means no lastmod memory yet. Since 2026-12-19 it
+ * also carries the memory of the street pages (`streets`: path → last day the page existed), so
+ * an ended street page redirects to its place instead of returning 404 (street-redirects.mjs); a
+ * file without it is read as before.
  */
 
 import { lastmodMemoryJson, parseLastmodMemory } from './lastmod.mjs';
@@ -43,21 +46,36 @@ export function parseIndexState(json) {
   return map;
 }
 
-export function serializeIndexState(lastActive, generatedIso, lastmodMemory = null) {
+/** `streets` of an index-state file → Map of street paths, dropping anything malformed; null when absent. */
+export function parseStreetMemory(json) {
+  if (!json || typeof json !== 'object' || !('streets' in json)) return null;
+  const raw = json.streets;
+  const map = new Map();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return map;
+  for (const [path, day] of Object.entries(raw)) {
+    if (path.startsWith('/straat/') && typeof day === 'string' && DAY_KEY.test(day)) map.set(path, day);
+  }
+  return map;
+}
+
+const byKey = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function serializeIndexState(lastActive, generatedIso, lastmodMemory = null, streetMemory = null) {
   const sorted = Object.fromEntries([...lastActive.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   return JSON.stringify({
     v: 1, generated: generatedIso, noindexAfterDays: NOINDEX_AFTER_DAYS, lastActive: sorted,
     ...(lastmodMemory ? { lastmod: lastmodMemoryJson(lastmodMemory) } : {}),
+    ...(streetMemory ? { streets: Object.fromEntries([...streetMemory.entries()].sort(byKey)) } : {}),
   });
 }
 
 /**
  * The state the live site publishes. Never throws.
- * @returns {Promise<{ status: 'ok' | 'missing' | 'failed', state: Map<string, string> | null, lastmod: Map<string, { h: string, d: string }> | null }>}
+ * @returns {Promise<{ status: 'ok' | 'missing' | 'failed', state: Map<string, string> | null, lastmod: Map<string, { h: string, d: string }> | null, streets: Map<string, string> | null }>}
  *   'missing': there is no file yet (404, the first run); 'failed': it exists but could not be read
  */
 export async function loadIndexState({ siteUrl, fetchImpl = globalThis.fetch, warn = console.warn, retryDelayMs = RETRY_DELAY_MS }) {
-  if (!siteUrl) return { status: 'missing', state: null, lastmod: null };
+  if (!siteUrl) return { status: 'missing', state: null, lastmod: null, streets: null };
   const url = `${String(siteUrl).replace(/\/+$/, '')}/${INDEX_STATE_FILE}`;
   let last = '';
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
@@ -66,20 +84,20 @@ export async function loadIndexState({ siteUrl, fetchImpl = globalThis.fetch, wa
       const res = await fetchImpl(`${url}?t=${Date.now()}`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       if (res.status === 404) {
         warn(`[gen-pages] ${INDEX_STATE_FILE} bestaat nog niet op de site – geheugen voor noindex begint vandaag`);
-        return { status: 'missing', state: null, lastmod: null };
+        return { status: 'missing', state: null, lastmod: null, streets: null };
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const state = parseIndexState(json);
       if (!state) throw new Error('onleesbaar');
-      return { status: 'ok', state, lastmod: parseLastmodMemory(json) };
+      return { status: 'ok', state, lastmod: parseLastmodMemory(json), streets: parseStreetMemory(json) };
     } catch (err) {
       last = err?.message ?? String(err);
       if (attempt < ATTEMPTS) await new Promise((r) => setTimeout(r, retryDelayMs));
     }
   }
   warn(`[gen-pages] ${INDEX_STATE_FILE} niet geladen (${last}) – deze build zet geen enkele pagina op noindex`);
-  return { status: 'failed', state: null, lastmod: null };
+  return { status: 'failed', state: null, lastmod: null, streets: null };
 }
 
 /**

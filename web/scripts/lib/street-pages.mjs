@@ -8,11 +8,12 @@
  * answers the question in its title, its heading and its first screen
  * (docs/groei-onderzoek-2026-12.md).
  *
- * Which streets: those with works or a closure that shuts the street for cars for two weeks or
+ * Which streets: those with works or a closure that shuts the street for cars for 30 days or
  * longer (web/src/data/street.ts, the same rules the page script filters with). The street is the
  * geocoded one of the melding (`ItemDetail.street`), so the pages only exist in a build with the
  * live entity files; without `DATA_BASE` there are none. A page disappears with its closure:
- * nothing to show means no page, never an empty one.
+ * nothing to show means no page, never an empty one. Since 2026-12-19 its URL then redirects to
+ * the page of its place for 90 days instead of returning 404 (street-redirects.mjs).
  */
 
 import { provinceHref, provinceLabel } from './province-pages.mjs';
