@@ -143,6 +143,13 @@ name=path` (gipod, verkeerscentrum, awv, awv-omleidingen), `--no-geocode`, `--ge
 output; 2 GIPOD below 4,000 items. `bin/check-waarheid.js --out <dir>` compares the output with a
 fresh GIPOD read.
 
+IndexNow (Bing and the other IndexNow engines; Google does not take part): workflow
+`indexnow-belgie.yml` runs `belgie/infra/indexnow.mjs` daily at 05:21 UTC, after Deploy België.
+It sends new sitemap URLs and road/gemeente pages whose data changed, and keeps its state in
+`belgie/infra/indexnow-state.json`. The key is `indexnow.key` in `web/site.config.json`, served as
+`/<key>.txt`. A site IndexNow has not verified yet ends green with a warning and retries the next
+day. Try it without sending: `node belgie/infra/indexnow.mjs --dry-run --data-base <BE_DATA_BASE>`.
+
 ## As built (2026-12-09): where the code differs from the design above
 
 - **Cache.** `cache/geocode.json` is committed (by Data België). `cache/last/` is not: the last
