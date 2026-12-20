@@ -28,7 +28,10 @@ test('canonical and og:url of the homepage point at the configured site URL', ()
 });
 
 test('every absolute URL in index.html uses the configured origin', () => {
-  const urls = [...html.matchAll(/https?:\/\/[^"'\s<>]+/g)].map((m) => m[0]);
+  // The footer line that links the sister sites for the other countries names their hosts on
+  // purpose (web/test/sister-sites.test.mjs); every other link must use our own.
+  const page = html.replace(/<p class="footer__sisters">[\s\S]*?<\/p>/, '');
+  const urls = [...page.matchAll(/https?:\/\/[^"'\s<>]+/g)].map((m) => m[0]);
   const ownHost = new URL(origin).host;
   // Third-party origins (fonts, tiles, NDW) are fine; anything on our own name must match exactly.
   const wrong = urls.filter((u) => {
@@ -77,7 +80,8 @@ test('the map page is Flemish: language, locale and the names of the site', () =
 });
 
 test('nothing Dutch-only is left on the map page', () => {
-  const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
+  // The sister-site line names the Dutch site on purpose (web/test/sister-sites.test.mjs).
+  const text = html.replace(/<p class="footer__sisters">[\s\S]*?<\/p>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
   for (const word of ['Nederland', 'NDW', 'Rijkswaterstaat', 'PDOK', 'ANWB', 'rijksweg', 'provinciale weg', 'Bruggen', 'brugopening']) {
     assert.ok(!text.includes(word), `"${word}" in index.html`);
   }

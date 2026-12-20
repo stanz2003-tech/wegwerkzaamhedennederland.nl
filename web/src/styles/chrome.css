@@ -444,3 +444,30 @@
     grid-column: 1;
   }
 }
+
+/* Links to the sister sites for the other countries (web/test/sister-sites.test.mjs). */
+.footer__sisters {
+  font-size: var(--text-sm);
+  color: color-mix(in srgb, var(--chrome-text) 72%, transparent);
+}
+
+.footer__sisters a {
+  color: var(--chrome-text);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.footer__sisters a:hover {
+  color: var(--geel);
+}
+
+.footer__sisters a:focus-visible {
+  outline: 2px solid var(--geel);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .footer__sisters {
+    grid-column: 1;
+  }
+}

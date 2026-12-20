@@ -33,7 +33,10 @@ test('canonical and og:url of the homepage point at the configured site URL', { 
 });
 
 test('every absolute URL in index.html uses the configured origin', { todo: INDEX_DUTCH }, () => {
-  const urls = [...html.matchAll(/https?:\/\/[^"'\s<>]+/g)].map((m) => m[0]);
+  // The footer line that links the sister sites for the other countries names their hosts on
+  // purpose (web/test/sister-sites.test.mjs); every other link must use our own.
+  const page = html.replace(/<p class="footer__sisters">[\s\S]*?<\/p>/, '');
+  const urls = [...page.matchAll(/https?:\/\/[^"'\s<>]+/g)].map((m) => m[0]);
   const ownHost = new URL(origin).host;
   // Third-party origins (tiles, TfL) are fine; anything on our own names must match exactly. The
   // Dutch sister site's host is wrong here too: a copied link would send England's visitors there.

@@ -36,7 +36,13 @@ const SITE_NAME = /Wegwerkzaamheden België|wegwerkzaamhedenbelgie\.be/g;
 const partials = loadPartials(join(WEB_ROOT, 'templates'), { warn: quiet });
 const { templates } = loadTemplates(join(WEB_ROOT, 'templates'), partials, PAGE_TYPES);
 const model = buildModel({ webRoot: WEB_ROOT, repoRoot: REPO_ROOT, listsDir: LISTS, warn: quiet });
-const rendered = model.pages.map((page) => ({ path: page.path, type: page.type, html: renderPage(page, model, templates) }));
+/**
+ * The footer line that links the sister sites for the other countries (web/test/sister-sites.test.mjs,
+ * 20 Dec 2026) names the Dutch site on purpose; every check below reads the page without it.
+ */
+const SISTERS_LINE = /<p class="footer__sisters">[\s\S]*?<\/p>/;
+const withoutSisters = (html) => html.replace(SISTERS_LINE, '');
+const rendered = model.pages.map((page) => ({ path: page.path, type: page.type, html: withoutSisters(renderPage(page, model, templates)) }));
 
 /** The text a reader sees: no scripts, no markup, no attribute values. */
 const visible = (html) => html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -49,13 +55,21 @@ function sourceFiles() {
     const abs = join(WEB_ROOT, dir);
     if (!existsSync(abs)) continue;
     for (const name of readdirSync(abs)) {
-      if (/\.(html|md)$/.test(name)) out.push({ path: join(dir, name), text: readFileSync(join(abs, name), 'utf8') });
+      if (/\.(html|md)$/.test(name)) out.push({ path: join(dir, name), text: withoutSisters(readFileSync(join(abs, name), 'utf8')) });
     }
   }
   return out;
 }
 
 describe('no leftovers of the Dutch site', () => {
+  it('every page has the sister-site line in its footer, and nothing else in it', () => {
+    for (const { path, html } of model.pages.map((page) => ({ path: page.path, html: renderPage(page, model, templates) }))) {
+      const line = SISTERS_LINE.exec(html)?.[0] ?? '';
+      assert.match(line, /href="https:\/\/www\.wegwerkzaamhedennederland\.nl\/"/, path);
+      assert.equal(visible(line).trim(), 'Ook beschikbaar: Wegwerkzaamheden Nederland · Roadworks England', path);
+    }
+  });
+
   it('the build has the page types of the Belgian site, and only those', () => {
     assert.deepEqual([...PAGE_TYPES].sort(), ['list', 'place', 'province', 'road', 'static', 'street']);
     assert.ok(rendered.length >= 90, `${rendered.length} pages`);

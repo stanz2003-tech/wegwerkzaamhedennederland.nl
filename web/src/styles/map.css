@@ -353,3 +353,38 @@
     padding: 0 var(--s-3);
   }
 }
+
+/* "Nu ook beschikbaar" pins over Belgium and England when zoomed out (map/sister-sites.ts). */
+.sister-pin {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--asfalt);
+  color: var(--chrome-text);
+  border-left: 4px solid var(--geel);
+  box-shadow: var(--shadow-2);
+  text-decoration: none;
+  font-family: var(--font-body);
+  line-height: var(--leading-tight);
+  min-height: 44px;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out);
+}
+.sister-pin[hidden] { display: none; }
+.sister-pin__kicker {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--geel);
+}
+.sister-pin__country {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.sister-pin:hover { background: var(--asfalt-3); }
+.sister-pin:focus-visible { outline: 2px solid var(--geel); outline-offset: 3px; }
