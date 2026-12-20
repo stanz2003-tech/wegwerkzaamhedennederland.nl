@@ -30,6 +30,7 @@ export const uiDetail = await load('ui/detail.ts');
 export const checkNotes = await load('ui/check-notes.ts');
 export const uiSearch = await load('ui/search.ts');
 export const mapLayers = await load('map/layers.ts');
+export const sisterSites = await load('map/sister-sites.ts');
 export const roadState = await load('ui/road-state.ts');
 export const entityList = await load('ui/entity-list.ts');
 export const mapLink = await load('ui/map-link.ts');

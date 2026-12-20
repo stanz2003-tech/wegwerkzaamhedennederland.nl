@@ -7,6 +7,7 @@ import '../styles/map.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import {
   Map as MlMap,
+  Marker,
   NavigationControl,
   setWorkerUrl,
   type ErrorEvent,
@@ -26,6 +27,7 @@ import { announceMap } from './ready';
 import { ensureRoadOutline, setRoadOutlineData, type RoadLines } from './road-outline';
 import { ensureRouteOverlay, setRouteData, type RouteDrawing } from './route-layers';
 import { createResizeGate, type ResizeGate } from './resize-gate';
+import { addSisterPins } from './sister-sites';
 import type { BasemapTheme } from './restyle';
 
 /**
@@ -48,9 +50,11 @@ export const NL_LAND_BOUNDS: BBox = [3.35, 50.75, 7.23, 53.56];
  * Keeps the camera near the Netherlands. The south edge leaves room below Limburg: on a phone the
  * first frame puts the country above the half-open sheet, so the camera centre lies far south of
  * it, and at 48.5° the bounds pushed Zeeland and Limburg back under the sheet (mobiel-11).
+ * The west edge lets England come out from under the panel on desktop, where its "Nu ook
+ * beschikbaar" pin stands (map/sister-sites.ts).
  */
 const MAX_BOUNDS: [[number, number], [number, number]] = [
-  [-2, 46],
+  [-6, 46],
   [12.5, 55.5],
 ];
 const TILE_FAILURES_BEFORE_FALLBACK = 3;
@@ -157,6 +161,7 @@ export class AppMap {
     keepAttributionCompact(map);
     map.addControl(new NavigationControl({ showCompass: false, visualizePitch: false }), 'bottom-right');
     map.getCanvas().setAttribute('aria-label', 'Kaart van Nederland met wegwerkzaamheden, afsluitingen en files');
+    addSisterPins(map, Marker);
     const app = new AppMap(map, resolved, init);
     init.callbacks.onBasemap?.(resolved.kind);
     announceMap(init.container, map);
