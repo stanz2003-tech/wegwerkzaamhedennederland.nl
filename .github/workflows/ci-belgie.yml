@@ -52,6 +52,9 @@ jobs:
       - name: Pipeline tests
         run: npm test -w @wegwerk-be/pipeline
 
+      - name: Infra tests (IndexNow)
+        run: node --test "belgie/infra/test/*.test.mjs"
+
       - name: Type check web
         run: npm run typecheck -w @wegwerk-be/web
 

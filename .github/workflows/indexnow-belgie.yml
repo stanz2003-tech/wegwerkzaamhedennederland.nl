@@ -1,0 +1,87 @@
+# Belgium: once a day, report new and changed pages to IndexNow (Bing and the other IndexNow
+# engines). A copy of indexnow.yml; the script is belgie/infra/indexnow.mjs, its state
+# belgie/infra/indexnow-state.json. Skips (green) until the Belgian site is configured. A site that
+# IndexNow has not verified yet ends green with a warning; the next run tries again.
+name: IndexNow België
+
+on:
+  schedule:
+    # After the 04:51 UTC Deploy België, so the sitemap it reads is today's.
+    - cron: "21 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: indexnow-belgie
+  cancel-in-progress: false
+
+permissions:
+  contents: write # commit belgie/infra/indexnow-state.json
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  indexnow:
+    name: Report changed pages (België)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATA_BASE: ${{ vars.BE_DATA_BASE }}
+    steps:
+      - name: Is the Belgian site configured?
+        id: check
+        run: |
+          if [ -z "$DATA_BASE" ]; then
+            echo "::notice::IndexNow België is not configured yet (variable BE_DATA_BASE, belgie/docs/handleiding.md). Nothing was sent."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node 24
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Report to IndexNow
+        if: steps.check.outputs.configured == 'true'
+        run: node belgie/infra/indexnow.mjs | tee indexnow-summary.txt
+
+      - name: Commit state
+        if: steps.check.outputs.configured == 'true'
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add belgie/infra/indexnow-state.json
+          if git diff --cached --quiet; then
+            echo "State unchanged; nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore(indexnow): update Belgian state [skip ci]"
+          for attempt in 1 2 3; do
+            git push origin "HEAD:$REF" && exit 0
+            echo "Push failed (attempt $attempt); rebasing on the remote branch and retrying."
+            git pull --rebase origin "$REF"
+          done
+          echo "::error::Could not push the IndexNow state; the next run will report the same pages again."
+          exit 1
+
+      - name: Job summary
+        if: always() && steps.check.outputs.configured == 'true'
+        run: |
+          {
+            echo "### IndexNow België"
+            echo '```'
+            cat indexnow-summary.txt 2>/dev/null || echo "(did not run)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
