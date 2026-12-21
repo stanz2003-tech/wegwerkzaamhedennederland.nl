@@ -30,6 +30,10 @@ Ziet een melding er op Wegwerk **anders** uit dan bij de bron, bijvoorbeeld op e
 
 Zie je een gevaarlijke situatie, zoals een obstakel op de weg, een gat in het asfalt of een defect verkeerslicht? Bel bij acuut gevaar **112**. Voor niet-spoedeisende meldingen op rijkswegen bel je Rijkswaterstaat op 0800-8002; op andere wegen de provincie of gemeente. Wegwerk kan zelf geen meldingen doorzetten.
 
+## Kaartje op je eigen site
+
+Gemeenten, dorpsraden en lokale media kunnen gratis een kaartje met de wegwerkzaamheden in hun gemeente op hun eigen site zetten, zonder advertenties en zonder cookies. De code staat op [kaartje op je eigen site](/op-je-eigen-site/).
+
 ## Adverteren
 
 Advertenties op Wegwerk lopen via Google AdSense; losse advertentieruimte verkopen we niet. Heb je een verkeersgerelateerd product en wil je iets anders bespreken, dan mag je altijd mailen.

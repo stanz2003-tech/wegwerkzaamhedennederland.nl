@@ -44,7 +44,7 @@ export const LIST_ROUTES = [
 
 const MAIN_STATIC = new Set(['over', 'veelgestelde-vragen', 'uitleg']);
 
-export const STATIC_ROUTES = ['over', 'veelgestelde-vragen', 'uitleg', 'wijzigingen', 'privacy', 'cookies', 'disclaimer', 'colofon', 'contact'].map((slug) => ({
+export const STATIC_ROUTES = ['over', 'veelgestelde-vragen', 'uitleg', 'wijzigingen', 'privacy', 'cookies', 'disclaimer', 'colofon', 'contact', 'op-je-eigen-site'].map((slug) => ({
   slug,
   path: `/${slug}/`,
   priority: MAIN_STATIC.has(slug) ? 0.5 : 0.3,
@@ -66,7 +66,7 @@ export const GUIDE_ROUTES = ['meldingen-lezen', 'omrijden', 'weekend-en-nachtafs
 export const NOT_FOUND_SLUG = 'niet-gevonden';
 
 /** Legal and contact pages keep their text whole: no ad between two of their sections. */
-const NO_IN_ARTICLE_AD = new Set(['privacy', 'cookies', 'disclaimer', 'colofon', 'contact', NOT_FOUND_SLUG]);
+const NO_IN_ARTICLE_AD = new Set(['privacy', 'cookies', 'disclaimer', 'colofon', 'contact', 'op-je-eigen-site', NOT_FOUND_SLUG]);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Loading                                                                                    */

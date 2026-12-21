@@ -33,6 +33,8 @@ const PAGE_LIKE_RE = /^\/[^.]+\/$/;
  */
 export function matchRoute(pathname) {
   if (pathname === '/404.html') return { path: '/404.html' };
+  // A Vite entry of its own (kaartje/index.html), not a generated page.
+  if (pathname === '/kaartje/') return null;
   const flat = /^\/([a-z-]+)\/?$/.exec(pathname);
   if (flat) {
     const withSlash = `/${flat[1]}/`;

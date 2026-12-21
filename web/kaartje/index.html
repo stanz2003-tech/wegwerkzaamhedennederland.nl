@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Always light: it sits inside someone else's page (see styles/kaartje.css). -->
+<html lang="nl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Made to be shown inside another site (a gemeente, a local paper): never in search results. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Wegwerkzaamheden in de gemeente · kaartje</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body class="kj">
+<main class="kj__main">
+  <div id="kj-map" class="kj__map" aria-label="Kaart met de wegwerkzaamheden in de gemeente"></div>
+  <p id="kj-msg" class="kj__msg" hidden></p>
+  <div id="kj-tip" class="kj__tip" role="tooltip" hidden></div>
+  <nav id="kj-list" class="kj__list" aria-label="Meldingen op de kaart"></nav>
+</main>
+<footer class="kj__foot">
+  <span id="kj-count" class="kj__count"></span>
+  <a id="kj-source" class="kj__source" href="https://www.wegwerkzaamhedennederland.nl/" target="_blank" rel="noopener">Bron: Wegwerkzaamheden Nederland</a>
+</footer>
+<script type="module" src="/src/kaartje/main.ts"></script>
+</body>
+</html>

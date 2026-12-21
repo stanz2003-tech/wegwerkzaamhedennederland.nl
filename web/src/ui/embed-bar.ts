@@ -13,7 +13,7 @@ export const EMBED_PING_PATH = '/api/ingesloten';
 const BAR_VAR = '--embed-bar-h';
 
 /** Sends the report without delaying anything; a failure only costs one count. */
-function send(body: string): void {
+export function sendEmbedPing(body: string): void {
   try {
     if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(EMBED_PING_PATH, body)) return;
     void fetch(EMBED_PING_PATH, { method: 'POST', body, keepalive: true }).catch(() => undefined);
@@ -54,7 +54,7 @@ export function mountEmbed(): void {
     const bar = buildBar();
     document.body.prepend(bar);
     publishHeight(bar);
-    send(ping);
+    sendEmbedPing(ping);
   } catch (err) {
     console.warn('[wegwerk] insluitregel niet getoond:', err instanceof Error ? err.message : String(err));
   }

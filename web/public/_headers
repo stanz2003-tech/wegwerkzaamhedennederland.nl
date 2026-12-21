@@ -47,3 +47,8 @@
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), payment=(), usb=()
   Content-Security-Policy: frame-ancestors *
+
+# The embeddable map per gemeente (/kaartje/?gemeente=<slug>, added 2026-12-21) is made for other
+# sites' iframes and must never show up in search results; the page also carries a robots meta.
+/kaartje/*
+  X-Robots-Tag: noindex
