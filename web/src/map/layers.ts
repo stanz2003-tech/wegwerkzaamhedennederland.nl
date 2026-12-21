@@ -29,6 +29,7 @@ import type {
 import type { ItemCollection, ItemFeature } from '../data/types';
 import { CATEGORY_HEX, CLUSTER_HEX, DETOUR_HEX, VERDICT_HEX } from '../ui/categories';
 import type { BasemapTheme } from './restyle';
+import { standInOpacity, standInPoint } from './stand-in';
 
 export const SRC_LINES = 'ww-lines';
 export const SRC_POINTS = 'ww-points';
@@ -73,27 +74,43 @@ export interface OverlayOptions {
 export interface SplitData {
   lines: ItemCollection;
   points: ItemCollection;
+  /** Ids of short lines that also have a dot in `points` (map/stand-in.ts). */
+  standIns: ReadonlySet<string>;
 }
 
 const EMPTY: ItemCollection = { type: 'FeatureCollection', features: [] };
 const EMPTY_DETOUR: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 export function emptyData(): SplitData {
-  return { lines: EMPTY, points: EMPTY };
+  return { lines: EMPTY, points: EMPTY, standIns: new Set() };
 }
 
-/** Splits features by geometry type; the GeoJSON `id` is set to the item id for feature-state. */
+/**
+ * Splits features by geometry type; the GeoJSON `id` is set to the item id for feature-state.
+ * A short line also gets a stand-in dot in `points` (same id, other source), so it stays visible
+ * at zooms where the line itself is smaller than a pixel.
+ */
 export function splitFeatures(items: readonly ItemFeature[]): SplitData {
   const lines: ItemFeature[] = [];
   const points: ItemFeature[] = [];
+  const standIns = new Set<string>();
   for (const f of items) {
     const withId: ItemFeature = f.id === f.properties.id ? f : { ...f, id: f.properties.id };
-    if (f.geometry.type === 'Point') points.push(withId);
-    else lines.push(withId);
+    if (f.geometry.type === 'Point') {
+      points.push(withId);
+      continue;
+    }
+    lines.push(withId);
+    const dot = standInPoint(f);
+    if (dot) {
+      points.push(dot);
+      standIns.add(f.properties.id);
+    }
   }
   return {
     lines: { type: 'FeatureCollection', features: lines },
     points: { type: 'FeatureCollection', features: points },
+    standIns,
   };
 }
 
@@ -521,7 +538,7 @@ export function overlayLayers(opts: OverlayOptions): LayerSpecification[] {
       paint: {
         'circle-color': ACCENT,
         'circle-radius': pointRadius(7),
-        'circle-opacity': ['case', selected, 0.75, 0],
+        'circle-opacity': standInOpacity(['case', selected, 0.75, 0]),
         'circle-blur': 0.15,
       },
     },
@@ -536,8 +553,9 @@ export function overlayLayers(opts: OverlayOptions): LayerSpecification[] {
         'circle-radius': pointRadius(['case', hover, 1.5, isNvt, -1.5, 0]),
         'circle-stroke-width': 2,
         'circle-stroke-color': ['case', hover, ACCENT, casing],
-        'circle-opacity': ['case', isNvt, NVT_OPACITY, 0.96],
-        'circle-stroke-opacity': ['case', isNvt, NVT_OPACITY, 1],
+        // A stand-in dot of a short line fades out once the line itself is visible (stand-in.ts).
+        'circle-opacity': standInOpacity(['case', isNvt, NVT_OPACITY, 0.96]),
+        'circle-stroke-opacity': standInOpacity(['case', isNvt, NVT_OPACITY, 1]),
       },
     },
   );
