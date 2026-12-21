@@ -1,0 +1,88 @@
+/**
+ * The embeddable map per gemeente (/kaartje/?gemeente=<slug>): what it shows and links to
+ * (web/src/kaartje/model.ts). Design: docs/superpowers/specs/2026-12-21-gemeente-kaartje-design.md.
+ */
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import './helpers/src.mjs';
+
+const m = await import(new URL('../src/kaartje/model.ts', import.meta.url).href);
+const { slugFromQuery, widgetItems, labelFor, meldingHref, footerText, SOON_DAYS } = m;
+
+const NOW = Date.parse('2026-12-21T19:00:00Z');
+const DAY = 86_400_000;
+const iso = (ms) => new Date(ms).toISOString();
+
+function item(id, startMs, endMs, extra = {}) {
+  return {
+    f: {
+      type: 'Feature',
+      // Shaped like the real Kerckelant melding of 21 Dec 2026 (NDW03_661879_62515).
+      properties: { id, cat: 'afsluiting', sub: 'carriagewayClosures', sev: 1, title: `${id}, Werkendam`, roadType: 'lokaal', start: iso(startMs), end: endMs === null ? null : iso(endMs), closed: true, hind: 'D', prob: 'probable', imp: 'dicht', gemeente: 'Altena', ...extra },
+      geometry: { type: 'Point', coordinates: [4.88, 51.81] },
+    },
+    d: null,
+  };
+}
+
+describe('slugFromQuery', () => {
+  it('reads a clean gemeente slug', () => {
+    assert.equal(slugFromQuery('?gemeente=altena'), 'altena');
+    assert.equal(slugFromQuery('?gemeente=sudwest-fryslan&x=1'), 'sudwest-fryslan');
+  });
+
+  it('refuses anything that is not a slug', () => {
+    for (const q of ['', '?gemeente=', '?gemeente=../x', '?gemeente=Altena', '?gemeente=a%2Fb', `?gemeente=${'a'.repeat(81)}`]) {
+      assert.equal(slugFromQuery(q), null, q);
+    }
+  });
+});
+
+describe('widgetItems', () => {
+  const items = [
+    item('nu', NOW - DAY, NOW + 10 * DAY),
+    item('zonder-eind', NOW - DAY, null),
+    item('binnenkort', NOW + 3 * DAY, NOW + 5 * DAY),
+    item('later', NOW + (SOON_DAYS + 1) * DAY, NOW + 20 * DAY),
+    item('voorbij', NOW - 5 * DAY, NOW - DAY),
+  ];
+
+  it('shows what applies now and what starts within 7 days, nothing else', () => {
+    assert.equal(SOON_DAYS, 7);
+    assert.deepEqual(widgetItems(items, NOW).map((f) => f.properties.id).sort(), ['binnenkort', 'nu', 'zonder-eind']);
+  });
+
+  it('draws what is coming lighter, with a verdict on what is on now', () => {
+    const byId = new Map(widgetItems(items, NOW).map((f) => [f.properties.id, f]));
+    assert.equal(byId.get('binnenkort').properties.v, 'nvt');
+    assert.equal(byId.get('binnenkort').properties.soon, true);
+    assert.notEqual(byId.get('nu').properties.v, 'nvt');
+    assert.equal(byId.get('nu').properties.soon, undefined);
+  });
+});
+
+describe('labelFor', () => {
+  it('names what is closed and where, and until when', () => {
+    const [f] = widgetItems([item('Kerckelant', NOW - DAY, Date.parse('2027-01-04T15:00:00Z'))], NOW);
+    const label = labelFor(f, NOW);
+    assert.equal(label.head, 'Weg dicht · Kerckelant, Werkendam');
+    assert.match(label.when, /^tot ma 4 jan/);
+  });
+
+  it('says from when for what is coming', () => {
+    const [f] = widgetItems([item('Hoefstraat', Date.parse('2026-12-24T07:00:00Z'), Date.parse('2026-12-30T16:00:00Z'))], NOW);
+    assert.match(labelFor(f, NOW).when, /^vanaf do 24 dec/);
+  });
+});
+
+describe('links and footer', () => {
+  it('links a melding to its place on the gemeente page', () => {
+    assert.equal(meldingHref('altena', 'NDW01_abc'), 'https://www.wegwerkzaamhedennederland.nl/gemeente/altena/#melding=NDW01_abc');
+  });
+
+  it('says how many roads are closed now', () => {
+    assert.equal(footerText(0, '19:47'), 'Geen afsluitingen nu · bijgewerkt 19:47');
+    assert.equal(footerText(1, '19:47'), '1 melding nu · bijgewerkt 19:47');
+    assert.equal(footerText(3, '19:47'), '3 meldingen nu · bijgewerkt 19:47');
+  });
+});
