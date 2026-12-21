@@ -15,6 +15,7 @@ import '../styles/pages.css';
 import '../styles/answer-bar.css';
 
 import { parseCoord } from '../data/entity';
+import { placeBbox } from '../data/place-view';
 import { slugFromPath } from '../data/entity-file';
 import { normalizeText } from '../data/filter';
 import { itemsInGemeente, itemsInWoonplaats, loadIndexAll, loadIndexProv, rowsToItems, type IndexItem } from '../data/index';
@@ -96,7 +97,9 @@ async function main(): Promise<void> {
   const lon = parseCoord(bodyAttr('lon'), 3.2, 7.3);
   const lat = parseCoord(bodyAttr('lat'), 50.5, 53.7);
   const zoom = kind === 'gemeente' ? ZOOM_GEMEENTE : ZOOM_WOONPLAATS;
-  const view = lon !== null && lat !== null ? { center: [lon, lat] as [number, number], zoom } : {};
+  // Frame the meldingen in this place (2026-12-21); the fixed centre is the fallback without any.
+  const bbox = placeBbox(source.items.map((it) => it.f));
+  const view = bbox ? { bbox } : lon !== null && lat !== null ? { center: [lon, lat] as [number, number], zoom } : {};
 
   await runEntityPage({
     subject: { kind, name },

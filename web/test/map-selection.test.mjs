@@ -97,7 +97,8 @@ describe('map selection (ui/map-selection.ts)', () => {
     };
     for (const theme of ['light', 'dark']) walk(layers.overlayLayers({ theme, labelFont: ['x'], cluster: true }));
     walk(layers.CLUSTER_PROPERTIES);
-    const clusterOnly = new Set(['point_count', 'point_count_abbreviated', 'worst']);
+    // `len` is set by splitFeatures on the stand-in dot of a short line (map/stand-in.ts, 2026-12-21).
+    const clusterOnly = new Set(['point_count', 'point_count_abbreviated', 'worst', 'len']);
     const judged = judge(items, 'auto', NOW, null);
     for (const j of judged) {
       const f = withVerdict(j);

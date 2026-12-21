@@ -303,6 +303,10 @@ export class AppMap {
   private setState(ref: FeatureRef | null, key: 'hover' | 'selected', on: boolean): void {
     if (!ref || !this.map.getSource(ref.source)) return;
     this.map.setFeatureState({ source: ref.source, id: ref.id }, { [key]: on });
+    // A short line also has a stand-in dot in the point source: hover and select it as well.
+    if (ref.source === SRC_LINES && this.data.standIns.has(ref.id) && this.map.getSource(SRC_POINTS)) {
+      this.map.setFeatureState({ source: SRC_POINTS, id: ref.id }, { [key]: on });
+    }
   }
 
   private applySelected(): void {
