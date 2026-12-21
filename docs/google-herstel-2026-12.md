@@ -56,7 +56,29 @@ Sinds 21 december geldt op wegwerkzaamhedenbelgie.be hetzelfde:
 Het blok herkent ook Vlaamse woorden als "wegenwerken", "nutswerken" en "heraanleg". De
 code staat in `belgie/web/`, een kopie van `web/`. Pas een wijziging dus op beide plekken aan.
 
-## Proefbouw met de echte data van 21 december
+## Engeland
+
+Sinds 21 december geldt op roadworksengland.co.uk hetzelfde, in het Engels:
+
+- plaatspagina's (`/roadworks/…`) gaan na 14 dagen zonder werken uit Google; area- en
+  wegpagina's houden 60 dagen;
+- er staat geen lege vragenkop meer in de pagina;
+- de vragen zeggen "Yes, the same closure as today", en "When is the next road closure?" noemt
+  een nieuwe afsluiting;
+- het blok heet daar **"What's happening"**. Een vergunning die over de einddatum heen is, zegt
+  "was due to finish on …, no completion notice yet", net als de kaart.
+
+Anders dan in Nederland en België:
+
+- de intro had al eigen cijfers per pagina, dus die is niet veranderd;
+- het blok heet in de code `notice-facts` (`england/web/scripts/lib/notice-facts.mjs`), omdat
+  er geen Nederlands woord in de Engelse code mag staan.
+
+Proefbouw met de live data van 21 december: 4.655 pagina's, 0 fouten, 3.626 URL's in de sitemap
+(live 3.633). De site is pas sinds december live: het oudste "laatst actief" in het geheugen is
+19 december. De 14-dagenregel verandert dus pas iets vanaf begin januari.
+
+## Proefbouw Nederland met de echte data van 21 december
 
 | | Getal |
 |---|---|

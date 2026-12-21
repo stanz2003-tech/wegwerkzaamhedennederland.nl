@@ -218,7 +218,7 @@ function activitySummary(model, activity) {
   const thin = model.pages.filter((p) => p.thin);
   const of = (pred) => thin.filter(pred).length;
   return (
-    `[gen-pages] live data ${activity.generated ?? '?'} (${activity.rows} notices): ${thin.length} pages without notices for 60 days get noindex ` +
+    `[gen-pages] live data ${activity.generated ?? '?'} (${activity.rows} notices): ${thin.length} pages long without notices get noindex (60 days, 14 for a town page) ` +
     `(roads ${of((p) => p.type === 'road')}, areas ${of((p) => p.kind === 'gemeente')}, places ${of((p) => p.kind === 'woonplaats')}); ${model.counts.quiet} quiet pages without ads`
   );
 }

@@ -277,7 +277,7 @@ road, from any source.
 
 Rules carried over from the Dutch site: the answer first, as a sentence with a date; content
 in the HTML at build time; a page with nothing to show gets no ads at once and `noindex` after
-60 quiet days (`/index-state.json`); honest `lastmod`; ads never before the answer; AdSense
+60 quiet days, a town page (`/roadworks/…`) after 14 since 21 Dec 2026 (`/index-state.json`); honest `lastmod`; ads never before the answer; AdSense
 loads after `load`. Every page states "Independent. Not a government website."
 
 Search demand behind these choices and the competing sites: `docs/research/` (kept out of the

@@ -359,6 +359,8 @@ export function snapshotVarsOf(snap) {
     snapshotList: snap?.listHtml ?? '',
     hasQuestions: Boolean(snap?.questionsHtml),
     questionsHtml: snap?.questionsHtml ?? '',
+    /** "What's happening in Leeds": the facts of the main closures (notice-facts.mjs). */
+    factsHtml: snap?.factsHtml ?? '',
     /** "Is the M25 closed this weekend?" and its answer, for the line under the answer card. */
     weekendQ: snap?.weekend?.q ?? '',
     weekendA: snap?.weekend?.a ?? '',

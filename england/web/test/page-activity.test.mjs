@@ -105,7 +105,7 @@ describe('generated pages', () => {
     assert.equal(robotsOf(render(m, '/road/a30/')), 'noindex, follow');
   });
 
-  it('an empty page that had roadworks within 60 days stays indexed, but without ads', () => {
+  it('an empty town page that had roadworks within 14 days stays indexed, but without ads', () => {
     const recent = model({ activity, indexState: new Map([[`/roadworks/${empty.slug}/`, '2026-11-20']]), now: new Date('2026-12-01T12:00:00Z') });
     const page = recent.byPath.get(`/roadworks/${empty.slug}/`);
     assert.equal(page.thin, undefined);
@@ -113,6 +113,7 @@ describe('generated pages', () => {
     const html = render(recent, page.path);
     assert.match(robotsOf(html), /^index, follow/);
     assert.match(html, /<meta name="roadworks-ads" content="off">/);
+    assert.doesNotMatch(html, /id="road-questions"/, 'no question heading without answers under it');
     assert.doesNotMatch(render(recent, `/roadworks/${busy.slug}/`), /roadworks-ads/);
     assert.doesNotMatch(render(recent, '/about/'), /roadworks-ads/);
   });

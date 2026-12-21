@@ -67,7 +67,10 @@ describe('roadQuestions', () => {
     const by = Object.fromEntries(qs.map((q) => [q.id, q.a]));
     // National Highways closes the M25 clockwise between Jct 2 and Jct 3 every night, 20:00–06:00.
     assert.equal(by.today, 'Yes. Closed clockwise between Jct 2 and Jct 3 (Wed 9 Sep 20:00–06:00).');
-    assert.equal(by.tonight, by.today);
+    // 21 Dec 2026, as on the Dutch sister site: the same closure sentence stood several times on a
+    // page (card, weekend line, answers), much of the page the same text as other pages. Said once,
+    // then referred to.
+    assert.equal(by.tonight, 'Yes, the same closure as today.');
     assert.match(by.weekend, /^Yes\. Closed in one direction in several places, including between Jct 2 and Jct 3 \(Fri 11 Sep 20:00–06:00, Sat 12 Sep 20:00–06:00\)\.$/);
     assert.match(by.howlong, /^The M25 isn't closed now\. Next closure: /);
   });
@@ -104,15 +107,28 @@ describe('roadQuestions', () => {
     ]);
     const by = Object.fromEntries(qs.map((q) => [q.id, q.a]));
     assert.equal(by.today, 'Yes. M25 closed clockwise between Jct 2 and Jct 3 (Wed 9 Sep 20:00–06:00).');
-    assert.equal(by.tomorrow, 'Yes. M25 closed clockwise between Jct 2 and Jct 3 (until Thu 10 Sep 06:00, Thu 10 Sep 20:00–06:00).');
+    assert.equal(by.tomorrow, 'Yes, the same closure as today (until Thu 10 Sep 06:00, Thu 10 Sep 20:00–06:00).', 'only the times are new');
     assert.match(by.next, /^Closed in one direction in several places, including M25 \(Wed 9 Sep 20:00–06:00/);
   });
 
   it('an overrunning permit is "in place now", with the date it was due to finish', () => {
     // Kirkstall Road, Leeds: due 8 Sep 17:00, no completion notice by 9 Sep (fixture SM-NG030-4410293-03).
     const by = Object.fromEntries(placeQuestions(area('leeds'), { kind: 'gemeente', name: 'Leeds' }, NOW).map((q) => [q.id, q.a]));
-    assert.equal(by.next, 'One is in place now: Kirkstall Road closed (was due to finish on Tue 8 Sep at 17:00, no completion notice yet).');
+    // The next closure is a new one, not the one of today again.
+    assert.match(by.next, /^One is in place now \(see today\)/);
+    assert.doesNotMatch(by.next, /Kirkstall Road closed/);
+    // The date it was due to finish stands on the answer card above the questions.
+    const card = text(snapshotOf({ items: area('leeds'), subject: { kind: 'gemeente', name: 'Leeds' }, now: NOW, asOf: AS_OF, mapHref: '/' }).answerHtml);
+    assert.match(card, /Kirkstall Road closed Was due to finish on Tue 8 Sep at 17:00, no completion notice yet/);
     assert.doesNotMatch(Object.values(by).join(' '), /not confirmed/i);
+  });
+
+  it('the next closure is the first one that starts later, with its time', () => {
+    const items = area('leeds');
+    const later = items.filter((x) => Date.parse(x.f.properties.start) > NOW);
+    const next = placeQuestions(items, { kind: 'gemeente', name: 'Leeds' }, NOW).find((q) => q.id === 'next').a;
+    if (later.length > 0) assert.match(next, /^One is in place now \(see today\)(\. After that: .+\.|; no new one is listed for the next 30 days\.)$/);
+    else assert.equal(next, 'One is in place now (see today); no new one is listed for the next 30 days.');
   });
 
   it('a closed footpath is no road closure for drivers', () => {

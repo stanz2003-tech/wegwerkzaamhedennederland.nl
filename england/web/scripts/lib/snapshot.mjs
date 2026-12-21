@@ -10,6 +10,7 @@
  * never says "nothing found" in its HTML unless the data said so: without data it gets no snapshot.
  */
 import { fingerprint, itemsFingerprint } from './lastmod.mjs';
+import { factsTitle, noticeFactsHtml } from './notice-facts.mjs';
 import { importSrc } from './ts-loader.mjs';
 
 const FETCH_TIMEOUT_MS = 30_000;
@@ -111,6 +112,10 @@ export async function loadSnapshotModules() {
     entityList: 'ui/entity-list.ts',
     street: 'data/street.ts',
     words: 'data/words.ts',
+    // The "What's happening" block (notice-facts.mjs): the verdict at a closure's start and the
+    // diversion link of the map card.
+    forecast: 'data/forecast.ts',
+    detail: 'ui/detail.ts',
   };
   const entries = await Promise.all(Object.entries(names).map(async ([key, file]) => [key, await importSrc(file)]));
   return Object.fromEntries(entries);
@@ -296,6 +301,7 @@ export function createSnapshotter({ mods, live, files, now }) {
       questionsHtml: questions.length > 0 ? mods.questions.renderRoadQuestions(questions, stamp) : '',
       todayAnswer: answerOf(questions, 'today'),
       weekend: questions.find((q) => q.id === 'weekend') ?? null,
+      factsHtml: noticeFactsHtml(items, { mods, now, title: factsTitle(subject), asOf }),
       minor: { count: minorRows.length, promoters: promotersOf(minorRows), html: minorHtml(mods, minorRows, now, page.kind === 'gemeente') },
       roads: roadsOf(items),
       bbox,
