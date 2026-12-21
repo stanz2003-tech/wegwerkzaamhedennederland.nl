@@ -136,6 +136,7 @@ aanvragen rond maart past daar goed bij.
 | Site laadt, kaart blijft leeg, de browser noemt "CORS" | De CORS-regel uit §3 mist het Belgische adres | §3 stap 2 |
 | Site laadt, kaart blijft leeg, geen CORS-fout | `BE_DATA_BASE` klopt niet (schuine streep vergeten, `be/v1/` vergeten) | §4, daarna Deploy België opnieuw |
 | "Gegevens niet actueel" op de site | Data België is gestopt of faalt | Actions → Data België: is de laatste run rood, lees dan de stap die faalde; is er geen run, start hem met **Run workflow** |
+| Kaart en lijst actueel, maar gemeente- en wegpagina's tonen oude meldingen | De bestanden in `gemeenten/` en `roads/` worden niet meer geüpload. Ze gaan alleen mee in een run die GIPOD opnieuw downloadde (om de 30 minuten). Tot 21 december 2026 sloeg een fout in `data-belgie.yml` ze bij elke run over: ze stonden vast op 19 december | Kijk in de laatste run bij "Upload changed files to R2" of er `gemeenten/`-regels staan. `infra/test/workflows.test.mjs` bewaakt de regel |
 
 De waakhond die de Nederlandse keten herstart, kijkt nog niet naar België. Valt de Belgische keten
 stil, dan start het schema in Data België hem binnen een half uur opnieuw.

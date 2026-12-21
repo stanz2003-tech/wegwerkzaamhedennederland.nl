@@ -7,7 +7,7 @@
 
 import { toMinuteIso, windowState } from '../../../../pipeline/src/time.js';
 import { roundLine, simplifyRing } from '../geo/simplify.js';
-import { cleanText, joinParagraphs, titleCase, truncateTitle } from '../text.js';
+import { cleanText, isPersonalNote, joinParagraphs, titleCase, truncateTitle } from '../text.js';
 import { detourOf } from './detour.js';
 import { drawnZones, labelsOf } from './group.js';
 import { CONSEQUENCE_RULES } from './taxonomy.js';
@@ -273,7 +273,9 @@ export function finalizeDraft(draft, found = {}) {
   const street = found.street ?? draft.describedStreet;
   const place = found.woonplaats ?? props.gemeente;
   const named = street ? [street, place].filter((part) => part).join(', ') : undefined;
-  const title = truncateTitle(named ?? draft.fallbackTitle ?? props.gemeente ?? FALLBACK_TITLE);
+  // A note from an applicant names people: then the municipality is the title (21 Dec 2026).
+  const fallback = draft.fallbackTitle && !isPersonalNote(draft.fallbackTitle) ? draft.fallbackTitle : undefined;
+  const title = truncateTitle(named ?? fallback ?? props.gemeente ?? FALLBACK_TITLE);
   const withTitle = insertAfter(props, 'sev', { title });
   return {
     ...draft.item,

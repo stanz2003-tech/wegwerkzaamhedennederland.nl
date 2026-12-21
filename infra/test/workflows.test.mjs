@@ -8,7 +8,7 @@
  * the lines that keep the chain single, slow and self-healing.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,4 +117,25 @@ test('setting the wekker checks that its run really appears, and asks again', ()
   assert.match(volgende, /for attempt in 1 2 3/);
   assert.match(volgende, /select\(\.createdAt >= /);
   assert.match(volgende, /exit 1/);
+});
+
+// 21 Dec 2026: Belgian road and municipality files in R2 were stuck at 18–19 Dec. data-belgie.yml
+// had `fresh == 'true' && '' || '--skip-prefix roads/,gemeenten/'`; in a GitHub expression an empty
+// string is falsy, so `true && ''` fell through to the skip flag on every run, fresh or not.
+test('no workflow expression uses an empty string as the "then" value of `&& … ||`', () => {
+  const dir = resolve(ROOT, '.github/workflows');
+  const offenders = [];
+  for (const name of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+    readFileSync(resolve(dir, name), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (/&&\s*(''|"")\s*\|\|/.test(line)) offenders.push(`${name}:${i + 1}: ${line.trim()}`);
+      });
+  }
+  assert.deepEqual(offenders, [], 'an empty "then" always yields the fallback: put the condition the other way round');
+});
+
+test('Data België defers road and municipality files only on runs that replayed GIPOD', () => {
+  const flag = read('data-belgie.yml').match(/^\s+SKIP_FLAG: (.+)$/m)?.[1] ?? '';
+  assert.equal(flag, "${{ steps.fresh.outputs.fresh != 'true' && '--skip-prefix roads/,gemeenten/' || '' }}");
 });

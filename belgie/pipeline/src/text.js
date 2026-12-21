@@ -157,6 +157,36 @@ export function cleanText(value) {
 }
 
 /**
+ * The marks of a note an applicant wrote to the city rather than a description of the work: a
+ * greeting or sign-off, a person addressed or named by title, "<name> is ervan op de hoogte",
+ * "bevestigd door", a contact role, or the applicant speaking for themselves ("wij", "ons").
+ * Such a note names people and their homes; it is fine as a description, not as a title.
+ */
+const NOTE_PHRASE = new RegExp(
+  [
+    String.raw`^(?:beste|geachte|hallo|goede(?:n|)(?:morgen|middag|avond|dag)|goeie(?:morgen|middag|dag))\b`,
+    String.raw`[,;:.]\s*(?:beste|geachte|hallo|goede(?:n|)(?:morgen|middag|avond|dag)|goeie(?:morgen|middag|dag))\b`,
+    String.raw`\b(?:mvg|m\.v\.g\.?|(?:met )?vriendelijke groet(?:en)?|groeten)\b`,
+    String.raw`(?<![\p{L}-])t\.?\s?a\.?\s?v\.?(?![\p{L}-])|\bter attentie van\b`,
+    String.raw`\b(?:de heer|mevrouw|meneer|dhr\.?|mevr\.?)\s+\p{Lu}`,
+    String.raw`\b(?:is|zijn|werd|werden) (?:er|hier|daar)van op de hoogte\b|\bop de hoogte (?:gebracht|gesteld)\b`,
+    String.raw`\bbevestigd door\b`,
+    String.raw`\b${PERSON_ROLE}\b`,
+  ].join('|'),
+  'iu',
+);
+/** First person, case-insensitive but not part of a name: "Onze-Lieve-Vrouwstraat", "WE-dienst". */
+const FIRST_PERSON = /(?<![\p{L}-])(?:ik|wij|we|ons|onze|mijn)(?![\p{L}-])/iu;
+
+/**
+ * True when the text reads as a note from an applicant (see NOTE_PHRASE), not as a title.
+ * @param {string} text
+ */
+export function isPersonalNote(text) {
+  return NOTE_PHRASE.test(text) || FIRST_PERSON.test(text);
+}
+
+/**
  * Join the parts that exist, one per line; a part that repeats an earlier one is skipped.
  * @param {(string | undefined)[]} parts
  * @returns {string | undefined}
