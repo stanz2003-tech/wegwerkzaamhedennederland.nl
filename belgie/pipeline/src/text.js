@@ -4,6 +4,8 @@
  * whitespace is normalised and titles are cut to the contract's 120 characters.
  */
 
+import { withoutPersonNames } from './person-names.js';
+
 export const TITLE_MAX = 120;
 
 /** "@", or the spelled-out forms people use against spam: "(at)", "[at]", " at ". */
@@ -17,9 +19,10 @@ const EMAIL = new RegExp(
 /**
  * A foreign phone number (a Dutch or German contractor): `+` or `00` and a country code other than
  * 32, then 7 to 12 digits. Or a Belgian one: `0`, `+32` or `0032`, then 8 or 9 more digits, each
- * optionally preceded by one separator (space, dot, slash or dash). 0800 numbers have 8 digits.
+ * optionally preceded by one separator (space, dot, slash or dash). 0800 numbers have 8 digits. A
+ * slash may be typed twice or between spaces: "0477//12 34 56" was published on 21 Dec 2026.
  */
-const PHONE = /(?<![\d/.,-])(?:\+|00)(?!32)[1-9]\d{0,2}(?:[ ./-]?\d){7,12}(?!\d)|(?<![\d/.,-])(?:\+32|0032|0)[ ./-]?[1-9](?:[ ./-]?\d){6,8}(?![\d])|(?<![\d/.,-])4[5-9]\d{7}(?!\d)/g;
+const PHONE = /(?<![\d/.,-])(?:\+|00)(?!32)[1-9]\d{0,2}(?:[ ./-]?\d){7,12}(?!\d)|(?<![\d/.,-])(?:\+32|0032|0)[ ./-]?[1-9](?:(?:[ ./-]|\/\/| \/ )?\d){6,8}(?![\d])|(?<![\d/.,-])4[5-9]\d{7}(?!\d)/g;
 /**
  * A line right above a contact line that belongs to it: a label ("werfleider:") or a few words
  * without digits or sentence punctuation (the name of a person or a firm).
@@ -143,15 +146,18 @@ function stripLine(line) {
 }
 
 /**
- * Contact details stripped, whitespace collapsed, one paragraph per line.
+ * Contact details and people's names stripped, whitespace collapsed, one paragraph per line.
  * @param {unknown} value
  * @returns {string | undefined} undefined when nothing readable is left
  */
 export function cleanText(value) {
   if (typeof value !== 'string') return undefined;
-  const lines = stripContacts(value)
+  const collapsed = stripContacts(value)
     .split(/\r?\n/)
     .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 0);
+  const lines = withoutPersonNames(collapsed.join('\n'))
+    .split('\n')
     .filter((line) => line.length > 0 && !isPersonLine(line));
   return lines.length > 0 ? lines.join('\n') : undefined;
 }
