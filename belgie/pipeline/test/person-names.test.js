@@ -142,3 +142,20 @@ test('roles, initials and words between the trigger and the name', () => {
     assert.equal(withoutPersonNames(text), text, text);
   }
 });
+
+// Live check 21 Dec 2026: the last four names stood in front of a file number, or had a small letter.
+test('a name in front of a file number, or typed with a small letter', () => {
+  const cases = [
+    ['Fictief Lander - AB001234/26\nWerken aan de waterleiding', 'AB001234/26\nWerken aan de waterleiding'],
+    ['Fictief Lander- AB001234/26\nwateraansluiting', 'AB001234/26\nwateraansluiting'],
+    ['Lander - AB001234/26', 'AB001234/26'],
+    ['Fictief lander\nRioolaansluiting met halve baanafzetting.', 'Rioolaansluiting met halve baanafzetting.'],
+  ];
+  for (const [text, expected] of cases) {
+    assert.equal(withoutPersonNames(text), expected, text);
+    assert.equal(cleanText(cleanText(text)), expected, text);
+  }
+  for (const text of ['Vanaf jan', 'Eind Jan - fase 2', 'Voor elke', 'Café Lander - terras', 'Frituur Lander', 'Sint Jan - zone B', 'Lander - fase 2', 'Riolering - AB001234/26', 'Aanleg Fluvius - AB001234/26']) {
+    assert.equal(withoutPersonNames(text), text, text);
+  }
+});

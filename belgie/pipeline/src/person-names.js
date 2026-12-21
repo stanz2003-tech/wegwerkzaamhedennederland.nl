@@ -46,8 +46,10 @@ const STREET_ENDS = 'straat|straten|str|laan|lei|weg|wegel|plein|dreef|kaai|kade
 const STREET_WORD = new RegExp(`(?:${STREET_ENDS})$`, 'i');
 /** "Ann Coppens laan": the street word typed apart. */
 const STREET_AFTER = new RegExp(String.raw`^\s+(?:${STREET_ENDS})(?!\p{L})`, 'iu');
-/** A word before the name that makes it the name of a building, a street or a town. */
-const BUILDING_WORDS = new Set(['AZ', 'Campus', 'Dokter', 'Dr', 'Hof', 'Kanunnik', 'Kasteel', 'Koning', 'Koningin', 'Monseigneur', 'Park', 'Passage', 'Pastoor', 'Prins', 'Prinses', 'Residentie', 'School', 'Sint', 'St', 'WZC', 'Zaal', 'Ziekenhuis']);
+/** A word before the name that makes it the name of a building, a shop, a street or a town. */
+const BUILDING_WORDS = new Set(['AZ', 'Apotheek', 'Bakkerij', 'Bistro', 'Brasserie', 'Brouwerij', 'Cafe', 'Café', 'Campus', 'Dokter', 'Dr', 'Frituur', 'Garage', 'Hof', 'Hoeve', 'Hotel', 'Kanunnik', 'Kapsalon', 'Kasteel', 'Koning', 'Koningin', 'Monseigneur', 'Park', 'Passage', 'Pastoor', 'Prins', 'Prinses', 'Residentie', 'Restaurant', 'School', 'Sint', 'Slagerij', 'St', 'Taverne', 'Villa', 'WZC', 'Zaal', 'Ziekenhuis']);
+/** "Vanaf Jan", "Eind Jan": the month. */
+const DATE_WORD = /^(?:begin|eind|half|in|medio|na|periode|start|tot|van|vanaf|voor|week)$/i;
 /** "De Lijn", "Het Rijksarchief": an article in front, unlike the surname in "Jan De Smet". */
 const ARTICLE = /^(?:De|Het|Den)$/;
 /** Words that make a capitalised name an authority or a firm. */
@@ -81,6 +83,13 @@ const WORK_WORD = /(?:werken|leiding|leidingen|aanleg|herstel|container|kraan|st
 const CLAUSE_END = /((?<=\p{L}{3}[.!?]|[)\d:][.!?])(?<!(?<!\p{L})(?:[Dd]hr|[Mm]e?vr|[Ii]ng)\.)\s+(?=\p{Lu})|\s+[-–]\s+|(?<=\s\.)(?=\p{Lu}))/u;
 /** Not between brackets. */
 const COMMA = /([,;]\s+)(?![^()]{0,120}\))/;
+/**
+ * A line that starts with who sent it in: "<surname> <first name>" on its own, or a name in front of
+ * a file number ("<first name> - AB001234/26"). The first name may be typed with a small letter.
+ */
+const SENDER = new RegExp(String.raw`^(?:(${WORD})\s+)?(\p{L}+)(?:\s*$|\s*[-–:]\s*(?=(\p{Lu}{1,4}\d{3})))`, 'u');
+/** First names that are also a word when they start with a small letter. */
+const SMALL_LETTER_WORDS = new Set(['elke', 'jan', 'lieve', 'mark']);
 const PARENTHESES = /\s*\(([^()]*)\)/g;
 
 /** @param {string} run @returns {string[]} the capitalised words of a run, without "van de" */
@@ -166,7 +175,21 @@ function hasInformedPerson(clause) {
  */
 function isReversedName(clause) {
   const words = clause.trim().split(/\s+/);
-  return words.length === 2 && FIRST_NAMES.has(words[1]) && WORD_ONLY.test(words[0]) && isPersonHere(clause.trim(), '', 2);
+  return words.length === 2 && FIRST_NAMES.has(words[1]) && !DATE_WORD.test(words[0]) && WORD_ONLY.test(words[0]) && isPersonHere(clause.trim(), '', 2);
+}
+
+/**
+ * The line without the sender in front (see SENDER).
+ * @param {string} line
+ */
+function withoutSender(line) {
+  const match = SENDER.exec(line);
+  if (!match) return line;
+  const [whole, surname, first, fileNumber] = match;
+  if (SMALL_LETTER_WORDS.has(first) || !FIRST_NAMES.has(capitalised(first))) return line;
+  // A first name on its own only counts in front of a file number: "Jan" can be the month.
+  if (surname ? DATE_WORD.test(surname) || !isPersonHere(`${surname} ${capitalised(first)}`, '', 2) : !fileNumber) return line;
+  return line.slice(whole.length);
 }
 
 /** @param {string} clause */
@@ -297,6 +320,6 @@ function withoutSignature(lines) {
  * @returns {string} the text without the people in it; may be empty
  */
 export function withoutPersonNames(text) {
-  const cleaned = withoutSignature(text.split('\n')).map((line) => [line, cleanLine(line)]);
+  const cleaned = withoutSignature(text.split('\n')).map((line) => [line, cleanLine(withoutSender(line))]);
   return cleaned.filter(([before, after]) => after !== '' || before === '').map(([, after]) => after).join('\n');
 }
