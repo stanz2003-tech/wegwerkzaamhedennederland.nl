@@ -71,7 +71,7 @@ not allow use on a site with ads.
 A place whose name equals its area ("Leeds" in Leeds) has no page: the area page owns it (301), as
 the Dutch site does for a woonplaats with its gemeente's name. Every page keeps the Dutch rules:
 the answer first, as a sentence with a date; content in the HTML at build time; no ads and, after
-60 quiet days, `noindex` for a page with nothing to show (`/index-state.json`); honest `lastmod`;
+60 quiet days (14 for a town page since 21 Dec 2026), `noindex` for a page with nothing to show (`/index-state.json`); honest `lastmod`;
 ads never before the answer; AdSense after `load`. Every page states "Independent. Not a
 government website." Cloudflare Pages allows 20,000 files per deployment: the generator must stay
 well under it (assets included).

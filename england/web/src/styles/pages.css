@@ -1408,3 +1408,75 @@
     display: none;
   }
 }
+
+/* "What's happening" (scripts/lib/notice-facts.mjs): the main closures with what, when, delay,
+   diversion and who, as text from the build. The left edge carries the verdict colour of the pill. */
+.notice-facts {
+  margin: var(--s-6) 0;
+}
+
+.notice-facts h2 {
+  margin: 0 0 var(--s-1);
+  font-size: var(--text-lg);
+}
+
+.notice-facts__note {
+  margin: 0 0 var(--s-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.notice-facts__list {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice-facts__item {
+  --facts-edge: var(--border);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--facts-edge);
+  border-radius: var(--r-2);
+}
+
+.notice-facts__item--dicht { --facts-edge: var(--v-dicht); }
+.notice-facts__item--rijbaan { --facts-edge: var(--v-rijbaan); }
+.notice-facts__item--hinder { --facts-edge: var(--v-hinder); }
+
+.notice-facts__name {
+  margin: 0;
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.notice-facts__verdict {
+  margin: var(--s-1) 0 var(--s-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.notice-facts__item--dicht .notice-facts__verdict { color: var(--v-dicht-text); }
+.notice-facts__item--rijbaan .notice-facts__verdict { color: var(--v-rijbaan-text); }
+.notice-facts__item--hinder .notice-facts__verdict { color: var(--v-hinder-text); }
+
+.notice-facts__dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.notice-facts__dl > div { display: contents; }
+.notice-facts__dl dt { color: var(--text-2); }
+.notice-facts__dl dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 420px) {
+  .notice-facts__dl { grid-template-columns: 1fr; gap: 0; }
+  .notice-facts__dl dd { margin-bottom: var(--s-2); }
+}
+

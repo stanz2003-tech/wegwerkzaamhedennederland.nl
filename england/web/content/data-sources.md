@@ -89,7 +89,7 @@ The credits also appear, shortened, on every map: *{{site.attribution}}*.
 
 ## How the site works
 
-{{site.name}} is a static website with no database and no user accounts. An automated process collects the open data every {{refreshMinutes}} minutes, works out the answer for each notice, finds its place and area, and publishes compact files for the map. The files for each road and area are sent about once an hour, the smaller works for the place pages every six hours. The pages for roads, areas, places and streets are rebuilt several times a day from the same data, and your browser loads the latest notices when you open one. A page that has had nothing to show for 60 days stays available, but search engines are asked not to list it.
+{{site.name}} is a static website with no database and no user accounts. An automated process collects the open data every {{refreshMinutes}} minutes, works out the answer for each notice, finds its place and area, and publishes compact files for the map. The files for each road and area are sent about once an hour, the smaller works for the place pages every six hours. The pages for roads, areas, places and streets are rebuilt several times a day from the same data, and your browser loads the latest notices when you open one. A page that has had nothing to show for 60 days (14 days for a town page) stays available, but search engines are asked not to list it.
 
 What the site adds to the data is limited to three things: the place and area of each notice, the answer to "Can I get through?", and joining notices that belong together, such as the nights of one closure. It never changes what the source says.
 

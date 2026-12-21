@@ -1,12 +1,13 @@
 /**
  * Noindex with a memory (scripts/lib/index-state.mjs): a page leaves Google only after 60 days
- * without anything to show, comes back at once, and protected pages never leave.
+ * without anything to show (a town page under /roadworks/ after 14, since 21 Dec 2026), comes back
+ * at once, and protected pages never leave.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildActivity } from '../scripts/lib/activity.mjs';
-import { NOINDEX_AFTER_DAYS, daysBetween, decideThin, loadIndexState, parseIndexState, serializeIndexState } from '../scripts/lib/index-state.mjs';
+import { NOINDEX_AFTER_DAYS, PLACE_NOINDEX_AFTER_DAYS, daysBetween, decideThin, loadIndexState, noindexAfterDays, parseIndexState, serializeIndexState } from '../scripts/lib/index-state.mjs';
 
 import { believableRows, model, quiet } from './helpers/gen.mjs';
 
@@ -31,11 +32,26 @@ describe('decideThin', () => {
   });
 
   it(`stays indexable for ${NOINDEX_AFTER_DAYS} days without activity, then leaves`, () => {
-    const previous = { '/plaats/recent/': '2026-08-21', '/plaats/oud/': '2026-08-20' };
+    const previous = { '/area/recent/': '2026-08-21', '/area/old/': '2026-08-20' };
     assert.equal(daysBetween('2026-08-21', TODAY), NOINDEX_AFTER_DAYS);
-    const { thin, lastActive } = decide({ inactive: ['/plaats/recent/', '/plaats/oud/'], previous }, ['/plaats/recent/', '/plaats/oud/']);
-    assert.deepEqual([...thin], ['/plaats/oud/']);
-    assert.equal(lastActive.get('/plaats/recent/'), '2026-08-21', 'the last active day is kept, not moved to today');
+    const { thin, lastActive } = decide({ inactive: ['/area/recent/', '/area/old/'], previous }, ['/area/recent/', '/area/old/']);
+    assert.deepEqual([...thin], ['/area/old/']);
+    assert.equal(lastActive.get('/area/recent/'), '2026-08-21', 'the last active day is kept, not moved to today');
+  });
+
+  // 21 Dec 2026, the same rule as the Dutch sister site: after the December 2026 core update hit
+  // templated pages, a town page without anything to show leaves Google after two weeks; its area
+  // page covers it. Area and road pages keep NOINDEX_AFTER_DAYS (60).
+  it(`a /roadworks/ page leaves after ${PLACE_NOINDEX_AFTER_DAYS} days without activity; area and road pages keep ${NOINDEX_AFTER_DAYS}`, () => {
+    assert.equal(PLACE_NOINDEX_AFTER_DAYS, 14);
+    assert.equal(noindexAfterDays('/roadworks/otley/'), PLACE_NOINDEX_AFTER_DAYS);
+    for (const path of ['/area/leeds/', '/road/m25/', '/street/kirkstall-road-leeds/']) assert.equal(noindexAfterDays(path), NOINDEX_AFTER_DAYS);
+    const previous = { '/roadworks/two-weeks/': '2026-10-06', '/roadworks/fifteen-days/': '2026-10-05', '/area/fifteen-days/': '2026-10-05' };
+    assert.equal(daysBetween('2026-10-06', TODAY), 14);
+    const paths = Object.keys(previous);
+    const { thin, lastActive } = decide({ inactive: paths, previous }, paths);
+    assert.deepEqual([...thin], ['/roadworks/fifteen-days/']);
+    assert.equal(lastActive.get('/roadworks/fifteen-days/'), '2026-10-05');
   });
 
   it('comes back the first day it has something again', () => {
@@ -123,12 +139,15 @@ describe('buildModel with a memory', () => {
   const other = m0.pages.find((p) => p.kind === 'woonplaats');
 
   it('keeps a recently active place indexed and remembers its day', () => {
-    const indexState = new Map([[other.path, '2026-10-01']]);
+    // 12 days ago: within the town-page limit of PLACE_NOINDEX_AFTER_DAYS (14).
+    const indexState = new Map([[other.path, '2026-10-08']]);
     const m = model({ activity, indexState, now: new Date('2026-10-20T04:41:00Z') });
     assert.equal(m.byPath.get(other.path).thin, undefined);
     assert.equal(m.byPath.get(other.path).quiet, true, 'indexed, but without ads');
-    assert.equal(m.lastActive.get(other.path), '2026-10-01');
+    assert.equal(m.lastActive.get(other.path), '2026-10-08');
     assert.ok(m.counts.thin > 0, 'places without memory or activity still leave');
+    const stale = model({ activity, indexState: new Map([[other.path, '2026-10-01']]), now: new Date('2026-10-20T04:41:00Z') });
+    assert.equal(stale.byPath.get(other.path).thin, true, '19 days without anything: a town page leaves');
   });
 
   it('a page in seo.alwaysIndex of site.config.json never leaves', () => {

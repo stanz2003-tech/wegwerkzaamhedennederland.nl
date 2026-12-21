@@ -55,10 +55,12 @@
     <div id="entity-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
   </section>
 
-  <section class="road-questions" id="road-questions" aria-labelledby="rq-title"{{#unless hasQuestions}} hidden{{/unless}}>
+  {{#if hasQuestions}}<section class="road-questions" id="road-questions" aria-labelledby="rq-title">
     <h2 class="road-questions__title" id="rq-title">Is anything closed in {{name}}?</h2>
     <div id="road-questions-body">{{{questionsHtml}}}</div>
-  </section>
+  </section>{{/if}}
+
+  {{{factsHtml}}}
 
   {{#if hasMinor}}<section class="minor-works" id="minor-works" aria-labelledby="minor-title">
     <h2 class="minor-works__title" id="minor-title">{{minorTitle}}</h2>

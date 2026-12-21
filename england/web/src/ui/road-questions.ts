@@ -74,12 +74,25 @@ function howLongSentence(items: readonly ForecastItem[], subject: AnswerSubject,
   return `${capitalised(named)} isn't closed now, and no closure is listed for the next ${LOOKAHEAD_DAYS} days.`;
 }
 
+/**
+ * The closure of today again, said once: "Yes, the same closure as today (until Thu 10 Sep 06:00)."
+ * with only the time when it differs; null when `a` is another answer. As on the Dutch sister site
+ * (21 Dec 2026), where the same closure sentence stood six times on one page.
+ */
+function sameAsToday(a: Answer, today: Answer): string | null {
+  if (!isClosure(a) || !isClosure(today) || a.headline !== today.headline) return null;
+  const time = a.timePhrase && a.timePhrase !== today.timePhrase ? ` (${a.timePhrase})` : '';
+  return `Yes, the same closure as today${time}.`;
+}
+
 function throughQuestions(items: readonly ForecastItem[], subject: AnswerSubject, named: string, now: number, horizonMs?: number): RoadQuestion[] {
   const ask = (w: { from: number; to: number }): Answer => askWindow(items, subject, w, now, horizonMs);
+  const today = ask(timeWindowRange('today', now));
+  const say = (a: Answer, when: string): string => sameAsToday(a, today) ?? windowSentence(a, named, when);
   return [
-    { id: 'today', q: `Is ${named} closed today?`, a: windowSentence(ask(timeWindowRange('today', now)), named, 'today') },
-    { id: 'tonight', q: `Is ${named} closed tonight?`, a: windowSentence(ask(nightWindow(now)), named, 'tonight') },
-    { id: 'weekend', q: `Is ${named} closed this weekend?`, a: windowSentence(ask(timeWindowRange('weekend', now)), named, 'this weekend') },
+    { id: 'today', q: `Is ${named} closed today?`, a: windowSentence(today, named, 'today') },
+    { id: 'tonight', q: `Is ${named} closed tonight?`, a: say(ask(nightWindow(now)), 'tonight') },
+    { id: 'weekend', q: `Is ${named} closed this weekend?`, a: say(ask(timeWindowRange('weekend', now)), 'this weekend') },
     { id: 'howlong', q: `How long is ${named} closed?`, a: howLongSentence(items, subject, named, now, horizonMs) },
   ];
 }
@@ -108,9 +121,19 @@ function placeWindowSentence(a: Answer, where: string, when: string): string {
   return `No, none are listed ${where} for ${when}.`;
 }
 
+/**
+ * The next closure: when one runs now, the first one that starts after it, so the answer adds what
+ * "today" did not say instead of repeating it.
+ */
 function nextClosureSentence(items: readonly ForecastItem[], subject: AnswerSubject, now: number, horizonMs?: number): string {
   const { current, next } = currentAndNext(items, subject, now, horizonMs);
-  if (isClosure(current)) return `One is in place now: ${closureTail(current)}`;
+  if (isClosure(current)) {
+    const later = items.filter((x) => Date.parse(x.f.properties.start ?? '') > now);
+    const after = currentAndNext(later, subject, now, horizonMs).next();
+    return isClosure(after)
+      ? `One is in place now (see today). After that: ${closureTail(after)}`
+      : `One is in place now (see today); no new one is listed for the next ${LOOKAHEAD_DAYS} days.`;
+  }
   const coming = next();
   if (isClosure(coming)) return closureTail(coming);
   return `None is listed ${placeWhere(subject)} for the next ${LOOKAHEAD_DAYS} days.`;
@@ -123,10 +146,12 @@ function nextClosureSentence(items: readonly ForecastItem[], subject: AnswerSubj
 export function placeQuestions(items: readonly ForecastItem[], subject: AnswerSubject, now: number, horizonMs?: number): RoadQuestion[] {
   const where = placeWhere(subject);
   const ask = (w: { from: number; to: number }): Answer => askWindow(items, subject, w, now, horizonMs);
+  const today = ask(timeWindowRange('today', now));
+  const say = (a: Answer, when: string): string => sameAsToday(a, today) ?? placeWindowSentence(a, where, when);
   return [
-    { id: 'today', q: `Are any roads closed ${where} today?`, a: placeWindowSentence(ask(timeWindowRange('today', now)), where, 'today') },
-    { id: 'tomorrow', q: `Are any roads closed ${where} tomorrow?`, a: placeWindowSentence(ask(timeWindowRange('tomorrow', now)), where, 'tomorrow') },
-    { id: 'weekend', q: `Are any roads closed ${where} this weekend?`, a: placeWindowSentence(ask(timeWindowRange('weekend', now)), where, 'this weekend') },
+    { id: 'today', q: `Are any roads closed ${where} today?`, a: placeWindowSentence(today, where, 'today') },
+    { id: 'tomorrow', q: `Are any roads closed ${where} tomorrow?`, a: say(ask(timeWindowRange('tomorrow', now)), 'tomorrow') },
+    { id: 'weekend', q: `Are any roads closed ${where} this weekend?`, a: say(ask(timeWindowRange('weekend', now)), 'this weekend') },
     { id: 'next', q: `When is the next road closure ${where}?`, a: nextClosureSentence(items, subject, now, horizonMs) },
   ];
 }

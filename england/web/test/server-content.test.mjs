@@ -31,6 +31,21 @@ describe('the snapshot in the HTML (fixture data, 9 Sep 2026)', async () => {
     assert.match(textOf(html), /Is the M25 closed\? Is the M25 closed today\?/);
   });
 
+  // 21 Dec 2026, as on the Dutch sister site after the December 2026 core update: what, when, the
+  // delay and the diversion of the main closures as text, not only behind a click on the map.
+  it('an area page tells what is happening: the facts of its main closures as text', () => {
+    const html = render(m, '/area/leeds/');
+    assert.match(html, /<section class="notice-facts" aria-labelledby="notice-facts-title"><h2 id="notice-facts-title">What&#39;s happening in Leeds<\/h2>/);
+    const facts = textOf(html.match(/<section class="notice-facts"[\s\S]*?<\/section>/)[0]);
+    // An overrunning permit (fixture SM-NG030-4410293-03) says when it was due to finish, as the card does.
+    assert.match(facts, /Kirkstall Road, Leeds Road closed When since Thu 3 Sep 09:00, was due to finish on Tue 8 Sep at 17:00, no completion notice yet Reported by Northern Gas Networks/);
+    assert.match(facts, /Roundhay Road, Leeds Open, delays possible When since Tue 8 Sep, until the end of Fri 11 Sep/);
+  });
+
+  it('a road page tells what is happening on the road', () => {
+    assert.match(render(m, '/road/m25/'), /<h2 id="notice-facts-title">What&#39;s happening on the M25<\/h2>/);
+  });
+
   it('a place page carries its own notices and questions (Maidstone)', () => {
     const text = textOf(render(m, '/roadworks/maidstone/'));
     assert.match(text, /Tonbridge Road/);
@@ -44,10 +59,12 @@ describe('the snapshot in the HTML (fixture data, 9 Sep 2026)', async () => {
     assert.match(text, /Bower Mount Road, Maidstone/);
   });
 
-  it('without a snapshot the page renders as before: skeleton slot, question block hidden', () => {
+  // 21 Dec 2026, as on the Dutch sister site: an empty page carried the question heading with
+  // nothing under it; crawlers and reader views read hidden HTML too.
+  it('without a snapshot the page renders as before: skeleton slot, and no question heading without answers', () => {
     const html = render(model(), '/road/m25/');
     assert.match(html, /class="forecast-pending"/);
-    assert.match(html, /<section class="road-questions" id="road-questions" aria-labelledby="rq-title" hidden>/);
+    assert.doesNotMatch(html, /id="road-questions"|rq-title/);
     // No rows and no ad unit ids: the list is empty, without an ad box.
     assert.match(html, /<div id="entity-list" class="entity-list"><\/div>/);
   });
