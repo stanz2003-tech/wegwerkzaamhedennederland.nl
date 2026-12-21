@@ -17,6 +17,7 @@
  */
 
 import { fingerprint, itemsFingerprint } from './lastmod.mjs';
+import { factsTitle, meldingFactsHtml, meldingSummary, summaryHtml } from './melding-facts.mjs';
 import { importSrc } from './ts-loader.mjs';
 
 const FETCH_TIMEOUT_MS = 30_000;
@@ -91,7 +92,7 @@ export async function loadEntityFiles({ dataBase, roads, gemeenten, fetchImpl = 
 
 /** The TypeScript modules the snapshots are computed with. */
 export async function loadSnapshotModules() {
-  const [snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street] = await Promise.all([
+  const [snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail] = await Promise.all([
     importSrc('ui/entity-snapshot.ts'),
     importSrc('ui/road-questions.ts'),
     importSrc('data/entity.ts'),
@@ -106,8 +107,10 @@ export async function loadSnapshotModules() {
     importSrc('ui/bridge-openings.ts'),
     importSrc('data/bridge-select.ts'),
     importSrc('data/street.ts'),
+    importSrc('data/forecast.ts'),
+    importSrc('ui/detail.ts'),
   ]);
-  return { snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street };
+  return { snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail };
 }
 
 /** The list pages with a snapshot; /files/ has none: a traffic jam of 06:41 says nothing later. */
@@ -333,6 +336,9 @@ export function createSnapshotter({ mods, live, files, now }) {
     // The weekend question and answer, for the line under the answer card (groei-onderzoek 2026-11 §2.3).
     const weekendQ = questions.find((q) => q.id === 'weekend');
     const weekend = weekendQ ? { q: weekendQ.q, a: weekendQ.a } : null;
-    return { ...snap, questionsHtml, todayAnswer, weekend, asOf };
+    const factsHtml = meldingFactsHtml(items, { mods, now, title: factsTitle(subject), asOf });
+    const here = page.type === 'road' ? `op de ${e.road}` : page.kind === 'gemeente' ? `in de gemeente ${e.naam}` : `in ${e.naam}`;
+    const summary = summaryHtml(meldingSummary(items, { mods, now }), { mods, now, here, asOf, count: snap.count });
+    return { ...snap, questionsHtml, todayAnswer, weekend, factsHtml, summaryHtml: summary, asOf };
   };
 }

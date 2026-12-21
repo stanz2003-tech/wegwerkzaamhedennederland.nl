@@ -27,9 +27,10 @@ test('fallback chain: a specific warning comment wins over everything', () => {
     cat: 'werk',
     sub: 'resurfacingWork',
   });
-  // the comment is the base text; the place is appended because the comment
-  // does not name a location and the item has no road number
-  assert.equal(title, 'Vervangen van de duiker, Breda');
+  // the comment is the base text; it names no location, so the geocoded street
+  // goes in front and the place after it (the item has no road number)
+  assert.equal(title, 'Dorpsstraat · Vervangen van de duiker, Breda');
+  assert.equal(buildTitle({ comment: 'Vervangen van de duiker', roadName: 'Afsluitdijk', place: 'Breda', cat: 'werk' }), 'Vervangen van de duiker, Breda');
   // boilerplate is the exception — see the dedicated test below
   assert.equal(buildTitle({ comment: 'Weg dicht in een richting', roadName: 'Afsluitdijk', cat: 'werk' }), 'Afsluitdijk');
 });
@@ -113,8 +114,8 @@ test('Melvin boilerplate drops below the street: it says what, not where', () =>
   assert.equal(buildTitle({ ...generic, road: 'A7', roadName: 'Afsluitdijk' }), 'A7 · Afsluitdijk');
   // without anything better it is still the best text we have
   assert.equal(buildTitle(generic), 'Weg dicht in beide richtingen, Harlingen');
-  // specific comments keep winning over the street
-  assert.equal(buildTitle({ comment: 'Opslag bouwmateriaal', street: 'Havenplein', place: 'Grou', cat: 'werk' }), 'Opslag bouwmateriaal, Grou');
+  // specific comments keep their words, with the street in front
+  assert.equal(buildTitle({ comment: 'Opslag bouwmateriaal', street: 'Havenplein', place: 'Grou', cat: 'werk' }), 'Havenplein · Opslag bouwmateriaal, Grou');
 
   for (const text of [
     'Weg dicht in beide richtingen',
@@ -131,6 +132,39 @@ test('Melvin boilerplate drops below the street: it says what, not where', () =>
   for (const text of ['Opslag bouwmateriaal', 'Weg dicht in beide richtingen tussen A en B', 'Parkeerverboden']) {
     assert.equal(isGenericComment(text), false, text);
   }
+});
+
+// 2026-12-21: 147 of 964 meldingen in seven big gemeenten had a known street but a title that only
+// said what: "Bouwactiviteiten, Eindhoven", "Wegversmalling, Eindhoven", "Zie tekening, Groningen".
+// A list of five "Bouwactiviteiten, Eindhoven" rows answers nobody's "where?".
+test('a comment that does not say where gets the geocoded street in front', () => {
+  const at = (comment, street, place = 'Eindhoven') => buildTitle({ comment, street, place, cat: 'werk' });
+  assert.equal(at('Bouwactiviteiten', 'Dirk Boutslaan'), 'Dirk Boutslaan · Bouwactiviteiten, Eindhoven');
+  assert.equal(at('Wegversmalling', 'Dommelstraat'), 'Dommelstraat · Wegversmalling, Eindhoven');
+  assert.equal(at('gestuurde boring', 'Lijnbaan', 'Vianen'), 'Lijnbaan · Gestuurde boring, Vianen');
+  // a comment that already names a street keeps it: the comment is often more precise than the geocoded point
+  assert.equal(at('Voetpadafsluiting Bisschop Bekkerslaan', 'Bisschop Bekkerslaan'), 'Voetpadafsluiting Bisschop Bekkerslaan, Eindhoven');
+  assert.equal(at('Daalwijkdreef', 'Burgemeester Stramanweg', 'Amsterdam'), 'Daalwijkdreef, Amsterdam');
+  assert.equal(at('Deel hofje De Vest afgezet', 'De Vest'), 'Deel hofje De Vest afgezet, Eindhoven');
+  assert.equal(at('Parkeerterrein "Stationsweg" definitief opgeheven.', 'Stationsweg'), 'Parkeerterrein "Stationsweg" definitief opgeheven., Eindhoven');
+  // a geocoded "street" that is no street name is not put in front
+  assert.equal(at('Onderhoud fietspaden', 'Fietspad'), 'Onderhoud fietspaden, Eindhoven');
+  assert.equal(at('Wegversmalling', 'Waalre 33'), 'Wegversmalling, Eindhoven');
+  // a comment that says nothing at all gives way to the street, like the drop-down boilerplate
+  assert.equal(at('Zie tekening', 'Beijumerweg', 'Groningen'), 'Beijumerweg, Groningen');
+  assert.equal(at('Hinder', 'Palestrinalaan', 'Zwolle'), 'Palestrinalaan, Zwolle');
+  assert.equal(at('Overige', 'Vleutenseweg', 'Utrecht'), 'Vleutenseweg, Utrecht');
+  // a road number in the comment names the place as well
+  assert.equal(at('A4 · Breedtebeperking < 2m', 'Binckhorstlaan', "'s-Gravenhage"), "A4 · Breedtebeperking < 2m, 's-Gravenhage");
+  // review 2026-12-21: a lowercase kind of road is no street name, "A3-formaat" is no road number
+  assert.equal(at('Onderhoud fietsbrug', 'Kerkstraat', 'Raalte'), 'Kerkstraat · Onderhoud fietsbrug, Raalte');
+  assert.equal(at('Tekening op A3-formaat', 'Kerkstraat', 'Raalte'), 'Kerkstraat · Tekening op A3-formaat, Raalte');
+  // a numbered road keeps its own prefix
+  assert.equal(buildTitle({ comment: 'Bouwactiviteiten', road: 'N348', street: 'Dorpsstraat', place: 'Raalte', cat: 'werk' }), 'N348 · Bouwactiviteiten');
+  // the place is dropped before the text is cut
+  const long = at('Werkzaamheden aan de kabels en leidingen in de berm en het trottoir aan beide zijden van de rijbaan', 'Hugo van der Goeslaan');
+  assert.ok(long.startsWith('Hugo van der Goeslaan · Werkzaamheden'), long);
+  assert.ok(long.length <= TITLE_MAX, long);
 });
 
 test('mentionsPlace matches whole words, diacritics folded', () => {

@@ -252,10 +252,10 @@ describe('generated pages', () => {
     assert.equal(nRoad.thin, true);
   });
 
-  it('an empty page that had roadworks within 60 days stays indexed, but without ads', () => {
+  it('an empty woonplaats page that had roadworks within 14 days stays indexed, but without ads', () => {
     const path = `/plaats/${empty.slug}/`;
     const recent = buildModel({
-      webRoot: WEB_ROOT, repoRoot: REPO_ROOT, activity, indexState: new Map([[path, '2026-10-01']]), now: new Date('2026-10-25T12:00:00Z'), warn: quiet,
+      webRoot: WEB_ROOT, repoRoot: REPO_ROOT, activity, indexState: new Map([[path, '2026-10-15']]), now: new Date('2026-10-25T12:00:00Z'), warn: quiet,
     });
     const page = recent.byPath.get(path);
     assert.equal(page.thin, undefined);
@@ -263,6 +263,8 @@ describe('generated pages', () => {
     const html = renderPage(page, recent, templates);
     assert.match(robotsOf(html), /^index, follow/);
     assert.match(html, /<meta name="wegwerk-ads" content="off">/);
+    // No question heading without answers under it: crawlers and reader views read hidden HTML too.
+    assert.doesNotMatch(html, /id="road-questions"/);
     assert.doesNotMatch(renderPage(recent.byPath.get(`/plaats/${busy.slug}/`), recent, templates), /wegwerk-ads/);
     assert.doesNotMatch(renderPage(recent.byPath.get('/over/'), recent, templates), /wegwerk-ads/);
   });

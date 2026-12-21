@@ -351,6 +351,77 @@
   font-size: var(--text-sm);
 }
 
+/* "Wat er speelt" (scripts/lib/melding-facts.mjs): the main closures with what, when, delay, detour
+   and who, as text from the build. The left edge carries the verdict colour of the pill. */
+.melding-facts {
+  margin: var(--s-6) 0;
+}
+
+.melding-facts h2 {
+  margin: 0 0 var(--s-1);
+  font-size: var(--text-lg);
+}
+
+.melding-facts__note {
+  margin: 0 0 var(--s-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.melding-facts__list {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.melding-facts__item {
+  --facts-edge: var(--border);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--facts-edge);
+  border-radius: var(--r-2);
+}
+
+.melding-facts__item--dicht { --facts-edge: var(--v-dicht); }
+.melding-facts__item--rijbaan { --facts-edge: var(--v-rijbaan); }
+.melding-facts__item--hinder { --facts-edge: var(--v-hinder); }
+
+.melding-facts__name {
+  margin: 0;
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.melding-facts__verdict {
+  margin: var(--s-1) 0 var(--s-2);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.melding-facts__item--dicht .melding-facts__verdict { color: var(--v-dicht-text); }
+.melding-facts__item--rijbaan .melding-facts__verdict { color: var(--v-rijbaan-text); }
+.melding-facts__item--hinder .melding-facts__verdict { color: var(--v-hinder-text); }
+
+.melding-facts__dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.melding-facts__dl > div { display: contents; }
+.melding-facts__dl dt { color: var(--text-2); }
+.melding-facts__dl dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 420px) {
+  .melding-facts__dl { grid-template-columns: 1fr; gap: 0; }
+  .melding-facts__dl dd { margin-bottom: var(--s-2); }
+}
+
 /* Streets closed for 30 days or longer, each with its own page (scripts/lib/street-pages.mjs). */
 .closed-streets {
   margin: var(--s-6) 0;

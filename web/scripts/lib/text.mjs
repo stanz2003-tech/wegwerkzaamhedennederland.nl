@@ -299,8 +299,10 @@ function roadTypeSentence(road, type, hasRoute) {
 /**
  * Pre-rendered intro paragraph (HTML) for a road page. How fresh the data is stands in the stamp
  * above the list; saying it again here made the same sentence part of ~600 road pages.
+ * `summary`: the page's own numbers (melding-facts.mjs summaryHtml), in place of the general
+ * "Op deze pagina zie je …" paragraph that every road page had (2026-12-21).
  */
-export function roadIntro(entry) {
+export function roadIntro(entry, summary = '') {
   const { road, type, names } = entry;
   const { segments, eCodes, local } = analyseRoadNames(names);
   const parts = [];
@@ -312,6 +314,7 @@ export function roadIntro(entry) {
   else if (local.length > 1) parts.push(`Delen van de weg staan ook bekend als ${joinDutch(local.slice(0, 6))}.`);
   if (eCodes.length) parts.push(`De weg maakt deel uit van de Europese ${eCodes.length > 1 ? 'routes' : 'route'} ${joinDutch(eCodes)}.`);
   const first = `<p>${escapeHtml(parts.join(' '))}</p>`;
+  if (summary) return first + summary;
   const second =
     `<p>Op deze pagina zie je alle werkzaamheden, afsluitingen, omleidingen en evenementen met verkeersmaatregelen op de ${escapeHtml(road)} ` +
     `die nu gelden of binnen 30 dagen beginnen, plus de files van dit moment, uit de open data van het Nationaal Dataportaal Wegverkeer (NDW).</p>`;
@@ -507,9 +510,10 @@ export function mapHref(lon, lat, zoom) {
 /**
  * Pre-rendered intro of a place page: where it lies and, for a gemeente, its places. How the
  * meldingen get here (Melvin, NDW) is told once, in /uitleg/waar-komt-de-data-vandaan/; on every
- * place page it was ~60 identical words.
+ * place page it was ~60 identical words. `summary` (melding-facts.mjs summaryHtml) replaces the
+ * general "Op deze pagina zie je …" sentence with the page's own numbers (2026-12-21).
  */
-export function placeIntro(place, kind, woonplaatsen) {
+export function placeIntro(place, kind, woonplaatsen, summary = '') {
   const naam = escapeHtml(place.naam);
   const prov = escapeHtml(place.prov ?? '');
   const alias = placeAlias(place.naam);
@@ -536,7 +540,7 @@ export function placeIntro(place, kind, woonplaatsen) {
     } else if (hasOwnName) {
       parts.push(`De gemeente telt volgens de Basisregistratie Adressen en Gebouwen één woonplaats: ${naam} zelf.`);
     }
-    parts.push(
+    if (!summary) parts.push(
       `Op deze pagina zie je alle wegwerkzaamheden, afsluitingen, omleidingen en evenementen met verkeersmaatregelen binnen de gemeente die nu gelden of binnen 30 dagen beginnen: op rijkswegen (Rijkswaterstaat), provinciale wegen (provincie ${prov}) en op de straten van de gemeente zelf.`,
     );
   } else {
@@ -546,11 +550,11 @@ export function placeIntro(place, kind, woonplaatsen) {
         ? `${naam}${aka} is een woonplaats in de gelijknamige gemeente, in de provincie ${prov}.`
         : `${naam}${aka} is een woonplaats in de gemeente ${escapeHtml(place.gemeente)}, in de provincie ${prov}.`,
     );
-    parts.push(
+    if (!summary) parts.push(
       `Op deze pagina zie je alle wegwerkzaamheden, afsluitingen, omleidingen en evenementen met verkeersmaatregelen in ${naam} die nu gelden of binnen 30 dagen beginnen.`,
     );
   }
-  return `<p>${parts.join(' ')}</p>`;
+  return `<p>${parts.join(' ')}</p>${summary}`;
 }
 
 /**
