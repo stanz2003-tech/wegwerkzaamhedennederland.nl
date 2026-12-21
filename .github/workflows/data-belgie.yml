@@ -133,6 +133,9 @@ jobs:
       # They are deferred to the next run that downloads GIPOD again, which keeps the R2 write
       # operations of this site well below the free monthly allowance both sites share. The map,
       # the lists and the details are uploaded every run, so live queues stay fresh there.
+      # The condition names the skip, not the upload: an empty string is falsy in an expression, so
+      # an empty "then" value fell through to the skip flag on every run (files stuck at 19 Dec,
+      # fixed 21 Dec; infra/test/workflows.test.mjs).
       - name: Upload changed files to R2
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -140,7 +143,7 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
           R2_JURISDICTION: ${{ secrets.R2_JURISDICTION }}
-          SKIP_FLAG: ${{ steps.fresh.outputs.fresh == 'true' && '' || '--skip-prefix roads/,gemeenten/' }}
+          SKIP_FLAG: ${{ steps.fresh.outputs.fresh != 'true' && '--skip-prefix roads/,gemeenten/' || '' }}
         run: |
           node infra/upload-r2.mjs --out "$OUT_DIR" --cache "$CACHE_DIR" --prefix "$R2_KEY_PREFIX" \
             $SKIP_FLAG | tee upload-summary.txt

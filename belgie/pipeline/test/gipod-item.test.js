@@ -158,6 +158,18 @@ test('wisselend verkeer without any description gets the municipality as title',
   assert.equal(finalizeDraft({ item: { props: { id: 'x', sev: 1 }, detail: { id: 'x' } } }).props.title, 'Hinder');
 });
 
+// 21 Dec 2026: without a street, the first line of an applicant's note became the title, with the
+// name of the person at the city who knew about it. The names below are made up.
+test('a note from an applicant never becomes the title: the municipality does', () => {
+  const draft = (/** @type {string} */ fallbackTitle, /** @type {string=} */ gemeente) => ({ item: { props: { id: 'x', sev: 1, ...(gemeente ? { gemeente } : {}) }, detail: { id: 'x' } }, fallbackTitle });
+
+  assert.equal(finalizeDraft(draft('Wegeniswerken, Voor de werken van Bouwbedrijf - Jan Peeters is ervan op de hoogte', 'Leuven')).props.title, 'Leuven');
+  assert.equal(finalizeDraft(draft('Kraan, Tav Els Janssens. Volgend op het plaatsbezoek, hierbij de aanvraag.', 'Leuven')).props.title, 'Leuven');
+  assert.equal(finalizeDraft(draft('Beste, ik doe een nieuwe aanvraag. Mvg')).props.title, 'Hinder');
+  assert.equal(finalizeDraft(draft('R4 - R4WO - SOIJKLM - Gent', 'Gent')).props.title, 'R4 - R4WO - SOIJKLM - Gent', 'a description of the work stays');
+  assert.equal(finalizeDraft(draft('Wegeniswerken, Voor de werken van Bouwbedrijf - Jan Peeters is ervan op de hoogte', 'Leuven'), { street: 'Dorpsstraat', woonplaats: 'Heverlee' }).props.title, 'Dorpsstraat, Heverlee');
+});
+
 test('the geocoded place goes into the title and right after gemeente', () => {
   const overijse = item(21049990, { street: 'Brusselsesteenweg', woonplaats: 'Jezus-Eik' });
 

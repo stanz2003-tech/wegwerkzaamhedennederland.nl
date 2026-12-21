@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanText, joinParagraphs, stripContacts, TITLE_MAX, titleCase, truncateTitle } from '../src/text.js';
+import { cleanText, isPersonalNote, joinParagraphs, stripContacts, TITLE_MAX, titleCase, truncateTitle } from '../src/text.js';
 
 test('stripContacts removes an e-mail address from a long line and keeps the sentence around it', () => {
   const text = 'De werfzone ligt ter hoogte van de Dorpsstraat 12 tot 48 en de omleiding loopt via de N70, vragen via openbarewerken@voorbeeld.be of aan het loket.';
@@ -127,4 +127,45 @@ test('cleanText drops a line that names the person in a role without a colon', (
   assert.equal(cleanText('Projectleider AWV P. Van der Peeters'), undefined);
   // A sentence that merely starts with a role word stays.
   assert.equal(cleanText('Werfleider ter plaatse regelt de toegang tot de garages.'), 'Werfleider ter plaatse regelt de toegang tot de garages.');
+});
+
+// 21 Dec 2026: list and municipality titles read "…<firm> - <name> is ervan op de hoogte" and
+// "…Tav <name>. Volgend op ons plaatsbezoek…": the first line of an applicant's note to the city,
+// used as title when no street was found. The names below are made up.
+test('isPersonalNote recognises a note from an applicant, which names people', () => {
+  const notes = [
+    'Wegeniswerken, Voor de werken van Bouwbedrijf - Jan Peeters is ervan op de hoogte',
+    'werken van Bouwbedrijf - Els Janssens is hiervan op de hoogte - werf staat er nog',
+    'Bouwmaterialen, Kraan, Tav Els Janssens. Volgend op het plaatsbezoek, hierbij de aanvraag.',
+    'T.a.v. Jan Peeters: inname voor kraan',
+    'Wegeniswerken, Dit zijn de werken van Bouwbedrijf. Dit is bevestigd door de heer Piet Peeters',
+    'Inname na overleg met mevrouw Peeters',
+    'Beste, ik doe een nieuwe aanvraag want op de goedgekeurde vergunning was het jaartal fout. Mvg',
+    'Hoogtewerker, Beste,',
+    'Verhuislift, Goedemorgen, op 1 april organiseren we een verhuis naar de Dorpsstraat 4.',
+    'Wij nemen enkel het fietspad gedeeltelijk in voor het plaatsen van sleuven.',
+    'We zullen 1 rijvak afsluiten en het verkeer beurtelings laten passeren met lichten.',
+    'Graag vragen wij toegang tot de brandweg tussen de Vaartstraat en de Kaai',
+    'Op ons appartement op de 2de verdieping komt een nieuwe keuken',
+    'Met vriendelijke groeten, de aannemer',
+  ];
+  for (const note of notes) assert.equal(isPersonalNote(note), true, note);
+});
+
+test('isPersonalNote leaves descriptions of the work alone, also streets named after people', () => {
+  const titles = [
+    'R4 - R4WO - Gent',
+    'Fase 1 - Boudewijnbrug',
+    'Onze-Lieve-Vrouwstraat - rioleringswerken',
+    'Hugo Van der Goesstraat - Afgebroken RAS-paal',
+    '9000 Gent - (Gent) - Sint-Denijslaan - 459 A - werken aan nutsleiding - 22m.',
+    'In opdracht van De Lijn worden de reisinformatieborden vernieuwd.',
+    'Ter Goten volledig afgesloten, omleiding via Koekelberg - Leenstraat en Diepenweg.',
+    'Fietsers via een corridor.',
+    'Wegeniswerken, Herstelling aan fietspaden.',
+    'Afsluiten Brug Bivelenweg te Bilzen-Hoeselt van 09/10/2026 tot 31/12/2029.',
+    'Inname zoals het plan in bijlage en de voorbespreking',
+    'WE-dienst: werken in het weekend',
+  ];
+  for (const title of titles) assert.equal(isPersonalNote(title), false, title);
 });
