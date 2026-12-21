@@ -13,7 +13,7 @@ import { loadFixtureData, readJson } from './helpers/fixtures.mjs';
 import { entitySnapshot } from './helpers/src.mjs';
 import { buildModel, renderPage, PAGE_TYPES } from '../scripts/lib/pages.mjs';
 import { loadPartials, loadTemplates } from '../scripts/lib/render.mjs';
-import { authoritySentence, placeFaq, roadFaq, roadIntro } from '../scripts/lib/text.mjs';
+import { authoritySentence, placeFaq, placeIntro, roadFaq, roadIntro } from '../scripts/lib/text.mjs';
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = dirname(WEB_ROOT);
@@ -108,6 +108,23 @@ describe('FAQ answers from the page data', () => {
     assert.match(roadIntro({ road: 'N999', type: 'N', names: [] }), /^<p>De N999 is een gewestweg\.<\/p>/);
     const withFacts = roadIntro({ road: 'N9', type: 'N', names: [] }, { gemeenten: ['Gent', 'Aalst'], provinces: ['Oost-Vlaanderen'] });
     assert.match(withFacts, /De N9 ligt in de provincie Oost-Vlaanderen\. De weg loopt door of langs Gent en Aalst\./);
+  });
+
+  // 2026-12-21, as on the Dutch site: "Hieronder staan de wegenwerken, afgesloten straten en
+  // omleidingen in …" stood on every place page with only the name changed. With data the intro
+  // gives this page's own numbers instead.
+  it('with data the intro gives the numbers of the page instead of the sentence every page had', () => {
+    const summary = '<p>Stand van ma 21 dec 13:12: in de gemeente Gent staan 46 meldingen.</p>';
+    const gent = { naam: 'Gent', gemeente: 'Gent', prov: 'Oost-Vlaanderen' };
+    const place = placeIntro(gent, 'gemeente', [{ naam: 'Gent' }, { naam: 'Ledeberg' }], { roads: ['E40'] }, summary);
+    assert.match(place, /Gent ligt in de provincie Oost-Vlaanderen\./);
+    assert.match(place, /staan 46 meldingen/);
+    assert.doesNotMatch(place, /Hieronder staan/);
+    assert.match(placeIntro(gent, 'gemeente', []), /Hieronder staan/, 'without data the general sentence stays');
+    const road = roadIntro({ road: 'N9', type: 'N', names: [] }, {}, '<p>Stand van x: op de N9 staan 8 meldingen.</p>');
+    assert.match(road, /op de N9 staan 8 meldingen/);
+    assert.doesNotMatch(road, /Hieronder staan/);
+    assert.match(roadIntro({ road: 'N9', type: 'N', names: [] }), /Hieronder staan/);
   });
 
   it('a place with data answers who reported the work; names stay plain text in the question', () => {

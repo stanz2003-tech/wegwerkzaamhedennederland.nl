@@ -38,6 +38,24 @@ e-mailadressen. Daarvan komt alleen één korte zin in de pagina, en alleen als 
 gebeurt en geen naam, nummer, adres of link bevat. Een omleidingstekst komt er alleen in als die
 een weg noemt ("via de Molenweg").
 
+**Naam van een afsluiting.** Het blok noemt een afsluiting naar de straat. Is die niet bekend, dan
+gebruikt het het eerste stuk van de titel, maar alleen als daar geen naam, nummer of
+contactgegeven in staat. Anders noemt het de weg of de plaats. Zo komt vrije tekst als "Tav
+<naam>. Volgend op ons plaatsbezoek …" er niet in. Grote getallen staan er met een punt: 1.487.
+
+## België
+
+Sinds 21 december geldt op wegwerkzaamhedenbelgie.be hetzelfde:
+
+- deelgemeentepagina's (`/plaats/…`) gaan na 14 dagen zonder meldingen uit Google;
+- er staat geen lege vragenkop meer in de pagina;
+- de vragen zeggen "Ja, dezelfde afsluiting als vandaag";
+- het blok "Wat er speelt" staat op de pagina's;
+- de intro noemt de eigen cijfers van de pagina.
+
+Het blok herkent ook Vlaamse woorden als "wegenwerken", "nutswerken" en "heraanleg". De
+code staat in `belgie/web/`, een kopie van `web/`. Pas een wijziging dus op beide plekken aan.
+
 ## Proefbouw met de echte data van 21 december
 
 | | Getal |

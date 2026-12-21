@@ -66,7 +66,7 @@ describe('roadQuestions', () => {
     assert.deepEqual(qs.map((q) => q.q), ['Is de E40 vandaag dicht?', 'Is de E40 vannacht dicht?', 'Is de E40 dit weekend dicht?', 'Hoe lang is de E40 nog dicht?']);
     const by = Object.fromEntries(qs.map((q) => [q.id, q.a]));
     assert.match(by.vandaag, /^Ja\. Dicht in één richting /);
-    assert.match(by.vannacht, /^Ja\. Dicht in één richting /, 'closed until 04:00, so tonight too');
+    assert.match(by.vannacht, /^Ja, dezelfde afsluiting als vandaag( \(.+\))?\.$/, 'closed until 04:00, so tonight too');
     assert.equal(by.weekend, 'Nee, voor dit weekend is op de E40 geen afsluiting gemeld.');
     assert.match(by.hoelang, /^Dicht in één richting .*: tot /);
   });
@@ -98,9 +98,27 @@ describe('roadQuestions', () => {
     const by = Object.fromEntries(qs.map((q) => [q.id, q.a]));
     // A place page names the road of a closure: "E40 dicht in één richting tussen Wetteren en Aalst".
     assert.match(by.vandaag, /^Ja\. E40 dicht in één richting /);
-    assert.match(by.morgen, /^Ja\. E40 dicht in één richting /, 'closed until 04:00 tomorrow');
+    // 2026-12-21, as on the Dutch site: the same closure sentence stood several times on a page.
+    // Said once, then referred to.
+    assert.match(by.morgen, /^Ja, dezelfde afsluiting als vandaag \(tot .+\)\.$/, 'closed until 04:00 tomorrow: only the time is new');
     assert.equal(by.weekend, 'Nee, voor dit weekend is in Affligem geen afsluiting gemeld.');
-    assert.match(by.volgende, /^Er is nu al een afsluiting: E40 dicht in één richting .*\(/);
+    assert.doesNotMatch(by.volgende, /E40 dicht in één richting/, 'the next closure is a new one, not the one of today again');
+    assert.match(by.volgende, /^Er is nu al een afsluiting \(zie vandaag\)/);
+  });
+
+  it('the next closure is the first one that starts later, with its time', () => {
+    const items = road('e40');
+    const later = items.filter((x) => Date.parse(x.f.properties.start) > CASE_NOW);
+    const qs = placeQuestions(items, { kind: 'woonplaats', name: 'Affligem' }, CASE_NOW);
+    const volgende = qs.find((q) => q.id === 'volgende').a;
+    if (later.length > 0) assert.match(volgende, /^Er is nu al een afsluiting \(zie vandaag\)\. Daarna: .+\./);
+    else assert.match(volgende, /geen nieuwe gemeld/);
+  });
+
+  it('a road says a repeated closure once as well', () => {
+    const by = Object.fromEntries(questionsOf(road('e40'), 'E40', CASE_NOW).map((q) => [q.id, q.a]));
+    assert.match(by.vannacht, /^Ja, dezelfde afsluiting als vandaag/);
+    assert.doesNotMatch(by.vannacht, /Wetteren/);
   });
 
   it('a gemeente says "in de gemeente"; nothing reported is a no for every question', () => {

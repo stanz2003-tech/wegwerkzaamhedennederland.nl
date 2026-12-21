@@ -22,6 +22,17 @@ import { lastmodMemoryJson, parseLastmodMemory } from './lastmod.mjs';
 
 export const INDEX_STATE_FILE = 'index-state.json';
 export const NOINDEX_AFTER_DAYS = 60;
+/**
+ * A deelgemeente page leaves Google after two weeks without anything to show: its gemeente page
+ * covers it. The same rule as the Dutch site since 2026-12-21, after the December 2026 core update
+ * had hit templated pages.
+ */
+export const PLACE_NOINDEX_AFTER_DAYS = 14;
+
+/** Days without activity after which the page at `path` leaves Google. */
+export function noindexAfterDays(path) {
+  return path.startsWith('/plaats/') ? PLACE_NOINDEX_AFTER_DAYS : NOINDEX_AFTER_DAYS;
+}
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const FETCH_TIMEOUT_MS = 15_000;
@@ -46,7 +57,7 @@ export function parseIndexState(json) {
 export function serializeIndexState(lastActive, generatedIso, lastmodMemory = null) {
   const sorted = Object.fromEntries([...lastActive.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   return JSON.stringify({
-    v: 1, generated: generatedIso, noindexAfterDays: NOINDEX_AFTER_DAYS, lastActive: sorted,
+    v: 1, generated: generatedIso, noindexAfterDays: NOINDEX_AFTER_DAYS, placeNoindexAfterDays: PLACE_NOINDEX_AFTER_DAYS, lastActive: sorted,
     ...(lastmodMemory ? { lastmod: lastmodMemoryJson(lastmodMemory) } : {}),
   });
 }
@@ -101,7 +112,7 @@ export function decideThin({ candidates, inactiveToday, previous, today, alwaysI
       continue;
     }
     const last = previous?.get(page.path);
-    const recent = last !== undefined && daysBetween(last, today) <= NOINDEX_AFTER_DAYS;
+    const recent = last !== undefined && daysBetween(last, today) <= noindexAfterDays(page.path);
     if (last !== undefined) lastActive.set(page.path, last);
     if (!recent && !alwaysIndex.has(page.path)) thin.add(page.path);
   }
