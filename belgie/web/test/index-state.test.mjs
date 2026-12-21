@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { MIN_INDEX_ROWS, buildActivity } from '../scripts/lib/activity.mjs';
-import { NOINDEX_AFTER_DAYS, daysBetween, decideThin, loadIndexState, parseIndexState, serializeIndexState } from '../scripts/lib/index-state.mjs';
+import { NOINDEX_AFTER_DAYS, PLACE_NOINDEX_AFTER_DAYS, daysBetween, decideThin, loadIndexState, noindexAfterDays, parseIndexState, serializeIndexState } from '../scripts/lib/index-state.mjs';
 import { buildModel } from '../scripts/lib/pages.mjs';
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,11 +37,26 @@ describe('decideThin', () => {
   });
 
   it(`stays indexable for ${NOINDEX_AFTER_DAYS} days without activity, then leaves`, () => {
-    const previous = { '/plaats/recent/': '2026-08-21', '/plaats/oud/': '2026-08-20' };
+    const previous = { '/gemeente/recent/': '2026-08-21', '/gemeente/oud/': '2026-08-20' };
     assert.equal(daysBetween('2026-08-21', TODAY), NOINDEX_AFTER_DAYS);
-    const { thin, lastActive } = decide({ inactive: ['/plaats/recent/', '/plaats/oud/'], previous }, ['/plaats/recent/', '/plaats/oud/']);
-    assert.deepEqual([...thin], ['/plaats/oud/']);
-    assert.equal(lastActive.get('/plaats/recent/'), '2026-08-21', 'the last active day is kept, not moved to today');
+    const { thin, lastActive } = decide({ inactive: ['/gemeente/recent/', '/gemeente/oud/'], previous }, ['/gemeente/recent/', '/gemeente/oud/']);
+    assert.deepEqual([...thin], ['/gemeente/oud/']);
+    assert.equal(lastActive.get('/gemeente/recent/'), '2026-08-21', 'the last active day is kept, not moved to today');
+  });
+
+  // 2026-12-21, the same rule as the Dutch site: after the December 2026 core update hit templated
+  // pages, a deelgemeente page without anything to show leaves Google after two weeks; its gemeente
+  // page covers it. Gemeente and road pages keep NOINDEX_AFTER_DAYS (60).
+  it(`a /plaats/ page leaves after ${PLACE_NOINDEX_AFTER_DAYS} days without activity; gemeente and road pages keep ${NOINDEX_AFTER_DAYS}`, () => {
+    assert.equal(PLACE_NOINDEX_AFTER_DAYS, 14);
+    assert.equal(noindexAfterDays('/plaats/heverlee/'), PLACE_NOINDEX_AFTER_DAYS);
+    for (const path of ['/gemeente/leuven/', '/weg/e40/']) assert.equal(noindexAfterDays(path), NOINDEX_AFTER_DAYS);
+    const previous = { '/plaats/twee-weken/': '2026-10-06', '/plaats/vijftien-dagen/': '2026-10-05', '/gemeente/vijftien-dagen/': '2026-10-05' };
+    assert.equal(daysBetween('2026-10-06', TODAY), 14);
+    const paths = Object.keys(previous);
+    const { thin, lastActive } = decide({ inactive: paths, previous }, paths);
+    assert.deepEqual([...thin], ['/plaats/vijftien-dagen/']);
+    assert.equal(lastActive.get('/plaats/vijftien-dagen/'), '2026-10-05');
   });
 
   it('comes back the first day it has something again', () => {
@@ -138,14 +153,17 @@ describe('buildModel with a memory', () => {
 
   it('keeps a recently active deelgemeente indexed and protects the pages of site.config.json', () => {
     assert.ok(model0.site.seo.alwaysIndex.includes(PROTECTED), `${PROTECTED} is protected in site.config.json`);
-    const indexState = new Map([[other.path, '2026-10-01']]);
+    // 12 days ago: within the deelgemeente limit of PLACE_NOINDEX_AFTER_DAYS (14).
+    const indexState = new Map([[other.path, '2026-10-08']]);
     const model = buildModel({ webRoot: WEB_ROOT, repoRoot: REPO_ROOT, listsDir: LISTS, activity, indexState, now: new Date('2026-10-20T04:41:00Z'), warn: quiet });
     assert.equal(model.byPath.get(other.path).thin, undefined);
     assert.equal(model.byPath.get(PROTECTED).thin, undefined, 'protected: indexed without anything to show');
     assert.equal(model.byPath.get(UNPROTECTED).thin, true, 'the same day without protection or memory');
     assert.equal(model.byPath.get('/weg/e40/').thin, undefined, 'motorways are always indexed');
-    assert.equal(model.lastActive.get(other.path), '2026-10-01');
+    assert.equal(model.lastActive.get(other.path), '2026-10-08');
     assert.ok(model.counts.thin > 0, 'deelgemeenten without memory or activity still leave');
+    const stale = buildModel({ webRoot: WEB_ROOT, repoRoot: REPO_ROOT, listsDir: LISTS, activity, indexState: new Map([[other.path, '2026-10-01']]), now: new Date('2026-10-20T04:41:00Z'), warn: quiet });
+    assert.equal(stale.byPath.get(other.path).thin, true, '19 days without anything: the deelgemeente page leaves');
   });
 
   it('makes nothing thin when the memory exists but could not be read', () => {

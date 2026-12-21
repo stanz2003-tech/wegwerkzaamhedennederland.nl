@@ -18,6 +18,8 @@ const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 let seq = 0;
 function item(props = {}, detail = {}) {
   seq += 1;
+  // The place of a melding is the place its title ends in, as the pipeline writes it.
+  const place = (props.title ?? '').includes(', ') ? props.title.split(', ').at(-1) : 'Zwolle';
   return {
     f: {
       type: 'Feature',
@@ -27,8 +29,8 @@ function item(props = {}, detail = {}) {
         cat: 'afsluiting',
         sub: 'carriagewayClosures',
         title: 'Palestrinalaan, Zwolle',
-        gemeente: 'Zwolle',
-        woonplaats: 'Zwolle',
+        gemeente: place,
+        woonplaats: place,
         start: '2026-12-10T06:00:00Z',
         end: '2026-12-24T15:00:00Z',
         closed: true,
@@ -214,6 +216,25 @@ describe('meldingFactsHtml: what, when, delay, detour and who, as text', () => {
     assert.match(html, /&lt;b&gt;Markt&lt;\/b&gt;, Zwolle/);
   });
 
+  // 2026-12-21, on the Belgian sister site: a melding's title can be the applicant's free text
+  // (in this form: "Wegeniswerken, werken van <aannemer> - <naam> is hiervan op de hoogte",
+  // "Tav <naam>. Volgend op ons plaatsbezoek …"; the names below are made up). The block names a melding by its street, else by
+  // the head of its title when that holds no name or number, else by its road or place.
+  it('names a melding by its street, never by the free text of its title', () => {
+    const named = (it) => text(meldingFactsHtml([it], { mods, now: NOW, title: 'x', asOf: 'x' }).match(/<h3 class="melding-facts__name">(.*?)<\/h3>/)?.[1] ?? '');
+    const freeText = item({ title: 'Wegeniswerken, werken van Bouwbedrijf - Jan Peeters is hiervan op de hoogte' , woonplaats: 'Zwolle', gemeente: 'Zwolle' });
+    assert.doesNotMatch(named(freeText), /Peeters|Bouwbedrijf/);
+    assert.match(named(freeText), /^Wegeniswerken, Zwolle$/);
+    const person = item({ title: 'Tav Els Claes. Volgend op ons plaatsbezoek, hierbij de aanvraag', woonplaats: 'Zwolle', gemeente: 'Zwolle' });
+    assert.doesNotMatch(named(person), /Els|Claes|plaatsbezoek/);
+    assert.match(named(person), /^Zwolle$/);
+    const onRoad = item({ title: 'PPS Kunstwerken - Brug A10 - Kleistraat Aalst', road: 'E40', woonplaats: 'Aalst', gemeente: 'Aalst' });
+    assert.match(named(onRoad), /^E40, Aalst$/);
+    const street = item({ title: 'Bouwmaterialen, Kraan, Tav Els Claes', woonplaats: 'Zwolle', gemeente: 'Zwolle' }, { street: 'Naamsestraat' });
+    assert.match(named(street), /^Naamsestraat, Zwolle$/);
+    assert.doesNotMatch(named(street), /Els|Claes/);
+  });
+
   it('two closures without a description are not taken for one project', () => {
     const a = item({ title: 'Kerkstraat, Raalte' }, { src: 'Gemeente Raalte' });
     const b = item({ title: 'Molenweg, Raalte' }, { src: 'Gemeente Raalte' });
@@ -277,6 +298,14 @@ describe('meldingSummary and summaryHtml: the numbers of this page instead of th
     const real = item({ title: 'Wiecherlinckstraat, Zwolle', start: '2023-01-09T06:00:00Z', end: '2027-12-15T16:00:00Z' });
     assert.equal(meldingSummary([placeholder, real], { mods, now: NOW }).longest.name, 'Wiecherlinckstraat');
     assert.equal(meldingSummary([placeholder], { mods, now: NOW }).longest, null);
+  });
+
+  it('names the longest closure by its street, and writes big numbers the Dutch way', () => {
+    const long = item({ title: 'Bouwmaterialen, Kraan', start: '2026-01-01T07:00:00Z', end: '2029-11-30T16:00:00Z', woonplaats: 'Zwolle', gemeente: 'Zwolle' }, { street: 'Brusselsestraat' });
+    const s = meldingSummary([long], { mods, now: NOW });
+    assert.equal(s.longest.name, 'Brusselsestraat');
+    const t = text(summaryHtml({ ...s, dicht: 1203 }, { mods, now: NOW, here: 'in de gemeente Zwolle', asOf: 'x', count: 1487 }));
+    assert.match(t, /staan 1\.487 meldingen, waarvan 1\.203 met een weg dicht/);
   });
 
   it('leaves out what is zero, and is empty without meldingen', () => {

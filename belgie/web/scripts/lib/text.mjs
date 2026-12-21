@@ -327,8 +327,10 @@ function whereSentences(road, facts) {
  * and places it passes. How fresh the data is stands in the stamp above the list.
  * @param {{ road: string, type?: string, names?: string[], aliases?: string[] }} entry
  * @param {{ gemeenten?: readonly string[], provinces?: readonly string[] }} [facts]
+ * @param {string} [summary]  the page's own numbers (melding-facts.mjs summaryHtml), in place of
+ *   the general "Hieronder staan …" sentence every road page had (2026-12-21)
  */
-export function roadIntro(entry, facts = {}) {
+export function roadIntro(entry, facts = {}, summary = '') {
   const { road, type } = entry;
   const names = analyseRoadNames(entry.names);
   const parts = [];
@@ -340,6 +342,7 @@ export function roadIntro(entry, facts = {}) {
   if (names.local.length === 1) parts.push(`Een deel van de weg heet ook ${names.local[0]}.`);
   else if (names.local.length > 1) parts.push(`Delen van de weg heten ook ${joinDutch(names.local.slice(0, 6))}.`);
   const first = `<p>${escapeHtml(parts.join(' '))}</p>`;
+  if (summary) return first + summary;
   const traffic = MAIN_ROAD_TYPES.has(type) ? ', met de files en ongevallen van dit moment' : '';
   const second = `<p>Hieronder staan de werken, afsluitingen en omleidingen op de ${escapeHtml(road)} die nu gelden of binnen 30 dagen beginnen${traffic}.</p>`;
   return first + second;
@@ -541,8 +544,10 @@ function roadsSentence(naam, roads) {
  * @param {'gemeente' | 'woonplaats'} kind
  * @param {readonly { naam: string }[]} woonplaatsen  the other places of the gemeente
  * @param {{ roads?: readonly string[], neighbours?: readonly string[] }} [facts]
+ * @param {string} [summary]  the page's own numbers (melding-facts.mjs summaryHtml), in place of
+ *   the general "Hieronder staan …" sentence every place page had (2026-12-21)
  */
-export function placeIntro(place, kind, woonplaatsen, facts = {}) {
+export function placeIntro(place, kind, woonplaatsen, facts = {}, summary = '') {
   const naam = place.naam;
   const prov = place.prov ?? '';
   const parts = [];
@@ -564,6 +569,7 @@ export function placeIntro(place, kind, woonplaatsen, facts = {}) {
     parts.push(roadsSentence(naam, facts?.roads));
   }
   const first = `<p>${escapeHtml(parts.filter(Boolean).join(' '))}</p>`;
+  if (summary) return first + summary;
   const second = `<p>Hieronder staan de wegenwerken, afgesloten straten en omleidingen in ${escapeHtml(naam)} die nu gelden of binnen 30 dagen beginnen.</p>`;
   return first + second;
 }
