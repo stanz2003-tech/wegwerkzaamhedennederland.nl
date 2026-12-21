@@ -229,7 +229,23 @@ de gebruiksvoorwaarden (*Terms of Use*).
 
 5.4 Na de goedkeuring stuurt Amazon een bevestigingsbericht naar de ontvanger; die bevestigt
 zelf. Vanaf dat moment komen er berichten binnen (op een werkdag ± 50.000). Controle:
-Cloudflare-dashboard → **Workers & Pages** → `roadworks-england-receiver` → **Logs**.
+`meta.json` → `sources.streetManager.messages` is groter dan 0, of Cloudflare-dashboard →
+**Workers & Pages** → `roadworks-england-receiver` → **Logs**.
+
+5.4a Komen er geen berichten, dan schrijft de ontvanger elk bevestigingsbericht met de afloop in een
+logboek in de database, inclusief de bevestigingslink (sinds 21 december 2026). Lezen gaat op je
+laptop in `england/infra/receiver`:
+
+```
+npx wrangler@4 d1 execute roadworks-england-receiver --remote --command "SELECT * FROM sns_journal ORDER BY id DESC LIMIT 20"
+```
+
+- `confirmed`: het abonnement is bevestigd. Komt er toch niets, vraag het DfT dan via het ticket.
+- `confirmation failed: …`: open de `subscribe_url` binnen drie dagen één keer in je browser.
+- `refused: topic`: DfT stuurde een ander onderwerp dan *permit*. Dat klopt, mits er ook een
+  regel voor *permit* staat.
+- Een leeg logboek: er is niets aangekomen. Vraag DfT dan of het endpoint-adres klopt en of ze de
+  bevestiging opnieuw willen sturen.
 
 5.5 Tot de aanmelding rond is, werkt de site al wel: met de maandarchieven van Street Manager
 (§8.1), National Highways en TfL. Alleen nieuwe vergunningen komen er dan pas een maand later bij.

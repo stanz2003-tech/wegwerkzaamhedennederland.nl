@@ -12,6 +12,7 @@
  */
 
 import { compactPermit } from '../../../pipeline/src/street-manager.js';
+import { note } from './journal.mjs';
 import { CURSOR, dropOldTables, exportRecords, storeRecord } from './store.mjs';
 import { parseEnvelope, SUBSCRIBE_URL, verifyEnvelope } from './sns.mjs';
 
@@ -20,6 +21,8 @@ const MAX_BODY = 300_000;
 const MAX_LIMIT = 5000;
 /** Public keys of SNS certificates, for as long as this Worker instance lives. */
 const KEYS = new Map();
+/** Refusal reasons of permit messages already in the journal, for as long as this instance lives. */
+const NOTED = new Set();
 
 /**
  * @typedef {object} Env
@@ -27,12 +30,15 @@ const KEYS = new Map();
  * @property {string=} SNS_KEY
  * @property {string=} EXPORT_TOKEN
  */
-/** @typedef {{ fetchImpl: typeof fetch, keys: Map<string, Promise<Uint8Array>>, nowMs: number }} Deps */
+/**
+ * @typedef {{ fetchImpl: typeof fetch, keys: Map<string, Promise<Uint8Array>>, nowMs: number, noted?: Set<string> }} Deps
+ *   `noted`: refusal reasons of permit messages already in the journal (a fresh set if absent)
+ */
 
 export default {
   /** @param {Request} request @param {Env} env */
   fetch(request, env) {
-    return handle(request, env, { fetchImpl: fetch, keys: KEYS, nowMs: Date.now() });
+    return handle(request, env, { fetchImpl: fetch, keys: KEYS, nowMs: Date.now(), noted: NOTED });
   },
 };
 
@@ -65,11 +71,22 @@ async function receive(request, env, deps) {
   const verified = await verifyEnvelope(envelope, deps);
   if (!verified.ok) {
     log('refused', { reason: verified.reason, topic: envelope.TopicArn.slice(0, 120) });
+    const noted = deps.noted ?? new Set();
+    // A wrong topic would refuse every message: the first one per reason is enough to see why.
+    if (envelope.Type !== 'Notification' || !noted.has(verified.reason)) {
+      noted.add(verified.reason);
+      await journal(env, deps, envelope, `refused: ${verified.reason}`);
+    }
     return text(403, 'Refused');
   }
-  if (envelope.Type === 'SubscriptionConfirmation') return confirm(envelope.SubscribeURL ?? '', deps);
+  if (envelope.Type === 'SubscriptionConfirmation') {
+    const { response, outcome } = await confirm(envelope.SubscribeURL ?? '', deps);
+    await journal(env, deps, envelope, outcome);
+    return response;
+  }
   if (envelope.Type === 'UnsubscribeConfirmation') {
     log('unsubscribed', {});
+    await journal(env, deps, envelope, 'unsubscribed');
     return text(200, 'OK');
   }
   const record = compactPermit(parseJson(envelope.Message));
@@ -84,12 +101,36 @@ async function receive(request, env, deps) {
   return text(200, 'Stored');
 }
 
-/** @param {string} subscribeUrl @param {Deps} deps */
+/**
+ * @param {string} subscribeUrl @param {Deps} deps
+ * @returns {Promise<{ response: Response, outcome: string }>}
+ */
 async function confirm(subscribeUrl, deps) {
-  if (!SUBSCRIBE_URL.test(subscribeUrl)) return text(400, 'Not an SNS confirmation address');
-  const response = await deps.fetchImpl(subscribeUrl);
-  log('subscription confirmed', { status: response.status });
-  return response.ok ? text(200, 'Confirmed') : text(502, 'Confirmation failed');
+  if (!SUBSCRIBE_URL.test(subscribeUrl)) return { response: text(400, 'Not an SNS confirmation address'), outcome: 'not an SNS confirmation address' };
+  let status;
+  try {
+    status = (await deps.fetchImpl(subscribeUrl)).status;
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    log('subscription not confirmed', { error: reason });
+    return { response: text(502, 'Confirmation failed'), outcome: `confirmation failed: ${reason}` };
+  }
+  log('subscription confirmed', { status });
+  return status >= 200 && status < 300
+    ? { response: text(200, 'Confirmed'), outcome: 'confirmed' }
+    : { response: text(502, 'Confirmation failed'), outcome: `confirmation failed: ${status}` };
+}
+
+/**
+ * Writes the message down in the journal; a failing journal only logs, the answer to SNS stands.
+ * @param {Env} env @param {Deps} deps @param {import('./sns.mjs').Envelope} envelope @param {string} outcome
+ */
+async function journal(env, deps, envelope, outcome) {
+  try {
+    await note(env.DB, { type: envelope.Type, topic: envelope.TopicArn, outcome, subscribeUrl: envelope.SubscribeURL }, deps.nowMs);
+  } catch (err) {
+    log('journal failed', { error: err instanceof Error ? err.message : String(err) });
+  }
 }
 
 /** @param {Request} request @param {Env} env @param {Deps} deps */
