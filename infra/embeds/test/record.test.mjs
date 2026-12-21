@@ -14,6 +14,12 @@ const SITE = 'https://www.wegwerkzaamhedennederland.nl';
 const body = (o) => JSON.stringify(o);
 
 describe('parsePing (infra/embeds/record.mjs)', () => {
+  it('accepts every page shape of the site', () => {
+    for (const page of ['/', '/afsluitingen/', '/gemeente/zwolle/', '/straat/europalaan-utrecht/']) {
+      assert.equal(parsePing(body({ host: 'a.example', page }), SITE)?.page, page);
+    }
+  });
+
   it('accepts what the framed page sends from our own site', () => {
     assert.deepEqual(parsePing(body({ host: 'intervalbv.sharepoint.com', page: '/gemeente/zaanstad/' }), SITE), {
       host: 'intervalbv.sharepoint.com',
@@ -44,6 +50,10 @@ describe('parsePing (infra/embeds/record.mjs)', () => {
       body({ host: 'a.example', page: `/${'x'.repeat(300)}` }),
       body({ host: `${'a'.repeat(260)}.nl`, page: '/' }),
       body({ host: 'a.example' }),
+      body({ host: 'a.example', page: '/../etc/' }),
+      body({ host: 'a.example', page: '/a/b/c/d/' }),
+      body({ host: 'a.example', page: '/Gemeente/Zwolle/' }),
+      body({ host: 'a.example', page: '/', pad: 'x'.repeat(600) }),
     ]) {
       assert.equal(parsePing(raw, SITE), null, raw);
     }
@@ -80,8 +90,10 @@ describe('the Worker (infra/embeds/worker.mjs)', () => {
     assert.deepEqual(DB.runs[0].args.slice(1, 3), ['intervalbv.sharepoint.com', '/']);
   });
 
-  it('answers 400 to junk and 405 to anything but POST, and stores nothing', async () => {
+  it('answers 400 to junk, 405 to anything but POST and 413 to a large body, and stores nothing', async () => {
     const DB = fakeDb();
+    const big = 'x'.repeat(2000);
+    assert.equal((await worker.fetch(ping({ body: big, headers: { origin: SITE, 'content-length': String(big.length) } }), { DB })).status, 413);
     assert.equal((await worker.fetch(ping({ body: 'x' }), { DB })).status, 400);
     assert.equal((await worker.fetch(new Request(`${SITE}/api/ingesloten`), { DB })).status, 405);
     assert.equal(DB.runs.length, 0);

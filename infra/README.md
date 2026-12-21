@@ -189,16 +189,19 @@ did on its SharePoint on 18 Dec, and the list of who does is a list of companies
 - **In a frame the page shows no ads and loads no consent dialog** (`web/src/ui/frame.ts`, asked by
   `pageShowsAds()` in `web/src/ui/ads.ts`). Ads in someone else's frame earn nothing and AdSense
   counts them as page views of a site that is not in the account. Exception: Google's own AdSense
-  preview (`https://*.google.com` around the frame) keeps the ads, so the preview still works.
+  preview (`www.google.com` or `adsense.google.com` both around the frame and as the open page)
+  keeps the ads. Not every `*.google.com`: on Google Sites anyone can frame any page.
 - **One slim line above the top bar** invites the company to mail info@ for a version for its own
   area (`web/src/ui/embed-bar.ts`). On the map its height comes off the stage (`--embed-bar-h`).
 - **The counter:** the framed page posts `{ host, page }` to `/api/ingesloten` on the www host
   (`navigator.sendBeacon`, the page never waits). `host` is the outermost site around the frame
   (`location.ancestorOrigins`, else the referrer), or `onbekend` when the browser does not say
   (Firefox after a click inside the frame). The Worker `wegwerk-ingesloten` keeps one row per UTC
-  day, host and page with a count in D1 database `wegwerk-ingesloten` (`schema.sql`). No IP
-  address, cookie or reader detail. It accepts only posts whose `Origin` is our own site, so junk
-  stays rare; anyone could still post a fake host, so treat a single count as a hint.
+  day, host and page with a count and the first and last time that day, in D1 database
+  `wegwerk-ingesloten` (`schema.sql`). No IP address, cookie or reader detail. It accepts only
+  bodies under 512 bytes from our own site (`Origin`) with a page shaped like ours; the Origin
+  header can be faked outside a browser, so treat a host with a handful of counts as a hint, not
+  proof. If the table ever fills with junk: a Cloudflare rate-limiting rule on `/api/ingesloten`.
 
 Reading the list (laptop, logged in with wrangler), or in the dashboard: Storage & databases → D1 →
 wegwerk-ingesloten → Console:

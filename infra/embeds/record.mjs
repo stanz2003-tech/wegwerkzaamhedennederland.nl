@@ -12,12 +12,16 @@ export const ALLOWED_ORIGINS = ['https://www.wegwerkzaamhedennederland.nl'];
 export const UNKNOWN_HOST = 'onbekend';
 
 const HOST_RE = /^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::\d{1,5})?$/;
-const MAX_PAGE = 200;
+/** A ping is ~80 bytes; anything much larger is not ours. */
+export const MAX_BODY = 512;
+/** The shape of every page of the site: `/`, `/afsluitingen/`, `/gemeente/zwolle/`. */
+const PAGE_RE = /^\/(?:[a-z0-9-]{1,100}\/){0,2}$/;
 const OWN_HOST_RE = /(^|\.)wegwerkzaamhedennederland\.nl(:\d+)?$/;
 
 /** `{ host, page }` from a ping, or null when it is not one we count. */
 export function parsePing(text, origin) {
   if (!origin || !ALLOWED_ORIGINS.includes(origin)) return null;
+  if (typeof text !== 'string' || text.length > MAX_BODY) return null;
   let data;
   try {
     data = JSON.parse(text);
@@ -28,7 +32,7 @@ export function parsePing(text, origin) {
   const host = data.host.trim().toLowerCase();
   const page = data.page;
   const hostOk = host === UNKNOWN_HOST || (HOST_RE.test(host) && !OWN_HOST_RE.test(host));
-  const pageOk = page.startsWith('/') && page.length <= MAX_PAGE && !/[?#\s]/.test(page);
+  const pageOk = PAGE_RE.test(page);
   return hostOk && pageOk ? { host, page } : null;
 }
 

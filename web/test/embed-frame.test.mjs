@@ -65,11 +65,17 @@ describe('reading the frame (ui/frame.ts)', () => {
     }
   });
 
-  it('a look-alike of Google is just another site', () => {
-    for (const origin of ['https://google.com.evil.example', 'http://www.google.com', 'https://notgoogle.com']) {
+  it('a look-alike of Google, or a Google page that frames anyone (Google Sites), is just another site', () => {
+    for (const origin of ['https://google.com.evil.example', 'http://www.google.com', 'https://notgoogle.com', 'https://sites.google.com']) {
       const info = frame.readFrame(win({ framed: true, ancestors: [origin] }));
       assert.equal(frame.frameAllowsAds(info), false, origin);
     }
+  });
+
+  it('a third-party page that wraps the AdSense preview frame gets no ads either (review 2026-12-21)', () => {
+    const info = frame.readFrame(win({ framed: true, ancestors: ['https://www.google.com', 'https://evil.example'] }));
+    assert.equal(frame.frameAllowsAds(info), false);
+    assert.equal(frame.embedHost(info), 'evil.example');
   });
 
   it('a window whose top cannot be read counts as framed', () => {

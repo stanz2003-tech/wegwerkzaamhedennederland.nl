@@ -44,15 +44,26 @@ export function originOf(url: string): string | null {
   }
 }
 
-/** True for Google's own pages over https (AdSense preview: www.google.com, adsense.google.com). */
+/**
+ * The hosts of Google's AdSense pages that show the site in a frame for the ad preview. Not every
+ * *.google.com: on sites.google.com anyone can frame any page (review 2026-12-21).
+ */
+export const AD_PREVIEW_HOSTS: readonly string[] = ['www.google.com', 'adsense.google.com'];
+
+/** True for one of Google's AdSense preview pages over https. */
 export function isAdPreviewOrigin(origin: string | null): boolean {
   if (!origin) return false;
   try {
     const u = new URL(origin);
-    return u.protocol === 'https:' && (u.hostname === 'google.com' || u.hostname.endsWith('.google.com'));
+    return u.protocol === 'https:' && u.port === '' && AD_PREVIEW_HOSTS.includes(u.hostname);
   } catch {
     return false;
   }
+}
+
+/** Google's preview: both the frame around us and the page the reader has open are AdSense's. */
+function isAdPreview(info: FrameInfo): boolean {
+  return isAdPreviewOrigin(info.parent) && isAdPreviewOrigin(info.top);
 }
 
 function isFramed(win: FrameWindow): boolean {
@@ -79,7 +90,7 @@ export function readFrame(win: FrameWindow): FrameInfo {
 
 /** Ads (and with them Google's consent dialog) only outside frames, or in Google's own preview. */
 export function frameAllowsAds(info: FrameInfo): boolean {
-  return !info.framed || isAdPreviewOrigin(info.parent);
+  return !info.framed || isAdPreview(info);
 }
 
 /**
@@ -87,7 +98,7 @@ export function frameAllowsAds(info: FrameInfo): boolean {
  * name, or null when there is nothing to report (not framed, or Google's preview).
  */
 export function embedHost(info: FrameInfo): string | null {
-  if (!info.framed || isAdPreviewOrigin(info.parent)) return null;
+  if (!info.framed || isAdPreview(info)) return null;
   if (!info.top) return UNKNOWN_HOST;
   try {
     return new URL(info.top).host;
