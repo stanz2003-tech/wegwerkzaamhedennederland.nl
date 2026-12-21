@@ -471,3 +471,32 @@
     grid-column: 1;
   }
 }
+
+/* ------------------------------------------------------------------ embed line */
+
+/* Only in a page shown inside another site (ui/embed-bar.ts): one slim line above the top bar
+   that invites the company to ask for a version for its own area. In the flow, not fixed, so it
+   covers nothing; on the map its height comes off the stage (`--embed-bar-h`, app.css). */
+.embed-bar {
+  background: var(--asfalt-2);
+  color: var(--chrome-text);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  padding: var(--s-1) var(--s-3);
+  text-align: center;
+}
+
+.embed-bar a {
+  color: var(--accent);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+.embed-bar a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.embed-bar a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

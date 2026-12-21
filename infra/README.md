@@ -180,6 +180,46 @@ in the local Workers runtime (`wrangler dev --test-scheduled`, Wrangler 4.159.0)
 token: it read the live `meta.json`, got 401 from GitHub, logged `unknown` with the token hint and
 dispatched nothing; `wrangler deploy --dry-run` bundles it to 12 KiB.
 
+### Wie sluit ons in (`infra/embeds/`, Cloudflare Worker)
+
+Since 2026-12-21 every site may show a Wegwerk page inside its own page (`frame-ancestors *` in
+`web/public/_headers`; Stan: companies and gemeenten may put it on their intranet, as Interval BV
+did on its SharePoint on 18 Dec, and the list of who does is a list of companies to approach).
+
+- **In a frame the page shows no ads and loads no consent dialog** (`web/src/ui/frame.ts`, asked by
+  `pageShowsAds()` in `web/src/ui/ads.ts`). Ads in someone else's frame earn nothing and AdSense
+  counts them as page views of a site that is not in the account. Exception: Google's own AdSense
+  preview (`www.google.com` or `adsense.google.com` both around the frame and as the open page)
+  keeps the ads. Not every `*.google.com`: on Google Sites anyone can frame any page.
+- **One slim line above the top bar** invites the company to mail info@ for a version for its own
+  area (`web/src/ui/embed-bar.ts`). On the map its height comes off the stage (`--embed-bar-h`).
+- **The counter:** the framed page posts `{ host, page }` to `/api/ingesloten` on the www host
+  (`navigator.sendBeacon`, the page never waits). `host` is the outermost site around the frame
+  (`location.ancestorOrigins`, else the referrer), or `onbekend` when the browser does not say
+  (Firefox after a click inside the frame). The Worker `wegwerk-ingesloten` keeps one row per UTC
+  day, host and page with a count and the first and last time that day, in D1 database
+  `wegwerk-ingesloten` (`schema.sql`). No IP address, cookie or reader detail. It accepts only
+  bodies under 512 bytes from our own site (`Origin`) with a page shaped like ours; the Origin
+  header can be faked outside a browser, so treat a host with a handful of counts as a hint, not
+  proof. If the table ever fills with junk: a Cloudflare rate-limiting rule on `/api/ingesloten`.
+
+Reading the list (laptop, logged in with wrangler), or in the dashboard: Storage & databases → D1 →
+wegwerk-ingesloten → Console:
+
+```bash
+cd infra/embeds
+npx wrangler@4 d1 execute wegwerk-ingesloten --remote --command \
+  "SELECT host, SUM(hits) AS views, MIN(day) AS first, MAX(day) AS last FROM embeds GROUP BY host ORDER BY views DESC"
+```
+
+A SharePoint or Teams address carries the company's name (`intervalbv.sharepoint.com`).
+
+Setup (done 2026-12-21; again only for a new account): `npx wrangler@4 d1 create wegwerk-ingesloten`,
+put the id in `wrangler.toml`, `npx wrangler@4 d1 execute wegwerk-ingesloten --remote --file=schema.sql`,
+`npx wrangler@4 deploy`. **A merge does not deploy this Worker**; a change in `infra/embeds/` is live
+only after `npx wrangler@4 deploy` in that folder (Cloudflare login on Stan's laptop). Without the
+Worker the pings get a 404 and nothing else breaks.
+
 ### Keepalive
 
 GitHub disables scheduled workflows in public repositories after 60 days without repository

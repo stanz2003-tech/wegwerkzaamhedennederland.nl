@@ -45,6 +45,7 @@ import { mountSavedPlaces } from './ui/saved-places';
 import { createPanelAd } from './ui/panel-ad';
 import { announce } from './ui/announce';
 import { mountAnalytics } from './ui/analytics';
+import { mountEmbed } from './ui/embed-bar';
 import { mountCategoryChips } from './ui/chips';
 import { mountSortSelect, mountSwitch } from './ui/controls';
 import { createDetailController } from './ui/detail-controller';
@@ -123,6 +124,7 @@ const roadOutline = createRoadOutline(() => map);
 
 /* ------------------------------------------------------------------ chrome */
 
+mountEmbed();
 const topbar = mountTopbar();
 mountAnalytics();
 mountSavedPlaces();

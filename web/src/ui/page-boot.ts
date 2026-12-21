@@ -10,6 +10,7 @@ import { toMs } from '../data/time';
 import { slugify, type Meta } from '../data/types';
 import { holdAdsUntil, mountAds, wireCmpLinks } from './ads';
 import { mountAnalytics } from './analytics';
+import { mountEmbed } from './embed-bar';
 import { fmtDayTime } from './format';
 import { renderStaleBanner } from './stale-banner';
 import { showToast } from './toast';
@@ -32,6 +33,7 @@ export interface PageBoot {
 
 /** Mounts the shared chrome and starts loading meta.json. Safe to call once per page. */
 export function bootPage(): PageBoot {
+  mountEmbed();
   let topbar: Topbar | null = null;
   try {
     topbar = mountTopbar();

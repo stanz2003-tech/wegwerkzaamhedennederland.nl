@@ -22,8 +22,8 @@
 #   Permissions-Policy         the site never asks for camera, microphone, payment or USB; a script
 #                              that tries (also a third party's) is refused. Geolocation stays
 #                              allowed: "mijn locatie" on the map uses it.
-#   Content-Security-Policy    (added 2026-12-19) only frame-ancestors: no other site may show a
-#                              page inside its own, ads and all. AdSense limited ad serving for
+#   Content-Security-Policy    (added 2026-12-19) only frame-ancestors. Until 21 Dec no other site
+#                              could show a page inside its own, ads and all. AdSense limited ad serving for
 #                              invalid traffic on 14 Dec, and on 18 Dec counted page views of the
 #                              site's ad code on intervalbv.sharepoint.com. Google stays allowed:
 #                              AdSense shows the site in a frame for its ad preview. The policy has
@@ -31,7 +31,14 @@
 #                              a fuller one comes as Content-Security-Policy-Report-Only first.
 #                              Later that day: the SharePoint views began 18 Dec, four days after the
 #                              limit, so they did not cause it. Interval's SharePoint may frame again
-#                              (Stan, 19 Dec); every other site stays blocked.
+#                              (Stan, 19 Dec).
+#                              Since 2026-12-21 every site may frame the site (Stan: companies and
+#                              gemeenten may put it on their intranet, and the list of who does is
+#                              worth more than the block). The page itself makes that safe: in a
+#                              frame it loads no ads and no consent dialog, except in Google's own
+#                              AdSense preview (web/src/ui/frame.ts), and it reports the framing host
+#                              to the counter in infra/embeds. The site has no logins or forms that
+#                              change anything, so a frame cannot trick a reader into an action.
 # Deliberately NOT set here:
 #   X-Frame-Options            it can name no other site (Google's preview), and frame-ancestors
 #                              above replaces it in every current browser.
@@ -39,4 +46,4 @@
 /*
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), payment=(), usb=()
-  Content-Security-Policy: frame-ancestors 'self' https://*.google.com https://intervalbv.sharepoint.com
+  Content-Security-Policy: frame-ancestors *
