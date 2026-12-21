@@ -1,0 +1,137 @@
+/* The embeddable map (/kaartje/): the map fills the frame above one footer line. Fixed light
+   colours on purpose: it sits inside someone else's page and must not follow the reader's dark
+   mode the way our own pages do (tokens.css). The brand yellow/asphalt marks the source. */
+.kj {
+  --kj-ink: #16181d;
+  --kj-muted: #5a5f69;
+  --kj-paper: #ffffff;
+  --kj-asfalt: #15171b;
+  --kj-geel: #ffc917;
+  --kj-foot-h: 34px;
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--kj-ink);
+  background: var(--kj-paper);
+}
+
+.kj__main {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Two classes: MapLibre's own .maplibregl-map sets position: relative, which collapsed it to 0 px. */
+.kj__map.kj__map {
+  position: absolute;
+  inset: 0;
+}
+
+.kj__msg {
+  margin: 0;
+  padding: 24px;
+  font-size: 0.95rem;
+}
+
+/* The label of what you point at. Positioned with transform by tooltip.ts. */
+.kj__tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  max-width: min(280px, 80%);
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--kj-asfalt);
+  color: #f7f4ec;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+}
+.kj__tip[hidden] {
+  display: none;
+}
+.kj__tip strong {
+  font-family: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+}
+.kj__tip span {
+  color: #c9ccd2;
+}
+.kj__tip em {
+  margin-top: 2px;
+  color: var(--kj-geel);
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* Keyboard route to every melding: hidden until a link in it has focus. */
+.kj__list {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+  display: grid;
+  gap: 4px;
+  max-height: 60%;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--kj-paper);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+  clip-path: inset(50%);
+  opacity: 0;
+}
+.kj__list:focus-within {
+  clip-path: none;
+  opacity: 1;
+}
+.kj__list a {
+  color: var(--kj-ink);
+  font-size: 0.8125rem;
+}
+.kj__list a:focus-visible {
+  outline: 2px solid var(--kj-asfalt);
+  outline-offset: 2px;
+}
+
+.kj__foot {
+  flex: 0 0 var(--kj-foot-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 10px;
+  border-top: 3px solid var(--kj-geel);
+  background: var(--kj-asfalt);
+  color: #f7f4ec;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.kj__count {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kj__source {
+  color: var(--kj-geel);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kj__source:hover,
+.kj__source:focus-visible {
+  text-decoration: underline;
+}
+.kj__source:focus-visible {
+  outline: 2px solid var(--kj-geel);
+  outline-offset: 2px;
+}

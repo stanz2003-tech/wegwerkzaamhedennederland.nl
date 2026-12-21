@@ -28,6 +28,8 @@ export interface EntityMapOptions {
   reducedMotion: boolean;
   /** Called when a feature is clicked (deep link into the app). */
   onSelect?: (id: string) => void;
+  /** Follow the site's light/dark switch (default). Off for a map shown inside another site. */
+  followTheme?: boolean;
 }
 
 // See src/map/map.ts: MapLibre 6 cannot find its own worker in a bundler build.
@@ -129,7 +131,7 @@ export async function mountEntityMap(
     });
   }
 
-  const stopTheme = onThemeChange((theme) => {
+  const stopTheme = opts.followTheme === false ? (): void => undefined : onThemeChange((theme) => {
     void loadBasemap(theme).then((next) => {
       resolved = next;
       // `diff: false`: a theme change is a different basemap (other sources, sprite and glyphs),

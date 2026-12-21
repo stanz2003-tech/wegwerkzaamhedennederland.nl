@@ -27,6 +27,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(root, 'index.html'),
+        // The embeddable map of one gemeente, for other sites' iframes (src/kaartje/main.ts).
+        kaartje: resolve(root, 'kaartje/index.html'),
         ...Object.fromEntries(
           templateInputs.map((p) => [
             'templates/' + p.replace(/^templates[\\/]/, '').replace(/\.html$/, ''),

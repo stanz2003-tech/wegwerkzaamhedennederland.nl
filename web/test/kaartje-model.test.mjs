@@ -52,6 +52,13 @@ describe('widgetItems', () => {
     assert.deepEqual(widgetItems(items, NOW).map((f) => f.properties.id).sort(), ['binnenkort', 'nu', 'zonder-eind']);
   });
 
+  it('leaves out what only concerns other traffic, as the gemeente page folds it away', () => {
+    // 21 Dec 2026: the widget said "5 meldingen nu" for Altena while the page said 1; four were
+    // for other traffic (a cycle path, lorries) and only showed as invisible dots.
+    const fiets = item('fietspad', NOW - DAY, NOW + DAY, { veh: ['fiets'] });
+    assert.deepEqual(widgetItems([fiets, items[0]], NOW).map((f) => f.properties.id), ['nu']);
+  });
+
   it('draws what is coming lighter, with a verdict on what is on now', () => {
     const byId = new Map(widgetItems(items, NOW).map((f) => [f.properties.id, f]));
     assert.equal(byId.get('binnenkort').properties.v, 'nvt');

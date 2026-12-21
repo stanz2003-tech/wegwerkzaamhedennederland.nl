@@ -5,7 +5,7 @@
  * Design: docs/superpowers/specs/2026-12-21-gemeente-kaartje-design.md.
  */
 import type { EntityItem, ItemFeature } from '../data/types';
-import { verdictFor } from '../data/verdict';
+import { isRelevantFor, verdictFor } from '../data/verdict';
 import { fmtDay } from '../ui/format';
 
 export const SOON_DAYS = 7;
@@ -33,7 +33,10 @@ function verdictAt(it: EntityItem, at: number) {
   });
 }
 
-/** Meldingen on now, plus those starting within `SOON_DAYS` (verdict `nvt`: drawn faded). */
+/**
+ * Meldingen on now, plus those starting within `SOON_DAYS` (verdict `nvt`: drawn faded). What
+ * only concerns other traffic is left out, as the gemeente page folds it away (ui/entity-sections).
+ */
 export function widgetItems(items: readonly EntityItem[], now: number): WidgetFeature[] {
   const horizon = now + SOON_DAYS * DAY_MS;
   const out: WidgetFeature[] = [];
@@ -41,7 +44,7 @@ export function widgetItems(items: readonly EntityItem[], now: number): WidgetFe
     const p = it.f.properties;
     const start = Date.parse(p.start);
     const end = p.end ? Date.parse(p.end) : Number.POSITIVE_INFINITY;
-    if (!Number.isFinite(start) || end < now || start > horizon) continue;
+    if (!Number.isFinite(start) || end < now || start > horizon || !isRelevantFor(p, 'auto')) continue;
     const soon = start > now;
     const v = soon ? 'nvt' : verdictAt(it, now).level;
     out.push({ ...it.f, properties: { ...p, v, ...(soon ? { soon: true as const } : {}) } } as WidgetFeature);
