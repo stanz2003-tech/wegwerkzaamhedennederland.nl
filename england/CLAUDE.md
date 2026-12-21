@@ -58,6 +58,7 @@ Achtergrond: `england/docs/spec.md` (techniek), `england/docs/handleiding.md` (i
 | Data England rood, exit 2 "Validation floor not met" | het geheugen is leeg of kwijt | Stan: **Archive England** met de laatste drie maanden, daarna **Data England** |
 | Data England rood, exit 2 "items fell from … to …" | aantal werken in 20 min >40% gezakt: beschadigd of oud geheugen | Archive England; klopt de daling echt, dan Run workflow met *accept_drop* |
 | `streetManager.ok: false`, `failingSince` gezet; na 2 uur rood bij "Are the sources healthy?" | ontvanger onbereikbaar of token klopt niet | ontvanger-URL openen; `EXPORT_TOKEN` (Worker) = `EN_RECEIVER_TOKEN` (GitHub) |
+| `streetManager.messages: 0` terwijl DfT het endpoint heeft aangemeld | het SNS-abonnement is niet bevestigd | lees het logboek `sns_journal` in D1 (`handleiding.md` §5.4a); `wrangler tail roadworks-england-receiver` toont live of er iets binnenkomt |
 | `streetManager.gap: true` | keten lag langer dan zeven dagen stil | Archive England speelt de maand af; tot dan missen er berichten |
 | Wekker-runs maar geen Data-runs, of geen van beide | zelfde patronen als bij Nederland (spookrun, verloren dispatch) | zie de hoofd-`CLAUDE.md`; het schema (:17 en :47) start de keten ook opnieuw |
 
