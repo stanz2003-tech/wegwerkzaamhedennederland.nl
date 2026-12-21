@@ -131,6 +131,33 @@ function rankFactItems(items, { mods, now }) {
 /** "Almelosestraat" of "Almelosestraat, Raalte" or "Dirk Boutslaan · Bouwactiviteiten, Eindhoven". */
 const titleHead = (title) => (String(title ?? '').split(/\s·\s|,/)[0] ?? '').trim();
 const STREETS_NAMED = 4;
+/** A title head longer than this is a sentence of free text, not a name. */
+const HEAD_MAX = 60;
+
+/**
+ * What a melding is called in the block, without its place: the geocoded street, else the head of
+ * its title when that holds no name, number or contact detail, else its road number; '' when none.
+ * A title can be the applicant's free text (on the Belgian site on 2026-12-21, in this form: "Wegeniswerken,
+ * werken van <aannemer> - <naam> is hiervan op de hoogte"); the list shows it, this
+ * block does not repeat it.
+ */
+function baseName(it) {
+  const p = it.f.properties;
+  const street = it.d?.street;
+  if (typeof street === 'string' && street.trim()) return street.trim();
+  const head = titleHead(p.title);
+  if (head && head.length <= HEAD_MAX && !hasContactDetails(head) && !hasName(head)) return head;
+  return p.road ?? '';
+}
+
+/** "Palestrinalaan, Zwolle": the name with the place of the melding, or the place alone. */
+function factName(it) {
+  const p = it.f.properties;
+  const base = baseName(it);
+  const place = p.woonplaats ?? p.gemeente ?? '';
+  if (!base) return place || 'Melding';
+  return place && place !== base ? `${base}, ${place}` : base;
+}
 
 /**
  * One project on several streets (same verdict, work, period and publisher) as one entry: on
@@ -152,8 +179,9 @@ function groupFactItems(ranked) {
 }
 
 function groupName(items) {
-  if (items.length === 1) return items[0].f.properties.title ?? '';
-  const heads = [...new Set(items.map((it) => titleHead(it.f.properties.title)).filter(Boolean))];
+  if (items.length === 1) return factName(items[0]);
+  const heads = [...new Set(items.map(baseName).filter(Boolean))];
+  if (heads.length === 0) return factName(items[0]);
   if (heads.length <= STREETS_NAMED) return heads.length > 1 ? `${heads.slice(0, -1).join(', ')} en ${heads.at(-1)}` : heads[0] ?? '';
   const rest = heads.length - STREETS_NAMED;
   return `${heads.slice(0, STREETS_NAMED).join(', ')} en nog ${rest} ${rest === 1 ? 'straat' : 'straten'}`;
@@ -233,7 +261,7 @@ export function meldingSummary(items, { mods, now }) {
     if (start > now - week && start <= now) sum.started += 1;
     if (start > now && start <= now + week) sum.starting += 1;
     if (end > now && end <= now + week) sum.ending += 1;
-    const name = titleHead(p.title);
+    const name = baseName(it);
     const believable = Number.isFinite(end) && end <= now + LONGEST_MAX_YEARS * 365 * MS_DAY;
     if (v.level !== 'hinder' && name && believable && (!sum.longest || end > sum.longest.end)) sum.longest = { name, end };
   }
@@ -243,7 +271,10 @@ export function meldingSummary(items, { mods, now }) {
 /** An end date further away is a placeholder ("31 december 2099"), not a long closure. */
 const LONGEST_MAX_YEARS = 5;
 
-const countOf = (n, one, many) => (n === 1 ? one : many.replace('#', String(n)));
+/** "1.487": numbers as they are written in Dutch. */
+const NUMBER = new Intl.NumberFormat('nl-NL');
+const num = (n) => NUMBER.format(n);
+const countOf = (n, one, many) => (n === 1 ? one : many.replace('#', num(n)));
 
 /**
  * "Stand van ma 21 dec 13:12: in de gemeente Zwolle staan 46 meldingen, waarvan 12 met een weg
@@ -253,9 +284,9 @@ const countOf = (n, one, many) => (n === 1 ? one : many.replace('#', String(n)))
 export function summaryHtml(sum, { mods, now, here, asOf, count }) {
   if (!(count > 0)) return '';
   const levels = [
-    sum.dicht > 0 ? `${sum.dicht} met een weg dicht` : '',
-    sum.rijbaan > 0 ? `${sum.rijbaan} dicht in één richting` : '',
-    sum.hinder > 0 ? `${sum.hinder} met hinder` : '',
+    sum.dicht > 0 ? `${num(sum.dicht)} met een weg dicht` : '',
+    sum.rijbaan > 0 ? `${num(sum.rijbaan)} dicht in één richting` : '',
+    sum.hinder > 0 ? `${num(sum.hinder)} met hinder` : '',
   ].filter(Boolean);
   const total = countOf(count, 'staat 1 melding', 'staan # meldingen');
   const first = `Stand van ${asOf}: ${here} ${total}${levels.length ? `, waarvan ${joinDutch(levels)}` : ''}.`;
