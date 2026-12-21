@@ -65,8 +65,10 @@ describe('the map page around the anchor', () => {
   const ads = read('../src/ui/ads.ts');
 
   it('the stage ends above the anchor (also without dvh support)', () => {
-    assert.match(app, /height: calc\(100dvh - var\(--topbar-h\) - var\(--anchor-h, 0px\)\);/);
-    assert.match(app, /height: calc\(100vh - var\(--topbar-h\) - var\(--anchor-h, 0px\)\);/);
+    // 2026-12-21: in another site's frame the embed line above the top bar (--embed-bar-h,
+    // ui/embed-bar.ts) comes off the stage too, so the map still fits the frame.
+    assert.match(app, /height: calc\(100dvh - var\(--topbar-h\) - var\(--anchor-h, 0px\) - var\(--embed-bar-h, 0px\)\);/);
+    assert.match(app, /height: calc\(100vh - var\(--topbar-h\) - var\(--anchor-h, 0px\) - var\(--embed-bar-h, 0px\)\);/);
     // Review 2026-12-02: a fixed 380 px floor would push the stage back under the anchor on a short screen.
     assert.match(app, /min-height: calc\(380px - var\(--anchor-h, 0px\)\);/);
     assert.doesNotMatch(app, /min-height: 380px;/);

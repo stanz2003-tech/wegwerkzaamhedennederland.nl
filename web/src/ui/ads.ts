@@ -25,6 +25,7 @@ import { standsApart, whenNear, type Span } from './ad-lazy';
 import { deferAdScript, type AdScript } from './ad-loader';
 import { pageAllowsAds } from './ad-policy';
 import { createCmpOpener, type GoogleFc } from './cmp';
+import { frameAllowsAds, readFrame } from './frame';
 
 type SlotName = 'panel' | 'list' | 'article' | 'top' | 'side' | 'feed';
 
@@ -163,11 +164,14 @@ function hasAd(el: HTMLElement): boolean {
   return ins !== null && slotTaken(ins);
 }
 
-/** True when ads are on for the site and this page may carry them (ui/ad-policy.ts). */
+/**
+ * True when ads are on for the site and this page may carry them (ui/ad-policy.ts), and the page
+ * is not shown inside another site's page (ui/frame.ts): no ads and no consent dialog there.
+ */
 function pageShowsAds(): boolean {
   const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content;
   const adsMeta = document.querySelector<HTMLMetaElement>('meta[name="wegwerk-ads"]')?.content;
-  return adsEnabled() && pageAllowsAds(robots, adsMeta);
+  return adsEnabled() && pageAllowsAds(robots, adsMeta) && frameAllowsAds(readFrame(window));
 }
 
 /** Wires every `[data-ad-slot]` in `root`. Safe to call more than once (idempotent per slot). */

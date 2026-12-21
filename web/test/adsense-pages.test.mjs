@@ -122,7 +122,8 @@ describe('ads only where Google may index', () => {
     const policy = src.slice(src.indexOf('function pageShowsAds'), src.indexOf('export function mountAds'));
     assert.match(policy, /querySelector<HTMLMetaElement>\('meta\[name="robots"\]'\)\?\.content/);
     assert.match(policy, /querySelector<HTMLMetaElement>\('meta\[name="wegwerk-ads"\]'\)\?\.content/);
-    assert.match(policy, /return adsEnabled\(\) && pageAllowsAds\(robots, adsMeta\);/);
+    // 2026-12-21: and never inside another site's frame, except Google's preview (ui/frame.ts).
+    assert.match(policy, /return adsEnabled\(\) && pageAllowsAds\(robots, adsMeta\) && frameAllowsAds\(readFrame\(window\)\);/);
     const mount = src.slice(src.indexOf('export function mountAds'), src.indexOf('export interface RenewableSlot'));
     assert.match(mount, /const enabled = pageShowsAds\(\);/);
     assert.ok(mount.indexOf('pageShowsAds') < mount.indexOf('loadAdsenseScript'), 'the policy decides before the script loads');

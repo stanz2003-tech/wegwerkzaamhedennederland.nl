@@ -14,6 +14,7 @@ PR mergen en een workflow starten in de GitHub-app.
 | Gepubliceerde data (GeoJSON, `meta.json`) | Cloudflare R2, `https://data.wegwerkzaamhedennederland.nl/v1/` | `infra/upload-r2.mjs` |
 | Website (statisch) | Cloudflare Pages, workflow **Deploy** (bij push op `web/**` en 2x per dag) | `.github/workflows/deploy.yml`, `web/` |
 | Waakhond: start de keten opnieuw als die stilvalt | Cloudflare Worker `wegwerk-watchdog`, elke 5 min | `infra/watchdog/` |
+| Teller: welke sites ons insluiten (frame), zonder advertenties in het frame | Cloudflare Worker `wegwerk-ingesloten` + D1, op `/api/ingesloten` | `infra/embeds/`, `web/src/ui/frame.ts` |
 
 Achtergrond en alle details: `infra/README.md` (techniek), `docs/handleiding.md` (installatie,
 §11 problemen oplossen), `docs/spec.md`.
@@ -75,8 +76,8 @@ Jobs en logregels van één run: `.../actions/runs/<id>/jobs`.
 - Niet: zelf een workflow starten of annuleren. Daar is een token met Actions-rechten voor nodig en
   dat staat niet in deze omgeving. Vraag Stan om dit in de GitHub-app te doen:
   **Actions → Data → Run workflow** (eventueel met "Force a full run").
-- Niet: de waakhond uitrollen. Een wijziging in `infra/watchdog/` staat pas live
-  na `npx wrangler@4 deploy` in `infra/watchdog/`. Dat gebeurt **niet** vanzelf bij een merge en
+- Niet: de waakhond of de insluitteller uitrollen. Een wijziging in `infra/watchdog/` of `infra/embeds/` staat pas live
+  na `npx wrangler@4 deploy` in die map. Dat gebeurt **niet** vanzelf bij een merge en
   vraagt een Cloudflare-login op Stans laptop. Zeg dat er altijd bij.
 - Een fix in `infra/wekker/` of in de workflows is live zodra hij op `main` staat: elke nieuwe
   wekker-run checkt `main` opnieuw uit.

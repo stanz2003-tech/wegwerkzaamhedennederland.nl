@@ -1,0 +1,30 @@
+# Embed counter: a Cloudflare Worker that counts which sites show Wegwerk inside their own page
+# (since 2026-12-21 every site may; web/public/_headers). Setup and reading: infra/README.md
+# ("Wie sluit ons in").
+#
+#   cd infra/embeds
+#   npx wrangler@4 d1 create wegwerk-ingesloten          # once; put the id below
+#   npx wrangler@4 d1 execute wegwerk-ingesloten --remote --file=schema.sql
+#   npx wrangler@4 deploy
+#
+# Fits the Workers Free plan (100,000 requests and 100,000 D1 row writes a day). A merge does NOT
+# deploy it: only `wrangler deploy` above does.
+
+name = "wegwerk-ingesloten"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+
+# Only this path of the site; everything else stays with Cloudflare Pages.
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "www.wegwerkzaamhedennederland.nl/api/ingesloten", zone_name = "wegwerkzaamhedennederland.nl" },
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wegwerk-ingesloten"
+database_id = "daca0850-864f-44dd-935e-92aea5ac7d1c"
+
+[observability]
+enabled = true

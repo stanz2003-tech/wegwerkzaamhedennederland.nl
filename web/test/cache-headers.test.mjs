@@ -143,13 +143,12 @@ describe('security headers (public/_headers)', () => {
   // may frame a page now. The policy holds nothing else, so it cannot block a script or an ad.
   // 2026-12-19 (later): the SharePoint views began 18 Dec, four days after the limit, so they did not
   // cause it. Stan reopened framing for Interval's SharePoint (intervalbv.sharepoint.com) only.
-  it('only the site itself, Google and Interval\'s SharePoint may show a page in a frame', () => {
+  // 2026-12-21: every site may frame the pages (Stan: companies may put the site on their
+  // intranet, and who does is worth knowing). The page itself loads no ads and no consent dialog in
+  // a frame, except in Google's preview (ui/frame.ts), and reports the framing host (infra/embeds).
+  it('every site may show a page in a frame', () => {
     for (const path of ['/', '/gemeente/utrecht/', '/straat/europalaan-utrecht/', '/ads.txt']) {
-      assert.equal(
-        headersFor(path)['content-security-policy'],
-        "frame-ancestors 'self' https://*.google.com https://intervalbv.sharepoint.com",
-        path,
-      );
+      assert.equal(headersFor(path)['content-security-policy'], 'frame-ancestors *', path);
     }
   });
 });
