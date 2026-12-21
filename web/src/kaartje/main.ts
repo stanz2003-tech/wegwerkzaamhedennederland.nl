@@ -18,7 +18,7 @@ import { sendEmbedPing } from '../ui/embed-bar';
 import { fmtTime } from '../ui/format';
 import { embedPing, readFrame } from '../ui/frame';
 import { prefersReducedMotion } from '../ui/theme';
-import { SITE_ORIGIN, footerText, labelFor, meldingHref, slugFromQuery, widgetItems, type WidgetFeature } from './model';
+import { SITE_ORIGIN, countNow, footerText, labelFor, meldingHref, slugFromQuery, widgetItems, type WidgetFeature } from './model';
 import { attachTooltip } from './tooltip';
 
 /** Gemeente sites stay open on office screens: fetch fresh data this often. */
@@ -75,8 +75,7 @@ function render(slug: string, file: EntityFile, map: EntityMap | null): WidgetFe
   const features = widgetItems(file.items, now);
   map?.setItems(features);
   renderList(slug, features, now);
-  const countNow = features.filter((f) => !f.properties.soon).length;
-  countEl.textContent = footerText(countNow, fmtTime(Date.parse(file.generated)));
+  countEl.textContent = footerText(countNow(features), fmtTime(Date.parse(file.generated)));
   return features;
 }
 
@@ -103,24 +102,10 @@ async function main(): Promise<void> {
   const bbox = placeBbox(file.items.map((it) => it.f));
   const theme = new URLSearchParams(window.location.search).get('thema') === 'donker' ? 'dark' : 'light';
   await import('maplibre-gl/dist/maplibre-gl.css');
-  const { mountEntityMap } = await import('../map/entity-map');
-  const map = await mountEntityMap(mapEl, features, bbox ? { bbox } : {}, {
-    theme,
-    attribution: site.attribution,
-    reducedMotion: prefersReducedMotion(),
-    followTheme: false,
-  });
-  if (!map) return;
   const byId = (): Map<string, WidgetFeature> => new Map(features.map((f) => [f.properties.id, f]));
   let index = byId();
-  attachTooltip(map.map, tipEl, {
-    label: (id) => {
-      const f = index.get(id);
-      return f ? labelFor(f, Date.now()) : null;
-    },
-    open: (id) => openInNewTab(meldingHref(slug, id)),
-  });
-
+  let map: EntityMap | null = null;
+  // Started before the map: without WebGL2 the keyboard list and the count still stay current.
   setInterval(() => {
     void loadFile(slug)
       .then((next) => {
@@ -130,9 +115,27 @@ async function main(): Promise<void> {
       })
       .catch((err: unknown) => console.warn('[wegwerk] kaartje niet ververst:', err instanceof Error ? err.message : String(err)));
   }, REFRESH_MS);
+
+  const { mountEntityMap } = await import('../map/entity-map');
+  map = await mountEntityMap(mapEl, features, bbox ? { bbox } : {}, {
+    theme,
+    attribution: site.attribution,
+    reducedMotion: prefersReducedMotion(),
+    followTheme: false,
+  });
+  if (!map) return;
+  attachTooltip(map.map, tipEl, {
+    label: (id) => {
+      const f = index.get(id);
+      return f ? labelFor(f, Date.now()) : null;
+    },
+    open: (id) => openInNewTab(meldingHref(slug, id)),
+  });
 }
 
 main().catch((err: unknown) => {
   console.warn('[wegwerk] kaartje niet geladen:', err instanceof Error ? err.message : String(err));
   showMessage('De kaart kon niet laden. Kijk op wegwerkzaamhedennederland.nl.');
+  // An office screen may show this all day: try again later instead of staying broken.
+  setTimeout(() => window.location.reload(), REFRESH_MS);
 });

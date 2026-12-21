@@ -12,6 +12,10 @@ export const LONG_PRESS_MS = 500;
 /** How far (px) a finger may wander before the press counts as a pan instead. */
 const PRESS_SLOP_PX = 10;
 const TIP_OFFSET_PX = 14;
+/** A click this soon after a long press ended still belongs to that press. */
+const AFTER_PRESS_MS = 700;
+/** A double click or double tap opens the melding once, not in two tabs. */
+const OPEN_GUARD_MS = 400;
 
 export interface TooltipOptions {
   label(id: string): WidgetLabel | null;
@@ -93,19 +97,30 @@ export function attachTooltip(map: MlMap, tip: HTMLElement, opts: TooltipOptions
   map.on('touchmove', (e) => {
     if (pressStart && Math.hypot(e.point.x - pressStart.x, e.point.y - pressStart.y) > PRESS_SLOP_PX) cancelPress();
   });
-  map.on('touchend', cancelPress);
+  map.on('touchend', () => {
+    cancelPress();
+    // Most browsers send no click after a long press; don't let the flag eat a later real click.
+    if (swallowClick) setTimeout(() => (swallowClick = false), AFTER_PRESS_MS);
+  });
   map.on('touchcancel', cancelPress);
   // The browser's own long-press menu would cover the label.
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  let lastOpen = 0;
   map.on('click', (e) => {
     if (swallowClick) {
       swallowClick = false;
       return;
     }
     const id = idAt(e.point);
-    if (id) opts.open(id);
-    else hide();
+    if (!id) {
+      hide();
+      return;
+    }
+    const at = Date.now();
+    if (at - lastOpen < OPEN_GUARD_MS) return;
+    lastOpen = at;
+    opts.open(id);
   });
   map.on('movestart', hide);
 }

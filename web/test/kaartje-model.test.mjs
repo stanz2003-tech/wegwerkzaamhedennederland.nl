@@ -7,9 +7,12 @@ import { describe, it } from 'node:test';
 import './helpers/src.mjs';
 
 const m = await import(new URL('../src/kaartje/model.ts', import.meta.url).href);
-const { slugFromQuery, widgetItems, labelFor, meldingHref, footerText, SOON_DAYS } = m;
+const { slugFromQuery, widgetItems, labelFor, meldingHref, footerText, countNow, SOON_DAYS } = m;
 
 const NOW = Date.parse('2026-12-21T19:00:00Z');
+const { verdictFor } = await import(new URL('../src/data/verdict.ts', import.meta.url).href);
+const verdictNow = (it) => verdictFor(it.f.properties, 'auto', { periods: it.d.periods, now: NOW }).level;
+// (verdictNow is 'geen' for the night closure below: outside its hours it hinders nobody.)
 const DAY = 86_400_000;
 const iso = (ms) => new Date(ms).toISOString();
 
@@ -79,6 +82,25 @@ describe('labelFor', () => {
   it('says from when for what is coming', () => {
     const [f] = widgetItems([item('Hoefstraat', Date.parse('2026-12-24T07:00:00Z'), Date.parse('2026-12-30T16:00:00Z'))], NOW);
     assert.match(labelFor(f, NOW).when, /^vanaf do 24 dec/);
+  });
+});
+
+describe('night closures outside their hours (review, 21 Dec 2026)', () => {
+  // A closure only at night: by day the map draws it faded, so label and count must agree.
+  const night = {
+    ...item('Nachtwerk', NOW - DAY, NOW + 5 * DAY, { per: true }),
+    d: { periods: [[iso(NOW + 3 * 3_600_000), iso(NOW + 9 * 3_600_000)]] },
+  };
+
+  it('labels it with what it is right now, as the map colours it', () => {
+    const [f] = widgetItems([night], NOW);
+    assert.equal(f.properties.v, verdictNow(night));
+    assert.doesNotMatch(labelFor(f, NOW).head, /^Weg dicht/);
+  });
+
+  it('does not count it as on now', () => {
+    const shown = widgetItems([night, item('nu', NOW - DAY, NOW + DAY)], NOW);
+    assert.equal(countNow(shown), 1);
   });
 });
 
