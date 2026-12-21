@@ -65,11 +65,13 @@ describe('the snapshot in the HTML', () => {
     assert.match(visibleText(html('/plaats/lexmond/')), /Is er iets dicht in Lexmond\?/);
   });
 
-  it('without a snapshot the page renders as before: skeleton slot, question block hidden', () => {
+  // 2026-12-21: an empty page carried the heading "Is er iets dicht in X?" with nothing under it,
+  // hidden only by CSS; text extraction, reader views and Google's cache still read it.
+  it('without a snapshot the page renders as before: skeleton slot, and no question heading without answers', () => {
     const plain = buildModel({ webRoot: WEB_ROOT, repoRoot: REPO_ROOT, warn: quiet });
     const page = renderPage(plain.byPath.get('/weg/a2/'), plain, templates);
     assert.match(page, /class="forecast-pending"/);
-    assert.match(page, /<section class="road-questions" id="road-questions" aria-labelledby="rq-title" hidden>/);
+    assert.doesNotMatch(page, /id="road-questions"|rq-title/);
     // No rows from the build: only the ad slot that lives in the list (ui/entity-list.ts keeps it there).
     assert.match(page, /<div id="entity-list" class="entity-list"><div class="ad-slot ad-slot--article ad-slot--feed" data-ad-slot="feed" data-list-break aria-hidden="true"><\/div><\/div>/);
   });

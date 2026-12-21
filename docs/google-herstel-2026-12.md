@@ -1,0 +1,55 @@
+# Herstel na de Google-update van december 2026
+
+Gebouwd op 21 december 2026, op verzoek van Stan ("we doen 1, 2, 3, 4"). Stap 5 (merk en
+vertrouwen van buiten: vermeldingen, links, social) pakt Stan zelf op.
+
+---
+
+## Waarom
+
+- De core update van december 2026 (2 tot 18 december) raakte vooral de gemeentepagina's:
+  ongeveer 70% minder klikken. "wegwerkzaamheden <stad>" zakte van plek 4,6 naar 9,7.
+- Google zette er de AI-samenvatting, de site van de gemeente zelf en Melvin (NDW) boven.
+- Melvin wint op naam en vertrouwen, niet op inhoud. De pagina's van Melvin zijn leeg zonder
+  script, hebben geen beschrijving en geen sitemap, en Google toont er nog meldingen uit 2022 van.
+- Onze pagina's leken te veel op elkaar:
+  - 45 tot 83% van de tekst was hetzelfde als op andere pagina's.
+  - Dezelfde zin over de belangrijkste afsluiting stond tot zes keer op één pagina.
+  - 812 plaatspagina's zeiden alleen "Niets gemeld".
+- Google heeft een update voor januari 2027 aangekondigd. Die let op actualiteit en op langere
+  vragen.
+
+## Wat er veranderd is
+
+| Stap | Wat | Waar |
+|---|---|---|
+| 1 | Een plaatspagina (`/plaats/…`) gaat na **14 dagen** zonder meldingen uit Google en uit de sitemap. Dat was 60 dagen. Gemeente-, weg- en brugpagina's houden 60 dagen. Komt er weer iets, dan staat de pagina meteen weer open. Een vragenblok zonder antwoorden staat niet meer in de HTML. | `web/scripts/lib/index-state.mjs`, templates |
+| 2 | Nieuw blok **"Wat er speelt"** op gemeente-, plaats- en wegpagina's. Het toont de belangrijkste afsluitingen voor auto's, als gewone tekst in de pagina. Per afsluiting: wat er gebeurt, sinds wanneer en tot wanneer, de verwachte vertraging, de omleiding (met een knop naar Google Maps) en wie het meldt. Een project op meerdere straten staat er één keer. | `web/scripts/lib/melding-facts.mjs` |
+| 3 | Minder herhaling. Staat dezelfde afsluiting morgen of dit weekend nog, dan zegt het antwoord "Ja, dezelfde afsluiting als vandaag", met alleen de tijd als die anders is. "Wanneer is de eerstvolgende afsluiting?" noemt nu een nieuwe afsluiting. De vaste zin "Op deze pagina zie je alle wegwerkzaamheden …" is vervangen door de eigen cijfers van de pagina (zie hieronder). | `web/src/ui/road-questions.ts`, `text.mjs` |
+| 4 | Een melding met een titel als "Bouwactiviteiten, Eindhoven" of "Wegversmalling, Eindhoven" krijgt de straat ervoor: "Dirk Boutslaan · Bouwactiviteiten, Eindhoven". "Hinder", "Overige" en "Zie tekening" maken plaats voor de straatnaam. | `pipeline/src/title.js` |
+
+De eigen cijfers uit stap 3 zien er zo uit:
+
+> Stand van ma 21 dec 15:55: in de gemeente Zwolle staan 45 meldingen, waarvan 11 met een weg
+> dicht, 1 dicht in één richting en 7 met hinder. De afgelopen 7 dagen zijn er 2 begonnen; …
+
+**Privacy.** De vrije tekst van de wegbeheerder bevat soms namen, telefoonnummers en
+e-mailadressen. Daarvan komt alleen één korte zin in de pagina, en alleen als die zegt wat er
+gebeurt en geen naam, nummer, adres of link bevat. Een omleidingstekst komt er alleen in als die
+een weg noemt ("via de Molenweg").
+
+## Proefbouw met de echte data van 21 december
+
+| | Getal |
+|---|---|
+| URL's in de sitemap | van 3.605 (live) naar 3.186 (proefbouw) |
+| Plaatspagina's met noindex na de proefbouw | 1.096 van de 2.276 |
+| Meldingen met een bekende straat die niet in de titel stond (7 grote gemeenten) | 147 van de 964 |
+
+## Meten
+
+- **Vanaf 5 januari 2027**: kijk in Search Console naar de gemeentepagina's (klikken, positie) en
+  naar "wegwerkzaamheden <stad>".
+- **Na de januari-update**: vergelijk de 14 dagen na de update met de 14 dagen ervoor.
+- Gaat het aantal geïndexeerde pagina's in Search Console omlaag? Dan klopt dat: ongeveer 420
+  lege plaatspagina's gaan bewust uit Google.

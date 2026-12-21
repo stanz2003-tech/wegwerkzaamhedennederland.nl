@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { MIN_INDEX_ROWS, buildActivity } from '../scripts/lib/activity.mjs';
-import { NOINDEX_AFTER_DAYS, daysBetween, decideThin, loadIndexState, parseIndexState, serializeIndexState } from '../scripts/lib/index-state.mjs';
+import { NOINDEX_AFTER_DAYS, PLACE_NOINDEX_AFTER_DAYS, daysBetween, decideThin, loadIndexState, noindexAfterDays, parseIndexState, serializeIndexState } from '../scripts/lib/index-state.mjs';
 import { buildModel } from '../scripts/lib/pages.mjs';
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,11 +36,30 @@ describe('decideThin', () => {
   });
 
   it(`stays indexable for ${NOINDEX_AFTER_DAYS} days without activity, then leaves`, () => {
-    const previous = { '/plaats/recent/': '2026-08-21', '/plaats/oud/': '2026-08-20' };
+    const previous = { '/gemeente/recent/': '2026-08-21', '/gemeente/oud/': '2026-08-20' };
     assert.equal(daysBetween('2026-08-21', TODAY), NOINDEX_AFTER_DAYS);
-    const { thin, lastActive } = decide({ inactive: ['/plaats/recent/', '/plaats/oud/'], previous }, ['/plaats/recent/', '/plaats/oud/']);
-    assert.deepEqual([...thin], ['/plaats/oud/']);
-    assert.equal(lastActive.get('/plaats/recent/'), '2026-08-21', 'the last active day is kept, not moved to today');
+    const { thin, lastActive } = decide({ inactive: ['/gemeente/recent/', '/gemeente/oud/'], previous }, ['/gemeente/recent/', '/gemeente/oud/']);
+    assert.deepEqual([...thin], ['/gemeente/oud/']);
+    assert.equal(lastActive.get('/gemeente/recent/'), '2026-08-21', 'the last active day is kept, not moved to today');
+  });
+
+  // 2026-12-21: 812 of the 1,601 woonplaats pages in the sitemap showed "Niets gemeld", 76-83% the
+  // same text as each other, after the December 2026 core update had hit templated pages. A
+  // woonplaats has its gemeente page above it, so its page leaves Google after two weeks.
+  it(`a woonplaats page leaves after ${PLACE_NOINDEX_AFTER_DAYS} days without activity; gemeente, road and bridge pages keep ${NOINDEX_AFTER_DAYS}`, () => {
+    assert.equal(PLACE_NOINDEX_AFTER_DAYS, 14);
+    assert.equal(noindexAfterDays('/plaats/broekland/'), PLACE_NOINDEX_AFTER_DAYS);
+    for (const path of ['/gemeente/raalte/', '/weg/n348/', '/brug/beltbrug/']) assert.equal(noindexAfterDays(path), NOINDEX_AFTER_DAYS);
+    const previous = {
+      '/plaats/twee-weken/': '2026-10-06',
+      '/plaats/vijftien-dagen/': '2026-10-05',
+      '/gemeente/vijftien-dagen/': '2026-10-05',
+    };
+    assert.equal(daysBetween('2026-10-06', TODAY), 14);
+    const paths = Object.keys(previous);
+    const { thin, lastActive } = decide({ inactive: paths, previous }, paths);
+    assert.deepEqual([...thin], ['/plaats/vijftien-dagen/']);
+    assert.equal(lastActive.get('/plaats/vijftien-dagen/'), '2026-10-05', 'the memory keeps its day, so the page returns as soon as it has something');
   });
 
   it('comes back the first day it has something again', () => {
@@ -134,11 +153,15 @@ describe('buildModel with a memory', () => {
 
   it('keeps a recently active woonplaats indexed and protects /plaats/lexmond/ (site.config.json)', () => {
     assert.ok(lexmond, 'Lexmond has a page');
-    const indexState = new Map([[other.path, '2026-10-01']]);
+    // 12 days ago: within the woonplaats limit of PLACE_NOINDEX_AFTER_DAYS (14).
+    const indexState = new Map([[other.path, '2026-10-08']]);
     const model = buildModel({ webRoot: WEB_ROOT, repoRoot: REPO_ROOT, activity, indexState, now: new Date('2026-10-20T04:41:00Z'), warn: quiet });
     assert.equal(model.byPath.get(other.path).thin, undefined);
     assert.equal(model.byPath.get('/plaats/lexmond/').thin, undefined);
-    assert.equal(model.lastActive.get(other.path), '2026-10-01');
+    assert.equal(model.lastActive.get(other.path), '2026-10-08');
+    const stale = buildModel({ webRoot: WEB_ROOT, repoRoot: REPO_ROOT, activity, indexState: new Map([[other.path, '2026-10-01']]), now: new Date('2026-10-20T04:41:00Z'), warn: quiet });
+    assert.equal(stale.byPath.get(other.path).thin, true, '19 days without anything: the woonplaats page leaves');
+    assert.equal(stale.byPath.get('/plaats/lexmond/').thin, undefined, 'a protected page never does');
     assert.ok(model.counts.thin > 0, 'woonplaatsen without memory or activity still leave');
   });
 

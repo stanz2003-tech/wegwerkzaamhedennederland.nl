@@ -56,10 +56,44 @@ const GENERIC_COMMENTS = new Set([
   'verminderd aantal rijstroken beschikbaar',
 ]);
 
+/**
+ * Comments that say nothing a reader can use (2026-12-21: "Zie tekening, Groningen", "Hinder,
+ * Zwolle", "Overige, Utrecht"). Treated like the drop-down boilerplate: the street wins when it is known.
+ */
+const EMPTY_COMMENTS = new Set(['hinder', 'overig', 'overige', 'zie tekening', 'zie bijlage', 'zie bijlagen', 'zie omschrijving', 'zie kaart']);
+
 /** True for a boilerplate Melvin warning comment. */
 /** @param {string} text */
 export function isGenericComment(text) {
-  return GENERIC_COMMENTS.has(text.replace(/\s+/g, ' ').replace(/[.!]+$/, '').trim().toLowerCase());
+  const key = text.replace(/\s+/g, ' ').replace(/[.!]+$/, '').trim().toLowerCase();
+  return GENERIC_COMMENTS.has(key) || EMPTY_COMMENTS.has(key);
+}
+
+/** Street-suffix words that are a kind of road, not a name: "Onderhoud fietspad" names no place. */
+const ROAD_KIND_WORDS = new Set(['weg', 'straat', 'laan', 'pad', 'fietspad', 'voetpad', 'brug', 'dijk', 'kade', 'plein', 'tunnel', 'sluis', 'haven', 'markt', 'rijweg', 'hof', 'erf', 'dam', 'wal']);
+
+/**
+ * True when free text names a location: the geocoded street itself, a road number, or a word that
+ * ends like a Dutch street name ("Bisschop Bekkerslaan", "Daalwijkdreef").
+ * @param {string} text
+ * @param {string | undefined} street
+ */
+export function namesLocation(text, street) {
+  if (street && mentionsPlace(text, street)) return true;
+  // A road number names a place too: "A4 · Breedtebeperking < 2m" (NDW03_232949).
+  if (/(?<![\p{L}\d])[ANS]\d{1,3}(?![\p{L}\d-])/u.test(text)) return true;
+  return text
+    .split(/[^\p{L}'-]+/u)
+    // A street name starts with a capital: "fietsbrug" is a kind of road, "Kerkbrug" a name.
+    .some((w) => w.length >= 5 && /^\p{Lu}/u.test(w) && STREET_SUFFIX_RE.test(w) && !ROAD_KIND_WORDS.has(w.toLowerCase()));
+}
+
+/** A geocoded street that can stand in a title: a name, not "Fietspad" or "Waalre 33". */
+/** @param {string | undefined} street */
+function titleStreet(street) {
+  const s = clean(street);
+  if (!s || /\d/.test(s) || ROAD_KIND_WORDS.has(s.toLowerCase())) return undefined;
+  return s;
 }
 
 /** Dutch labels for record/sub types used when nothing better is available. */
@@ -142,9 +176,15 @@ export function buildTitle(input) {
   // the geocoded street: those say where, the boilerplate only says what.
   const generic = comment !== undefined && isGenericComment(comment);
 
+  // A comment that only says what ("Bouwactiviteiten") gets the geocoded street in front, the way
+  // a road number goes in front on a numbered road: "Dirk Boutslaan · Bouwactiviteiten, Eindhoven".
+  const street = input.road ? undefined : titleStreet(input.street);
+  const specific = generic || comment === undefined ? undefined
+    : street && !namesLocation(comment, street) ? `${street} · ${sentenceCase(oneLine(comment))}` : comment;
+
   // `localised` = the text already names a location, so no place is appended.
   const candidates = [
-    { text: generic ? undefined : comment, localised: false },
+    { text: specific, localised: false },
     { text: vildText(input), localised: true },
     { text: streetText(input), localised: true },
     { text: generic ? comment : undefined, localised: false },

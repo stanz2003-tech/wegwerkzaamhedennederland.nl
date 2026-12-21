@@ -438,6 +438,10 @@ function snapshotVarsOf(snap) {
     snapshotList: snap?.listHtml ?? '',
     hasQuestions: Boolean(snap?.questionsHtml),
     questionsHtml: snap?.questionsHtml ?? '',
+    /** "Wat er speelt": the main closures with what, when, delay, detour and who (melding-facts.mjs). */
+    factsHtml: snap?.factsHtml ?? '',
+    /** The page's own numbers for its intro, in place of the general sentence (melding-facts.mjs summaryHtml). */
+    summaryHtml: snap?.summaryHtml ?? '',
     /** "Is de A2 dit weekend dicht?" and its answer, for the line under the answer card; '' without data. */
     weekendQ: snap?.weekend?.q ?? '',
     weekendA: snap?.weekend?.a ?? '',
@@ -496,7 +500,7 @@ function roadContext(model, page) {
     lat: r.lat,
     bbox,
     heading: `Wegwerkzaamheden ${r.road}`,
-    intro: roadIntro(r),
+    intro: roadIntro(r, snapVars.summaryHtml),
     faq: roadFaq(r, snapVars.faqData),
     related,
     hasRelated: related.length > 0,
@@ -583,7 +587,7 @@ function placeContext(model, page) {
     lon: p.lon,
     lat: p.lat,
     zoom,
-    intro: placeIntro(p, kind, siblings),
+    intro: placeIntro(p, kind, siblings, placeSnap.summaryHtml),
     faq: placeFaq(p, kind, placeSnap.faqData),
     quickLinks,
     hasQuickLinks: quickLinks.length > 0,

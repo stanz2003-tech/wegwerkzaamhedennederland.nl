@@ -63,12 +63,25 @@ function howLongSentence(items: readonly ForecastItem[], subject: AnswerSubject,
   return `Nu is ${named} niet dicht, en voor de komende ${LOOKAHEAD_DAYS} dagen is geen afsluiting gemeld.`;
 }
 
+/**
+ * The closure of today again, said once: "Ja, dezelfde afsluiting als vandaag (tot do 10 sep
+ * 04:00)." with only the time when it differs; null when `a` is another answer. On 2026-12-21 the
+ * same closure sentence stood six times on one page (card, weekend line, four answers).
+ */
+function sameAsToday(a: Answer, today: Answer): string | null {
+  if (!isClosure(a) || !isClosure(today) || a.headline !== today.headline) return null;
+  const time = a.timePhrase && a.timePhrase !== today.timePhrase ? ` (${a.timePhrase})` : '';
+  return `Ja, dezelfde afsluiting als vandaag${time}.`;
+}
+
 function throughQuestions(items: readonly ForecastItem[], subject: AnswerSubject, named: string, now: number, horizonMs?: number): RoadQuestion[] {
   const ask = (w: { from: number; to: number }): Answer => answerFor(items, 'auto', { kind: 'window', ...w }, subject, now, horizonMs);
+  const today = ask(timeWindowRange('vandaag', now));
+  const say = (a: Answer, when: string): string => sameAsToday(a, today) ?? windowSentence(a, named, when);
   return [
-    { id: 'vandaag', q: `Is ${named} vandaag dicht?`, a: windowSentence(ask(timeWindowRange('vandaag', now)), named, 'vandaag') },
-    { id: 'vannacht', q: `Is ${named} vannacht dicht?`, a: windowSentence(ask(nightWindow(now)), named, 'vannacht') },
-    { id: 'weekend', q: `Is ${named} dit weekend dicht?`, a: windowSentence(ask(timeWindowRange('weekend', now)), named, 'dit weekend') },
+    { id: 'vandaag', q: `Is ${named} vandaag dicht?`, a: windowSentence(today, named, 'vandaag') },
+    { id: 'vannacht', q: `Is ${named} vannacht dicht?`, a: say(ask(nightWindow(now)), 'vannacht') },
+    { id: 'weekend', q: `Is ${named} dit weekend dicht?`, a: say(ask(timeWindowRange('weekend', now)), 'dit weekend') },
     { id: 'hoelang', q: `Hoe lang is ${named} nog dicht?`, a: howLongSentence(items, subject, named, now, horizonMs) },
   ];
 }
@@ -97,11 +110,21 @@ function placeWindowSentence(a: Answer, where: string, when: string): string {
   return `Nee, voor ${when} is ${where} geen afsluiting gemeld.`;
 }
 
+/**
+ * The next closure: when one runs now, the first one that starts after it, so the answer adds what
+ * "vandaag" did not say instead of repeating it.
+ */
 function nextClosureSentence(items: readonly ForecastItem[], subject: AnswerSubject, now: number, horizonMs?: number): string {
   const current = answerFor(items, 'auto', { kind: 'moment', at: now }, subject, now, horizonMs);
   const tail = (a: Answer): string => `${a.headline}${a.timePhrase ? ` (${a.timePhrase})` : ''}.`;
-  if (isClosure(current)) return `Er is nu al een afsluiting: ${tail(current)}`;
   const ahead: When = { kind: 'window', from: now, to: now + LOOKAHEAD_DAYS * MS.day };
+  if (isClosure(current)) {
+    const later = items.filter((x) => Date.parse(x.f.properties.start ?? '') > now);
+    const next = answerFor(later, 'auto', ahead, subject, now, horizonMs);
+    return isClosure(next)
+      ? `Er is nu al een afsluiting (zie vandaag). Daarna: ${tail(next)}`
+      : `Er is nu al een afsluiting (zie vandaag); voor de komende ${LOOKAHEAD_DAYS} dagen is daarna geen nieuwe gemeld.`;
+  }
   const next = answerFor(items, 'auto', ahead, subject, now, horizonMs);
   if (isClosure(next)) return tail(next);
   return `Voor de komende ${LOOKAHEAD_DAYS} dagen is ${placeWhere(subject)} geen afsluiting gemeld.`;
@@ -114,10 +137,12 @@ function nextClosureSentence(items: readonly ForecastItem[], subject: AnswerSubj
 export function placeQuestions(items: readonly ForecastItem[], subject: AnswerSubject, now: number, horizonMs?: number): RoadQuestion[] {
   const where = placeWhere(subject);
   const ask = (w: { from: number; to: number }): Answer => answerFor(items, 'auto', { kind: 'window', ...w }, subject, now, horizonMs);
+  const today = ask(timeWindowRange('vandaag', now));
+  const say = (a: Answer, when: string): string => sameAsToday(a, today) ?? placeWindowSentence(a, where, when);
   return [
-    { id: 'vandaag', q: `Is er vandaag een weg dicht ${where}?`, a: placeWindowSentence(ask(timeWindowRange('vandaag', now)), where, 'vandaag') },
-    { id: 'morgen', q: `Is er morgen een weg dicht ${where}?`, a: placeWindowSentence(ask(timeWindowRange('morgen', now)), where, 'morgen') },
-    { id: 'weekend', q: `Is er dit weekend een weg dicht ${where}?`, a: placeWindowSentence(ask(timeWindowRange('weekend', now)), where, 'dit weekend') },
+    { id: 'vandaag', q: `Is er vandaag een weg dicht ${where}?`, a: placeWindowSentence(today, where, 'vandaag') },
+    { id: 'morgen', q: `Is er morgen een weg dicht ${where}?`, a: say(ask(timeWindowRange('morgen', now)), 'morgen') },
+    { id: 'weekend', q: `Is er dit weekend een weg dicht ${where}?`, a: say(ask(timeWindowRange('weekend', now)), 'dit weekend') },
     { id: 'volgende', q: `Wanneer is de eerstvolgende afsluiting ${where}?`, a: nextClosureSentence(items, subject, now, horizonMs) },
   ];
 }

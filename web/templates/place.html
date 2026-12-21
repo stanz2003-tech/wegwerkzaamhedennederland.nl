@@ -55,10 +55,12 @@
     <div id="entity-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
   </section>
 
-  <section class="road-questions" id="road-questions" aria-labelledby="rq-title"{{#unless hasQuestions}} hidden{{/unless}}>
+  {{#if hasQuestions}}<section class="road-questions" id="road-questions" aria-labelledby="rq-title">
     <h2 class="road-questions__title" id="rq-title">Is er iets dicht in {{#if isGemeente}}de gemeente {{/if}}{{name}}?</h2>
     <div id="road-questions-body">{{{questionsHtml}}}</div>
-  </section>
+  </section>{{/if}}
+
+  {{{factsHtml}}}
 
   {{#if hasClosedStreets}}<nav class="closed-streets" aria-labelledby="closed-streets-title">
     <h2 class="closed-streets__title" id="closed-streets-title">{{closedStreetsTitle}}</h2>
