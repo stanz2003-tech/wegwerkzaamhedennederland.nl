@@ -48,6 +48,13 @@ describe('kaartje footer time', () => {
     assert.match(main, /updatedLabel\(meta\?\.generated/);
     assert.doesNotMatch(main, /file\.generated/);
   });
+
+  it('never makes the map wait for it (review, 22 Dec 2026: a stalled meta.json blocked 20 s)', () => {
+    const main = read('src/kaartje/main.ts');
+    const first = main.slice(main.indexOf('async function main()'), main.indexOf('setInterval('));
+    assert.match(first, /await loadFile\(slug\)/);
+    assert.doesNotMatch(first, /await (Promise\.all|loadCheckedAt)/);
+  });
 });
 
 describe('kaartje footer in a narrow frame', () => {
