@@ -102,30 +102,27 @@
   outline-offset: 2px;
 }
 
+/* One line where it fits; in a narrow frame the link drops to a next line, never cut off. */
 .kj__foot {
-  flex: 0 0 var(--kj-foot-h);
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-height: var(--kj-foot-h);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 10px;
+  gap: 2px 12px;
+  padding: 6px 10px;
   border-top: 3px solid var(--kj-geel);
   background: var(--kj-asfalt);
   color: #f7f4ec;
   font-size: 0.75rem;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.kj__count {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
 }
 .kj__source {
   color: var(--kj-geel);
   font-weight: 600;
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .kj__source:hover,
 .kj__source:focus-visible {

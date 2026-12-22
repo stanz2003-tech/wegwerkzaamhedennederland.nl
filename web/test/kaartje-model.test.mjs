@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import './helpers/src.mjs';
 
 const m = await import(new URL('../src/kaartje/model.ts', import.meta.url).href);
-const { slugFromQuery, widgetItems, labelFor, meldingHref, footerText, countNow, SOON_DAYS } = m;
+const { slugFromQuery, widgetItems, labelFor, meldingHref, footerText, updatedLabel, countNow, SOON_DAYS } = m;
 
 const NOW = Date.parse('2026-12-21T19:00:00Z');
 const { verdictFor } = await import(new URL('../src/data/verdict.ts', import.meta.url).href);
@@ -113,5 +113,16 @@ describe('links and footer', () => {
     assert.equal(footerText(0, '19:47'), 'Geen afsluitingen nu · bijgewerkt 19:47');
     assert.equal(footerText(1, '19:47'), '1 melding nu · bijgewerkt 19:47');
     assert.equal(footerText(3, '19:47'), '3 meldingen nu · bijgewerkt 19:47');
+  });
+
+  it('leaves the time out when it is not known', () => {
+    assert.equal(footerText(3, null), '3 meldingen nu');
+  });
+
+  it('names the day once the data is not from today, in Dutch time', () => {
+    assert.equal(updatedLabel('2026-12-21T18:47:00Z', NOW), '19:47');
+    assert.match(updatedLabel('2026-12-19T23:27:00Z', NOW), /^zo 20 dec,? 00:27$/);
+    assert.equal(updatedLabel(undefined, NOW), null);
+    assert.equal(updatedLabel('onzin', NOW), null);
   });
 });
