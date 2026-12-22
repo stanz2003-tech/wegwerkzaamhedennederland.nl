@@ -39,3 +39,30 @@ describe('kaartje in the dev server', () => {
     assert.equal(matchRoute('/kaartje/'), null);
   });
 });
+
+describe('kaartje footer time', () => {
+  it('is when the data was last checked, not when this gemeente last changed', () => {
+    // 22 Dec 2026, 11:30: 's-Hertogenbosch read "bijgewerkt 00:27", of 20 Dec. Its data was right:
+    // a gemeente file is only uploaded again when something in it changes (infra/upload-r2.mjs).
+    const main = read('src/kaartje/main.ts');
+    assert.match(main, /updatedLabel\(meta\?\.generated/);
+    assert.doesNotMatch(main, /file\.generated/);
+  });
+
+  it('never makes the map wait for it (review, 22 Dec 2026: a stalled meta.json blocked 20 s)', () => {
+    const main = read('src/kaartje/main.ts');
+    const first = main.slice(main.indexOf('async function main()'), main.indexOf('setInterval('));
+    assert.match(first, /await loadFile\(slug\)/);
+    assert.doesNotMatch(first, /await (Promise\.all|loadCheckedAt)/);
+  });
+});
+
+describe('kaartje footer in a narrow frame', () => {
+  it('wraps to a next line instead of cutting the text off', () => {
+    // 22 Dec 2026: at phone width the bar read "2 meldingen nu · b…", so the update time was gone.
+    const css = read('src/styles/kaartje.css');
+    const foot = css.slice(css.indexOf('.kj__foot {'));
+    assert.match(foot.slice(0, foot.indexOf('}')), /flex-wrap: wrap/);
+    assert.doesNotMatch(foot, /nowrap|ellipsis|overflow: hidden/);
+  });
+});

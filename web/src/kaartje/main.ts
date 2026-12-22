@@ -9,16 +9,15 @@ import '../styles/fonts.css';
 import '../styles/kaartje.css';
 import site from '../../site.config.json';
 import { sanitizeEntityItems } from '../data/entity-file';
-import { DataLoadError, fetchJson, isEntityFile } from '../data/load';
+import { DataLoadError, fetchJson, isEntityFile, loadMeta } from '../data/load';
 import { placeBbox } from '../data/place-view';
-import type { EntityFile } from '../data/types';
+import type { EntityFile, Meta } from '../data/types';
 import { DATA_FILES } from '../data/types';
 import type { EntityMap } from '../map/entity-map';
 import { sendEmbedPing } from '../ui/embed-bar';
-import { fmtTime } from '../ui/format';
 import { embedPing, readFrame } from '../ui/frame';
 import { prefersReducedMotion } from '../ui/theme';
-import { SITE_ORIGIN, countNow, footerText, labelFor, meldingHref, slugFromQuery, widgetItems, type WidgetFeature } from './model';
+import { SITE_ORIGIN, countNow, footerText, labelFor, meldingHref, slugFromQuery, updatedLabel, widgetItems, type WidgetFeature } from './model';
 import { attachTooltip } from './tooltip';
 
 /** Gemeente sites stay open on office screens: fetch fresh data this often. */
@@ -56,6 +55,19 @@ async function loadFile(slug: string): Promise<EntityFile | null> {
   }
 }
 
+/**
+ * When the data was last checked. Not the `generated` of the gemeente file: that one is only
+ * uploaded again when something in it changes, so it can be days old while the data is current.
+ */
+async function loadCheckedAt(): Promise<Meta | null> {
+  try {
+    return await loadMeta();
+  } catch (err) {
+    console.warn('[wegwerk] kaartje zonder tijd:', err instanceof Error ? err.message : String(err));
+    return null;
+  }
+}
+
 /** Keyboard and screen-reader route to every melding: the map itself cannot be tabbed through. */
 function renderList(slug: string, features: readonly WidgetFeature[], now: number): void {
   const items = features.map((f) => {
@@ -70,12 +82,15 @@ function renderList(slug: string, features: readonly WidgetFeature[], now: numbe
   listEl.replaceChildren(...items);
 }
 
+function renderFooter(features: readonly WidgetFeature[], meta: Meta | null): void {
+  countEl.textContent = footerText(countNow(features), updatedLabel(meta?.generated, Date.now()));
+}
+
 function render(slug: string, file: EntityFile, map: EntityMap | null): WidgetFeature[] {
   const now = Date.now();
   const features = widgetItems(file.items, now);
   map?.setItems(features);
   renderList(slug, features, now);
-  countEl.textContent = footerText(countNow(features), fmtTime(Date.parse(file.generated)));
   return features;
 }
 
@@ -89,6 +104,7 @@ async function main(): Promise<void> {
   const ping = embedPing(readFrame(window), `/kaartje/${slug}/`);
   if (ping) sendEmbedPing(ping);
 
+  const checkedAt = loadCheckedAt();
   const file = await loadFile(slug);
   if (!file) {
     showMessage('Deze gemeente kennen we niet. Kijk op wegwerkzaamhedennederland.nl.');
@@ -98,6 +114,13 @@ async function main(): Promise<void> {
   sourceEl.textContent = `Alle wegwerkzaamheden in ${file.key} · Wegwerkzaamheden Nederland`;
 
   let features = render(slug, file, null);
+  let meta: Meta | null = null;
+  renderFooter(features, meta);
+  // The time follows when it is there; the map does not wait for it.
+  void checkedAt.then((first) => {
+    meta ??= first;
+    renderFooter(features, meta);
+  });
   // Frame every melding the gemeente has, as its page does: the gemeente, not only today's corner.
   const bbox = placeBbox(file.items.map((it) => it.f));
   const theme = new URLSearchParams(window.location.search).get('thema') === 'donker' ? 'dark' : 'light';
@@ -107,13 +130,16 @@ async function main(): Promise<void> {
   let map: EntityMap | null = null;
   // Started before the map: without WebGL2 the keyboard list and the count still stay current.
   setInterval(() => {
-    void loadFile(slug)
-      .then((next) => {
+    void Promise.all([loadFile(slug), loadCheckedAt()])
+      .then(([next, nextMeta]) => {
         if (!next) return;
         features = render(slug, next, map);
         index = byId();
+        meta = nextMeta ?? meta;
       })
-      .catch((err: unknown) => console.warn('[wegwerk] kaartje niet ververst:', err instanceof Error ? err.message : String(err)));
+      .catch((err: unknown) => console.warn('[wegwerk] kaartje niet ververst:', err instanceof Error ? err.message : String(err)))
+      // Also after a failure: a time from yesterday then gets its day.
+      .finally(() => renderFooter(features, meta));
   }, REFRESH_MS);
 
   const { mountEntityMap } = await import('../map/entity-map');

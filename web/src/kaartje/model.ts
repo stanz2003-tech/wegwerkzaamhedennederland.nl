@@ -6,7 +6,7 @@
  */
 import type { EntityItem, ItemFeature } from '../data/types';
 import { isRelevantFor, verdictFor, type VerdictLevel } from '../data/verdict';
-import { fmtDay } from '../ui/format';
+import { fmtDay, fmtDayTime, fmtTime } from '../ui/format';
 
 export const SOON_DAYS = 7;
 export const SITE_ORIGIN = 'https://www.wegwerkzaamhedennederland.nl';
@@ -83,7 +83,14 @@ export function countNow(features: readonly WidgetFeature[]): number {
   return features.filter((f) => !f.properties.soon && f.properties.v !== 'nvt' && f.properties.v !== 'geen').length;
 }
 
-export function footerText(countNow: number, updated: string): string {
+/** "19:47", or "zo 20 dec 00:27" when that was not today; null when the time is not known. */
+export function updatedLabel(generated: string | undefined, now: number): string | null {
+  const ms = Date.parse(generated ?? '');
+  if (!Number.isFinite(ms)) return null;
+  return fmtDay(ms) === fmtDay(now) ? fmtTime(ms) : fmtDayTime(ms);
+}
+
+export function footerText(countNow: number, updated: string | null): string {
   const what = countNow === 0 ? 'Geen afsluitingen nu' : `${countNow} ${countNow === 1 ? 'melding' : 'meldingen'} nu`;
-  return `${what} · bijgewerkt ${updated}`;
+  return updated ? `${what} · bijgewerkt ${updated}` : what;
 }
