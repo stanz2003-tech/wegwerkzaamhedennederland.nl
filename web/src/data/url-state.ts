@@ -259,9 +259,8 @@ export function readUrlState(): UrlState {
 /**
  * The map state keys the road, place and list pages put after `#` instead of `?` when they link to
  * the map (`/#id=…`, `/#c=…&z=…`, `/#weg=a2`). A crawler ignores the fragment, so those links are
- * all `/` to Google: robots.txt keeps `/?id=`, `/?c=` and `/?b=` off limits (crawl budget), and
- * every such link on a page made Google list another "geïndexeerd, maar geblokkeerd" URL
- * (Search Console, 2026-11-09).
+ * all `/` to Google. With `?` every link was one more copy of the homepage for Google to read and
+ * list (thousands of them, Search Console 2026-11-09 and 2026-12-21).
  */
 const HASH_STATE_KEYS = new Set(['id', 'c', 'z', 'weg', 'plaats', 'gemeente', 'v', 't', 'dag', 'deel', 'cat', 'q', 'van', 'naar']);
 

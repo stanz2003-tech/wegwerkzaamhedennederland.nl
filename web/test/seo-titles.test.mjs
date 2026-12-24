@@ -6,13 +6,15 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { buildModel, pageContext, renderPage, PAGE_TYPES } from '../scripts/lib/pages.mjs';
 import { loadPartials, loadTemplates } from '../scripts/lib/render.mjs';
-import { MAP_STATE_DISALLOW, buildRobots } from '../scripts/lib/sitemap.mjs';
+import { generate } from '../scripts/gen-pages.mjs';
+import { buildRobots } from '../scripts/lib/sitemap.mjs';
 import {
   TITLE_MAX, bridgeTitle, fitTitle, hasSameNameKern, placeDescription, placeHeading, placeIntro, placeTitle,
   roadDescription, roadTitle, todayLabel, weekendLabel,
@@ -232,14 +234,33 @@ describe('share image', () => {
 });
 
 describe('robots.txt', () => {
-  it('keeps crawlers off the map deep links (?id=, ?c=, ?b=)', () => {
-    const robots = buildRobots({ siteUrl: 'https://www.wegwerkzaamhedennederland.nl', disallow: MAP_STATE_DISALLOW });
-    for (const rule of ['Disallow: /*?id=', 'Disallow: /*?c=', 'Disallow: /*?b=']) assert.ok(robots.split('\n').includes(rule), rule);
+  // Search Console, 2026-12-21: 5.321 old map links (`/?id=…`) were "Geïndexeerd, maar geblokkeerd
+  // door robots.txt". A blocked URL is never read, so Google cannot see that it is the map itself
+  // (canonical `/`, web/index.html) and lists it as a page of its own.
+  it('lets crawlers read the old map links, so that they find the canonical', () => {
+    const out = mkdtempSync(join(tmpdir(), 'wegwerk-robots-'));
+    try {
+      generate({ out, sample: true, quiet: true, now: BUILD });
+      const robots = readFileSync(join(out, 'robots.txt'), 'utf8');
+      assert.doesNotMatch(robots, /^Disallow: .*\?/m, 'no rule on a query string');
+      assert.match(robots, /^User-agent: \*\nAllow: \/$/m);
+      assert.match(robots, /^Sitemap: https:\/\/www\.wegwerkzaamhedennederland\.nl\/sitemap\.xml$/m);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+    const home = readFileSync(join(WEB_ROOT, 'index.html'), 'utf8');
+    assert.match(home, /<link rel="canonical" href="https:\/\/www\.wegwerkzaamhedennederland\.nl\/" \/>/);
+    assert.doesNotMatch(home, /<meta name="robots" content="[^"]*noindex/, 'noindex next to a canonical contradicts it');
   });
 
-  // Search Console, 2026-11-09: "Geïndexeerd, maar geblokkeerd door robots.txt". Every blocked
-  // link on a page is a URL Google may list without reading it; the map takes its state after `#`.
-  it('no generated page links to a map URL that robots.txt blocks', () => {
+  it('still keeps the raw data files out when they are part of the site', () => {
+    const robots = buildRobots({ siteUrl: 'https://www.wegwerkzaamhedennederland.nl', disallow: ['/data/'] });
+    assert.ok(robots.split('\n').includes('Disallow: /data/'));
+  });
+
+  // Search Console, 2026-11-09: every link with the map state in a query string is one more copy of
+  // the homepage for Google to read; the map takes its state after `#`.
+  it('no generated page links to the map with a query string', () => {
     const blocked = /href="\/\?(?:id|c|b)=/;
     const bridge = [...model.byPath.keys()].find((p) => p.startsWith('/brug/'));
     for (const path of ['/weg/a2/', '/weg/n201/', '/gemeente/s-hertogenbosch/', '/plaats/bredevoort/', bridge, '/afsluitingen/', '/dit-weekend/']) {

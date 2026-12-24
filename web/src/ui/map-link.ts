@@ -44,7 +44,7 @@ export type MapTarget = { kind: 'road'; slug: string } | { kind: 'woonplaats' | 
 /**
  * A link from a page to the map: its state after `#` (`/#id=x&v=fiets`), which the map moves into
  * the query string on load (url-state.ts `adoptHashState`). To a crawler every such link is `/`,
- * so the pages stop handing Google thousands of `/?id=` and `/?c=` URLs robots.txt blocks.
+ * so the pages do not hand Google thousands of `/?id=` and `/?c=` copies of the homepage.
  * Empty parts are skipped; without any part the link is plain `/`.
  */
 export function mapHashHref(...parts: readonly (string | undefined)[]): string {
