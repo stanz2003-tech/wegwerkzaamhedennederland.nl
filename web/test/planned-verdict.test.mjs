@@ -57,6 +57,22 @@ describe('a planned measure is judged over its own run', () => {
     assert.doesNotMatch(rowText(item({ imp: 'hinder', closed: false }, phases.d)), /mogelijk vanaf/, 'only a closure needs it');
   });
 
+  it('one that runs already but shuts the road later says from when', () => {
+    // Oude Galgenstraat, Sint Jansteen (24 Dec 2026): runs since October, shut from 18 January to 19 March.
+    const started = item({ start: '2026-10-12T05:00:00Z', end: '2027-03-19T15:00:00Z' }, { periods: [['2027-01-18T06:00:00Z', '2027-03-19T15:00:00Z']] });
+    const text = (it, extra = {}) => entityList.renderSectionsHtml([{ title: 'Nu actief', items: [row(it)] }], NOW, opts(it, extra)).html.replace(/<[^>]+>/g, ' ');
+    assert.match(text(started), /weg dicht vanaf ma 18 jan 07:00/);
+    const shutNow = item({ start: '2026-10-12T05:00:00Z', end: '2027-03-19T15:00:00Z' });
+    assert.doesNotMatch(text(shutNow), /dicht vanaf/, 'shut already');
+    // Every night: the pill names the hours, a second time would only repeat them.
+    const nights = Array.from({ length: 60 }, (_, i) => [new Date(Date.parse('2026-12-01T20:00:00Z') + i * 24 * HOUR).toISOString(), new Date(Date.parse('2026-12-02T04:00:00Z') + i * 24 * HOUR).toISOString()]);
+    const nightly = item({ start: '2026-12-01T20:00:00Z', end: nights.at(-1)[1] }, { periods: nights });
+    assert.doesNotMatch(text(nightly), /dicht vanaf/);
+    // The panel of the map gives no run of its own: a planned row must not name its start twice.
+    const model = listItem.modelFromFeature(weekends.f);
+    assert.doesNotMatch(listItem.renderListItem(model, NOW, { periods: weekends.d.periods }).replace(/<[^>]+>/g, ' '), /dicht vanaf/);
+  });
+
   it('a light measure stays light, and one that never bites stays "Geen hinder"', () => {
     const light = item({ imp: 'hinder', closed: false }, weekends.d);
     assert.equal(entityList.rowVerdict(row(light), NOW, opts(light)).level, 'hinder');

@@ -90,6 +90,25 @@ describe('phraseAt: the run around the moment', () => {
   });
 });
 
+describe('a minute between two stretches is no reopening', () => {
+  // Published as "until 23:59" and "from 00:00" (Boerderijenboulevard, Amersfoort, 2026-12-24).
+  const minute = [['2026-10-02T20:00Z', '2026-10-03T21:59Z', 'dicht'], ['2026-10-03T22:00Z', '2026-10-05T03:00Z', 'dicht']];
+
+  it('with a timeline: the end of the second one', () => {
+    assert.equal(phraseAt(item(minute), 'auto', ms('2026-10-03T10:00:00Z')), 'tot ma 5 okt 05:00');
+  });
+
+  it('with v3 periods: the end of the second one', () => {
+    const periods = minute.map(([from, to]) => [from, to]);
+    const it3 = item(minute, { tl: undefined, periods });
+    assert.equal(phraseAt(it3, 'auto', ms('2026-10-03T10:00:00Z')), 'tot ma 5 okt 05:00');
+  });
+
+  it('inside a window they are one stretch', () => {
+    assert.equal(phraseIn(item(minute), 'auto', ms('2026-10-02T22:00:00Z'), ms('2026-10-04T22:00:00Z')), 'het hele weekend');
+  });
+});
+
 describe('phraseAt: tlTo is a hard stop', () => {
   // tlTo = vr 9 okt 22:00: past it the working times are not known.
   const TL_TO = '2026-10-09T20:00:00Z';

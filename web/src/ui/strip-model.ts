@@ -28,9 +28,9 @@ import {
   type ForecastItem,
 } from '../data/forecast';
 import { MS } from '../data/time';
-import { daySpan } from '../data/time-phrase';
+import { daySpan, dayTimeLabel } from '../data/time-phrase';
 import { VERDICT_META, type VehicleMode, type VerdictLevel } from '../data/verdict';
-import { fmtDayTime, fmtWeekdayShort } from './format';
+import { fmtWeekdayShort } from './format';
 import { dayLong } from './when-words';
 
 /** How many "Elke dag, de hele dag" sentences are written out before "en N andere". */
@@ -85,7 +85,7 @@ function constantLine(c: ConstantItem, item: ForecastItem | undefined, subject: 
   if (!item) return `Elke dag, de hele dag: ${lower(c.level)}`;
   const place = placeOf({ item, verdict: { level: c.level, label: VERDICT_META[c.level].label } }, subject);
   const end = item.f.properties.end ? Date.parse(item.f.properties.end) : Number.NaN;
-  const until = Number.isFinite(end) ? `tot ${fmtDayTime(end)}` : 'einde onbekend';
+  const until = Number.isFinite(end) ? `tot ${dayTimeLabel(end)}` : 'einde onbekend';
   return `Elke dag, de hele dag: ${lower(c.level)}${place ? ` ${place}` : ''} (${until})`;
 }
 

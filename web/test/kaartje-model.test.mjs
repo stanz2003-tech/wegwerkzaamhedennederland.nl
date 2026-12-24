@@ -79,6 +79,14 @@ describe('labelFor', () => {
     assert.match(label.when, /^tot ma 4 jan/);
   });
 
+  it('names the year of an end that is far away', () => {
+    // 24 Dec 2026: "tot vr 31 dec" for a closure until 31 December 2027; 209 of 1,024 closures read a year or more too early.
+    const until = (end) => labelFor(widgetItems([item('Olympiaplein', NOW - DAY, Date.parse(end))], NOW)[0], NOW).when;
+    assert.equal(until('2027-12-31T22:59:00Z'), 'tot vr 31 dec 2027');
+    assert.equal(until('2030-12-27T14:15:00Z'), 'tot vr 27 dec 2030');
+    assert.equal(until('2027-06-12T15:00:00Z'), 'tot za 12 jun');
+  });
+
   it('says from when for what is coming', () => {
     const [f] = widgetItems([item('Hoefstraat', Date.parse('2026-12-24T07:00:00Z'), Date.parse('2026-12-30T16:00:00Z'))], NOW);
     assert.match(labelFor(f, NOW).when, /^vanaf do 24 dec/);

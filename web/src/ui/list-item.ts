@@ -11,6 +11,7 @@
 import type { ForecastItem } from '../data/forecast';
 import type { IndexItem } from '../data/index';
 import { midpointOf } from '../data/filter';
+import { MS, toMs } from '../data/time';
 import { closesLaterPhrase, phraseAt, phraseIn } from '../data/time-phrase';
 import type { Category, Hindrance, Impact, ItemDetail, ItemFeature, ItemProperties, RoadType, Vehicle } from '../data/types';
 import { cleanVehicles, isImpact, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
@@ -182,6 +183,27 @@ function forecastItemOf(m: ListItemModel, opts: ListItemOptions): ForecastItem {
 /** Within a minute of now counts as now (the panel passes `at = now` for "Nu"). */
 const SAME_MOMENT_MS = 60_000;
 
+/** How far ahead a row that lets traffic through now looks for the hour the road shuts. */
+const SHUTS_LATER_DAYS = 90;
+/** "20:00–05:00" in the pill's detail: a closure that comes back every night names its hours there. */
+const HOURS_RE = /\d\d:\d\d–\d\d:\d\d/;
+
+/**
+ * The stretch in which the row's road may still shut: the whole run of a planned measure
+ * (`judge`), or what is left of one that runs already and lets traffic through now. Null when the
+ * pill says it all: shut now, not about this mode, or with the hours in its detail.
+ */
+function runAhead(m: ListItemModel, now: number, opts: ListItemOptions): { from: number; to: number } | null {
+  if (opts.judge) return opts.judge;
+  const at = opts.at ?? now;
+  if (Math.abs(at - now) >= SAME_MOMENT_MS || !(toMs(m.start) <= at)) return null;
+  const { level, detail } = listItemVerdict(m, now, opts);
+  if (level === 'dicht' || level === 'rijbaan' || level === 'nvt' || HOURS_RE.test(detail ?? '')) return null;
+  const ends = [toMs(m.end), toMs(opts.tlTo ?? null) - 1, at + SHUTS_LATER_DAYS * MS.day].filter(Number.isFinite);
+  const to = Math.min(...ends);
+  return to > at ? { from: at, to } : null;
+}
+
 /**
  * The row's "when" (vooruit-3, taal-3): with a day picked, the stretches of that day ("wo 30 sep
  * 20:00–05:00", "hele dag"); at a chosen moment, how long what applies then lasts ("tot za 3 okt
@@ -197,7 +219,8 @@ function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions): { text: 
   }
   const at = opts.at ?? now;
   if (opts.whenText !== undefined) return { text: opts.whenText, ref: at };
-  const later = opts.judge ? closesLaterPhrase(forecastItemOf(m, opts), mode, opts.judge, opts.judge.from) : '';
+  const run = runAhead(m, now, opts);
+  const later = run ? closesLaterPhrase(forecastItemOf(m, opts), mode, run, run.from) : '';
   if (later) return { text: `${whenLabel(span, at)}, ${later}`, ref: at };
   if (Math.abs(at - now) < SAME_MOMENT_MS) return { text: whenLabel(span, now), ref: now };
   return { text: phraseAt(forecastItemOf(m, opts), mode, at) || whenLabel(span, at), ref: at };

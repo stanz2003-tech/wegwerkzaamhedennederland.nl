@@ -101,7 +101,7 @@ function endFact(end: number, knownUntil: number, after: string | null): TimeFac
 
 /** The stretch that starts where `end` is, if any (never one that ends before it). */
 function touching(segments: readonly TimeSegment[], end: number): TimeSegment | undefined {
-  return segments.find((s) => Math.abs(s.start - end) < TOUCH_MS && s.end > end);
+  return segments.find((s) => Math.abs(s.start - end) <= TOUCH_MS && s.end > end);
 }
 
 function timelineAt(item: ForecastItem, mode: VehicleMode, at: number, segments: readonly TimeSegment[], knownUntil: number): TimeFact {
@@ -145,7 +145,7 @@ function spanAt(item: ForecastItem, at: number, knownUntil: number): TimeFact {
     const next = periods.find((p) => p.start > at);
     return next ? { kind: 'starts', at: next.start } : null;
   }
-  const following = (stop: number): (typeof periods)[number] | undefined => periods.find((x) => Math.abs(x.start - stop) < TOUCH_MS && x.end > stop);
+  const following = (stop: number): (typeof periods)[number] | undefined => periods.find((x) => Math.abs(x.start - stop) <= TOUCH_MS && x.end > stop);
   let stop = inside.end;
   for (let p = following(stop); p; p = following(stop)) stop = p.end;
   return endFact(stop, knownUntil, null);
@@ -195,7 +195,7 @@ function mergeStretches(list: readonly Stretch[]): Stretch[] {
   const out: Stretch[] = [];
   for (const s of sorted) {
     const last = out[out.length - 1];
-    if (last && s.start - last.end < TOUCH_MS) out[out.length - 1] = { start: last.start, end: Math.max(last.end, s.end) };
+    if (last && s.start - last.end <= TOUCH_MS) out[out.length - 1] = { start: last.start, end: Math.max(last.end, s.end) };
     else out.push({ start: s.start, end: s.end });
   }
   return out;
@@ -285,13 +285,25 @@ function lastClosure(own: ForecastItem, street: readonly ForecastItem[], mode: V
   while (Number.isFinite(last.until)) {
     const { until } = last;
     const longer = street
-      .flatMap((item) => closedStretches(item, mode, at, until, level).map((s) => ({ item, at: Math.max(s.start, at) })))
+      .flatMap((item) => closedStretches(item, mode, at, until + TOUCH_MS, level).map((s) => ({ item, at: Math.max(s.start, at) })))
       .map((c) => ({ ...c, until: holdsUntil(c.item, mode, c.at) }))
       .reduce((best, c) => (c.until > best.until + TOUCH_MS ? c : best), last);
     if (longer === last) break;
     last = longer;
   }
   return last;
+}
+
+/** When the street is first shut both ways between `at` and `until`; null when it is not. */
+function shutFrom(street: readonly ForecastItem[], mode: VehicleMode, at: number, until: number): number | null {
+  const starts = street.flatMap((item) => closedStretches(item, mode, at, until, 'dicht').map((s) => s.start)).filter((start) => start > at + TOUCH_MS && start < until - TOUCH_MS);
+  return starts.length > 0 ? Math.min(...starts) : null;
+}
+
+/** What still shuts the street in one direction at `at`: a melding that has yet to start does not. */
+function oneWayAt(street: readonly ForecastItem[], mode: VehicleMode, at: number): string {
+  const shut = street.filter((item) => closedStretches(item, mode, at, at + TOUCH_MS).length > 0);
+  return shut.map((item) => itemVerdict(item, mode, at)).find((v) => v.level === 'rijbaan')?.label.toLowerCase() ?? '';
 }
 
 /**
@@ -306,9 +318,12 @@ export function streetPhraseAt(own: ForecastItem, street: readonly ForecastItem[
   const { level } = itemVerdict(own, mode, at);
   if (level !== 'dicht' && level !== 'rijbaan') return phraseAt(own, mode, at);
   const last = lastClosure(own, street, mode, at, level);
+  // Shut in one direction now and completely before that ends: the start of that is the news.
+  const full = level === 'rijbaan' ? shutFrom(street, mode, at, last.until) : null;
+  if (full !== null) return `tot ${dayTimeLabel(full)}, daarna weg dicht`;
   const fact = factAt(last.item, mode, last.at);
-  const stays = level === 'dicht' && fact?.kind === 'until' ? street.map((o) => itemVerdict(o, mode, fact.end + TOUCH_MS)).find((v) => v.level === 'rijbaan') : undefined;
-  const text = factPhrase(fact?.kind === 'until' && stays ? { ...fact, after: stays.label.toLowerCase() } : fact);
+  const stays = level === 'dicht' && fact?.kind === 'until' ? oneWayAt(street, mode, fact.end + TOUCH_MS) : '';
+  const text = factPhrase(fact?.kind === 'until' && stays ? { ...fact, after: stays } : fact);
   if (last.item === own) return text;
   return Number.isFinite(last.until) ? `een deel ${text}` : `een deel: ${text}`;
 }

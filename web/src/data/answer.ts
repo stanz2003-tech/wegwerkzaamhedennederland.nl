@@ -13,7 +13,7 @@ import { compareByImpact } from './filter';
 import { closedBothWays, selectWhen, type AnsweredItem, type ForecastItem, type When } from './forecast';
 import { toMs } from './time';
 import { phraseInAny, streetPhraseAt } from './time-phrase';
-import { VERDICT_META, VERDICT_SEVERITY, countLevels, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
+import { PERIOD_HINT, VERDICT_META, VERDICT_SEVERITY, countLevels, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
 
 export interface AnswerSubject {
   /** `straat`: one street in one woonplaats (pages/street.ts); its name is the street's. */
@@ -335,23 +335,35 @@ function answerLines(ordered: readonly AnsweredItem[], subject: AnswerSubject, c
   const lineOf = (parts: readonly AnsweredItem[]): string => {
     const x = parts[0] as AnsweredItem;
     if (!isClosed(x)) return specificLine(x, subject);
+    const time = closureTime(x);
     const isShared = parts.every((o) => o.verdict.detail === x.verdict.detail);
-    return specificLine(isShared ? x : { ...x, verdict: { level: x.verdict.level, label: x.verdict.label } }, subject, closureTime(x));
+    const detail = !isShared ? undefined : COVERS_MORE_RE.test(time) ? withoutHours(x.verdict.detail) : x.verdict.detail;
+    return specificLine({ ...x, verdict: { level: x.verdict.level, label: x.verdict.label, ...(detail ? { detail } : {}) } }, subject, time);
   };
   return uniqueLines([...groupBy(ordered, keyOf).values()].map(lineOf).filter((line) => line !== ''));
 }
 
+/** A phrase about more than the hours of one melding: the end of another part, or the whole day asked for. */
+const COVERS_MORE_RE = /^(?:een deel|hele dag|het hele weekend|de hele periode)/;
+
+/** The detail of a closure without its own hours ("elke nacht 20:00–05:00", "niet de hele tijd; …"); which way it is shut stays. */
+function withoutHours(detail: string | undefined): string {
+  return (detail ?? '').split(' · ').filter((part) => part !== PERIOD_HINT && !/^(?:elke (?:nacht|dag)|alleen) /.test(part)).join(' · ');
+}
+
 /** How a closure is timed: with its street's other meldingen, for the asked moment or window. */
-function closureTimer(items: readonly ForecastItem[], closed: readonly AnsweredItem[], mode: VehicleMode, when: When): (x: AnsweredItem) => string {
+function closureTimer(items: readonly ForecastItem[], closed: readonly AnsweredItem[], mode: VehicleMode, when: When, subject: AnswerSubject): (x: AnsweredItem) => string {
+  // A street page is about one street, whatever its meldingen are called.
+  const streetOf = (item: ForecastItem): string | null => (subject.kind === 'straat' && !item.f.properties.road ? subject.name : streetKeyOf(item));
   if (when.kind === 'window') {
-    const keyOf = (x: AnsweredItem): string => `${streetKeyOf(x.item) ?? x.item.f.properties.id}|${x.verdict.level}`;
+    const keyOf = (x: AnsweredItem): string => `${streetOf(x.item) ?? x.item.f.properties.id}|${x.verdict.level}`;
     const parts = groupBy(closed, keyOf);
     return (x) => phraseInAny((parts.get(keyOf(x)) ?? [x]).map((o) => o.item), mode, when.from, when.to);
   }
   // Also the meldingen that have yet to start: one of them can take over before the first ends.
-  const shut = new Set(closed.map((x) => streetKeyOf(x.item)));
-  const streets = groupBy(items.filter((item) => shut.has(streetKeyOf(item))), streetKeyOf);
-  return (x) => streetPhraseAt(x.item, streets.get(streetKeyOf(x.item) ?? x.item) ?? [x.item], mode, when.at);
+  const shut = new Set(closed.map((x) => streetOf(x.item)));
+  const streets = groupBy(items.filter((item) => shut.has(streetOf(item))), streetOf);
+  return (x) => streetPhraseAt(x.item, streets.get(streetOf(x.item) ?? x.item) ?? [x.item], mode, when.at);
 }
 
 /** Both directions of one closure produce the same line; say it once. */
@@ -396,7 +408,7 @@ export function answerFor(
   // is something we do know about, and its verdict stands. A non-empty answer past the horizon
   // keeps its level and headline; `beyondHorizon` lets the card add that more may follow.
   const unknown = sel.items.length === 0 && beyondHorizon;
-  const timer = lazy(() => closureTimer(items, closed, mode, when));
+  const timer = lazy(() => closureTimer(items, closed, mode, when, subject));
   const lines = lazy(() => answerLines(ordered, subject, (x) => timer()(x)));
   const headline = lazy(() => (unknown ? BEYOND_HORIZON_HEADLINE : headlineFor(ordered, sel.worst, subject)));
   const top = ordered[0];

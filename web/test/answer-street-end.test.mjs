@@ -130,6 +130,61 @@ describe('a street with several meldingen', () => {
     assert.match(a.specifics[1], /^Warder: dicht in één richting · .*tot vr 24 dec 2027 00:00$/);
   });
 
+  it('a one-direction part that has yet to start does not follow the full closure', () => {
+    const now = closure('k1', 'Edisonweg, Gorinchem', '2027-01-15T15:00:00Z');
+    const later = closure('k2', 'Edisonweg, Gorinchem', '2027-01-19T21:00:00Z', { imp: 'rijbaan', start: '2027-01-19T17:00:00Z' });
+    for (const items of [[now, later], [later, now]]) {
+      assert.equal(answerFor(items, 'auto', nu, gemeente, NOW).timePhrase, 'tot vr 15 jan 16:00', 'the street is open from 15 to 19 January');
+    }
+    // One that starts the moment the full closure ends does.
+    const next = closure('k3', 'Edisonweg, Gorinchem', '2027-01-19T21:00:00Z', { imp: 'rijbaan', start: '2027-01-15T15:00:00Z' });
+    assert.equal(answerFor([now, next], 'auto', nu, gemeente, NOW).timePhrase, 'tot vr 15 jan 16:00, daarna dicht in één richting');
+  });
+
+  it('one direction now, shut both ways before that ends: that start is the news', () => {
+    // Willemsweg, Hoorn (24 Dec 2026): "tot vr 7 mei 16:00", while it shuts completely on 18 January.
+    const oneWay = closure('m1', 'Willemsweg, Gorinchem', '2027-05-07T14:00:00Z', { imp: 'rijbaan' });
+    const full = closure('m2', 'Willemsweg, Gorinchem', '2027-02-22T15:00:00Z', { start: '2027-01-18T06:00:00Z' });
+    for (const items of [[oneWay, full], [full, oneWay]]) {
+      assert.equal(answerFor(items, 'auto', nu, gemeente, NOW).timePhrase, 'tot ma 18 jan 07:00, daarna weg dicht');
+    }
+  });
+
+  it('a closure that stops at 23:59 and goes on at 00:00 is one closure', () => {
+    // Rijnsburgerweg, Leiden: "een deel tot di 12 jan 21:29" for a street shut without a break until 15 February.
+    const first = closure('n1', 'Rijnsburgerweg, Gorinchem', '2027-01-11T22:59:00Z');
+    const second = closure('n2', 'Rijnsburgerweg, Gorinchem', '2027-02-15T06:00:00Z', { start: '2027-01-11T23:00:00Z' });
+    assert.equal(answerFor([first, second], 'auto', nu, gemeente, NOW).timePhrase, 'een deel tot ma 15 feb 07:00');
+  });
+
+  it('never the hours of the melding that runs now next to an end that another one gives', () => {
+    const nights = Array.from({ length: 40 }, (_, i) => [new Date(Date.parse('2026-12-23T20:30:00Z') + i * DAY).toISOString(), new Date(Date.parse('2026-12-24T05:30:00Z') + i * DAY).toISOString()]);
+    const nightly = closure('o1', 'Rijnsburgerweg, Gorinchem', nights.at(-1)[1], { per: true }, { periods: nights });
+    const takesOver = closure('o2', 'Rijnsburgerweg, Gorinchem', '2027-02-15T06:00:00Z', { start: '2026-12-25T05:00:00Z' });
+    const tonight = { kind: 'moment', at: Date.parse('2026-12-24T22:00:00Z') };
+    const [line] = answerFor([nightly, takesOver], 'auto', tonight, gemeente, NOW).specifics;
+    assert.match(line, /een deel tot ma 15 feb 07:00$/);
+    assert.doesNotMatch(line, /21:30/, 'the street is shut by day as well');
+    // Only the hours go: which way it is shut still holds.
+    const bothWays = { ...nightly, d: { ...nightly.d, gevolg: 'Weg dicht in beide richtingen' } };
+    const [kept] = answerFor([bothWays, { ...takesOver, d: { ...takesOver.d, gevolg: 'Weg dicht in beide richtingen' } }], 'auto', tonight, gemeente, NOW).specifics;
+    assert.equal(kept, 'Rijnsburgerweg: weg dicht · beide richtingen · een deel tot ma 15 feb 07:00');
+  });
+
+  it('never "niet de hele tijd" next to "hele dag"', () => {
+    // 69 of the 2.263 lines for three days on 24 Dec 2026: a weekend closure asked for on its Saturday.
+    const weekends = [['2027-01-08T19:00:00Z', '2027-01-11T04:00:00Z'], ['2027-01-22T19:00:00Z', '2027-01-25T04:00:00Z']];
+    const marktplein = closure('q1', 'Marktplein, Gorinchem', '2027-01-25T04:00:00Z', { start: '2027-01-08T19:00:00Z', per: true }, { periods: weekends });
+    const saturday = { kind: 'window', from: Date.parse('2027-01-08T23:00:00Z'), to: Date.parse('2027-01-09T23:00:00Z') };
+    assert.deepEqual(answerFor([marktplein], 'auto', saturday, gemeente, NOW).specifics, ['Marktplein: weg dicht · hele dag']);
+  });
+
+  it('a street page: its meldingen are about that one street, whatever they are called', () => {
+    const first = closure('p1', 'Tunneltje, Gorinchem', '2027-01-11T15:00:00Z');
+    const second = closure('p2', 'Vervangen riolering, Gorinchem', '2027-02-15T06:00:00Z', { start: '2027-01-11T06:00:00Z' });
+    assert.equal(answerFor([first, second], 'auto', nu, { kind: 'straat', name: 'Banneweg' }, NOW).timePhrase, 'een deel tot ma 15 feb 07:00');
+  });
+
   it('a day with both: the headline gives the hours of the full closure', () => {
     const oneWay = closure('h1', 'Warder, Gorinchem', '2027-01-03T17:00:00Z', { imp: 'rijbaan', start: '2027-01-03T05:00:00Z' });
     const full = closure('h2', 'Warder, Gorinchem', '2027-01-03T22:00:00Z', { start: '2027-01-03T19:00:00Z' });

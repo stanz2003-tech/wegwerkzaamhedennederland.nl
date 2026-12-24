@@ -48,6 +48,11 @@ describe('the strip with an open-ended closure (vooruit-2)', () => {
     assert.equal(model.moreConstants, 0);
   });
 
+  it('an end that is years away names the year', () => {
+    const far = buildStripModel([item('zuwe', { imp: 'dicht', end: '2032-12-19T16:00:00Z', woonplaats: 'Hank' })], 'auto', NOW, A27);
+    assert.deepEqual(far.constantLines, ['Elke dag, de hele dag: weg dicht bij Hank (tot zo 19 dec 2032 17:00)']);
+  });
+
   it('every cell keeps its heaviest verdict as headline and gets the constant top edge', () => {
     assert.equal(model.cells.length, 14);
     for (const c of model.cells) {

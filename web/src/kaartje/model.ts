@@ -6,7 +6,7 @@
  */
 import type { EntityItem, ItemFeature } from '../data/types';
 import { isRelevantFor, verdictFor, type VerdictLevel } from '../data/verdict';
-import { fmtDay, fmtDayTime, fmtTime } from '../ui/format';
+import { fmtDay, fmtDayTime, fmtDayYear, fmtTime } from '../ui/format';
 
 export const SOON_DAYS = 7;
 export const SITE_ORIGIN = 'https://www.wegwerkzaamhedennederland.nl';
@@ -69,7 +69,7 @@ export function labelFor(f: WidgetFeature, now: number): WidgetLabel {
   const start = Date.parse(p.start);
   const end = p.end ? Date.parse(p.end) : Number.NaN;
   const head = `${p.vl} · ${p.title}`;
-  const when = p.soon ? `vanaf ${fmtDay(start)}` : Number.isFinite(end) ? `tot ${fmtDay(end)}` : '';
+  const when = p.soon ? `vanaf ${fmtDay(start)}` : Number.isFinite(end) ? `tot ${fmtDayYear(end, now)}` : '';
   return { head, when };
 }
 
