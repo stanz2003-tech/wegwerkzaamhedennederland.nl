@@ -35,7 +35,7 @@
  * | `snelheid`        | no    | the text names a speed limit the records do not publish (or another one)        |
  */
 
-import { bothWaysClosedSentence, closedByText, detouredOverAnotherRoad, ownRoadClosed, sentencesOf } from './impact.js';
+import { bothWaysClosedSentence, closureSentence, sentencesOf } from './impact.js';
 
 /** @typedef {'correctie'|'gevolg-dicht'|'gevolg-auto'|'gevolg-periode'|'jaarmelding'|'tekst-dicht'|'tekst-beide'|'paar-beide'|'tekst-fietspad'|'gevolg-geen'|'gevolg-langzaam'|'gevolg-fiets'|'hinderklasse'|'snelheid'} CheckCode */
 /** @typedef {{ c: CheckCode, q?: string, v?: string[] }} Check */
@@ -119,7 +119,7 @@ export function checkItem(input) {
   if (imp === 'onbekend' && by === 'jaar' && gevolg) out.push({ c: 'jaarmelding', q: gevolg.text });
   // Closed both ways because a sentence says so: quote that sentence, not the first one about a closure.
   if (closed && by === 'tekst') {
-    const sentence = (imp === 'dicht' ? bothWaysClosedSentence(text) : undefined) ?? closedByText(text) ?? bothWaysClosedSentence(text) ?? detouredOverAnotherRoad(text, road) ?? ownRoadClosed(text, road);
+    const sentence = (imp === 'dicht' ? bothWaysClosedSentence(text) : undefined) ?? closureSentence(text, road);
     out.push({ c: 'tekst-dicht', q: sentence });
   }
   if (imp === 'dicht' && by === 'beide') out.push({ c: 'tekst-beide', q: quote ?? bothWaysClosedSentence(text) });

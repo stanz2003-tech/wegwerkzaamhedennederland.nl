@@ -18,6 +18,8 @@
  *     lie within `MAX_APART_M` of each other.
  * A northbound closure at one junction and a southbound one ten kilometres on, in the same night,
  * are not a pair. Runs after de-duplication, so a planning object and its live measure count once.
+ * Two closures in one direction at the same place share their twin: the A2 listed Born-Urmond as shut
+ * both ways and as shut in one direction for the same night (9 January 2027).
  */
 
 import { SIDE_SUBS } from './impact.js';
@@ -57,11 +59,14 @@ export function raiseBothWayPairs(items) {
     if (group.length < 2) continue;
     const forward = group.filter((i) => i.detail.dir === 'positive');
     const backward = group.filter((i) => i.detail.dir === 'negative');
-    for (const a of forward) {
-      const b = backward.find((candidate) => samePlace(a, candidate));
-      if (!b) continue;
-      if (!twinOf.has(a)) twinOf.set(a, b.id);
-      if (!twinOf.has(b)) twinOf.set(b, a.id);
+    for (const [side, others] of [
+      [forward, backward],
+      [backward, forward],
+    ]) {
+      for (const a of side) {
+        const b = others.find((candidate) => samePlace(a, candidate));
+        if (b) twinOf.set(a, b.id);
+      }
     }
   }
 

@@ -135,6 +135,7 @@ export function finalizeItem(item, geo, nowMs) {
     gevolg: gevolg?.key,
     yearNotice,
     allRecords: merged.measures,
+    mainSide: merged.mainSide,
   });
   // Only a ramp, a connector or a parallel carriageway is closed: the sub type says which, the
   // item is no longer "a closed road", and the fallback title reads "Afrit afgesloten".
@@ -178,6 +179,7 @@ export function finalizeItem(item, geo, nowMs) {
       gevolg: active.some((r) => r.isMain) ? gevolg?.key : undefined,
       yearNotice,
       allRecords: merged.measures,
+      mainSide: merged.mainSide,
     });
     return v.veh ? { imp: v.imp, veh: v.veh } : { imp: v.imp };
   };

@@ -9,6 +9,7 @@
 import { mainRecord } from './classify.js';
 import { detourRoutesOf } from './detour.js';
 import { sidePartsOf } from './impact.js';
+import { nightsOf } from './nights.js';
 
 const MAX_DESC = 2000;
 /**
@@ -45,6 +46,8 @@ const MAX_PERIODS_KEPT = 400;
  *                                    on whom the measure concerns (src/item.js)
  * @property {Reported[]=} reported   the measures as the publisher filled them in (`ItemDetail.ms`)
  * @property {import('./impact.js').ImpactRecord[]} measures   every record reduced to what the impact verdict reads
+ * @property {import('./impact.js').Part[]=} mainSide   set when the works themselves lie on a ramp, a connector or a parallel
+ *                                    carriageway only (`sidePartsOf()` of the main record)
  * @property {import('./timeline.js').TimedRecord[]} timed    the same records with their OWN validity (contract v4):
  *                                    `measures` loses start/end/periods, and a verdict that ignores
  *                                    when each record applies is how phases got flattened
@@ -67,6 +70,10 @@ export function mergeSituation(situation) {
   const warning = firstComment(ordered, 'warning');
   const detourRoutes = detourRoutesOf(recs);
   const desc = joinComments(ordered, warning);
+  // A record that closes the road itself states its own time.
+  const nights = recs.some((r) => r.lane === 'roadClosed' || r.lane === 'carriagewayClosures')
+    ? undefined
+    : nightsOf(main, [warning, desc, main.causeDesc].filter(Boolean).join('\n'));
 
   /** @type {Merged} */
   const merged = {
@@ -77,7 +84,7 @@ export function mergeSituation(situation) {
     desc,
     start: minIso(ordered.map((r) => r.start)),
     end: main.end === undefined ? undefined : maxIso(ordered.map((r) => r.end)),
-    periods: periodsOf(main),
+    periods: nights ?? periodsOf(main),
     src: main.src ?? firstDefined(ordered, (r) => r.src),
     status: main.status ?? firstDefined(ordered, (r) => r.status),
     hind: main.hind ?? firstDefined(ordered, (r) => r.hind),
@@ -92,7 +99,8 @@ export function mergeSituation(situation) {
     detourRoutes: detourRoutes.length > 0 ? detourRoutes : undefined,
     reported: reportedOf(recs),
     measures: recs.map(measureOf),
-    timed: recs.map((r) => ({ m: measureOf(r), start: r.start, end: r.end, periods: r.periods, isMain: r === main })),
+    mainSide: sidePartsOf(main.locs.map((l) => l.carriageway)),
+    timed: recs.map((r) => ({ m: measureOf(r), start: r.start, end: r.end, periods: r === main ? (nights ?? r.periods) : r.periods, isMain: r === main })),
     upd: situation.ver ?? main.ver,
     locations: ordered.flatMap((r) => (r.type === 'ReroutingManagement' ? [] : r.locs)),
   };

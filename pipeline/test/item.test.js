@@ -199,6 +199,42 @@ async function umbrellaSituation({ label = true, closures }) {
   return finalizeItem(built.item, GEO, NOW_MS);
 }
 
+/**
+ * A Rijkswaterstaat planning parent as they file it: works and a detour, the closure only in words.
+ * @param {{ road: string, start: string, end: string, carriageway?: string, comment: string, cause?: string }} o
+ */
+async function rwsInWords({ road, start, end, carriageway, comment, cause }) {
+  const [situation] = await parseSnippet(fixture('afsl.xml').replace('Gemeente Zwolle', 'ZN [RWS Zuid-Nederland]'));
+  const [first] = situation.recs;
+  const locs = first.locs.map((l) => ({ ...l, carriageway }));
+  const works = { ...first, type: 'MaintenanceWorks', lane: undefined, vehicles: undefined, periods: undefined, start, end, locs, comments: [{ type: 'warning', text: comment }], causeDesc: cause };
+  const detour = { id: 'detour', type: 'ReroutingManagement', roadNr: road, start, end, locs };
+  const built = buildItem({ ...situation, recs: [works, detour] }, 'planning', { vild: NO_VILD, nowMs: Date.parse(start) });
+  assert.ok(built.item, 'fixture builds an item');
+  return finalizeItem(built.item, undefined, Date.parse(start));
+}
+
+test('2026-12-24: works on the connector to a closed N57 leave the A58 open; on the main carriageway they do not', async () => {
+  // RWS01_SP465601_D2, the night of 28 September 2026: the A58 had two lanes open both ways.
+  const night = { road: 'A58', start: '2026-09-28T19:00:00Z', end: '2026-09-29T04:00:00Z', comment: 'Dampoort Aquaduct dicht. N57 in beide richtingen afgesloten.', cause: 'A58 verbindingsweg Middelburg' };
+  const item = await rwsInWords({ ...night, carriageway: 'connectingCarriageway' });
+  assert.equal(item.props.road, 'A58');
+  assert.equal(item.props.imp, 'hinder');
+  assert.equal((await rwsInWords({ ...night, carriageway: 'mainCarriageway' })).props.imp, 'dicht');
+});
+
+test('2026-12-24: a week of night closures in words is shut in the nights and not by day (RWS01_SP468734, A12)', async () => {
+  const item = await rwsInWords({ road: 'A12', start: '2027-01-18T20:00:00Z', end: '2027-01-22T04:00:00Z', comment: 'De A12 is dicht. Er is een omleiding ingesteld.', cause: 'Zoekvenster A12 HRR nachtelijke afsluitingen' });
+  assert.equal(item.props.imp, 'rijbaan');
+  assert.deepEqual(item.detail.periods, [
+    ['2027-01-18T20:00:00Z', '2027-01-19T04:00:00Z'],
+    ['2027-01-19T20:00:00Z', '2027-01-20T04:00:00Z'],
+    ['2027-01-20T20:00:00Z', '2027-01-21T04:00:00Z'],
+    ['2027-01-21T20:00:00Z', '2027-01-22T04:00:00Z'],
+  ]);
+  assert.equal(item.detail.tl, undefined, 'the same verdict in every night');
+});
+
 test('review 2026-10-16: "weg dicht" + one working period + umbrella reads dicht after that period (Voorweg), and says so', async () => {
   const periods = [
     ['2026-09-08T05:00:00Z', '2026-09-30T15:00:00Z'],
