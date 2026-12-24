@@ -14,6 +14,29 @@ const NOW = data.now;
 const road = (slug) => readJson(`roads/${slug}.json`).items;
 const nowMoment = { kind: 'moment', at: NOW };
 
+// The map panel asks for all 6,600 meldingen in view after every pan and only reads the counts
+// (ui/panel-answer.ts); wording a line for each of them took half of that time (2026-12-24).
+describe('the words of an answer are made when they are read', () => {
+  it('a melding whose line nobody reads is not worded', () => {
+    let reads = 0;
+    const counted = (i) => {
+      const properties = { id: `X${i}`, cat: 'afsluiting', sev: 3, imp: 'dicht', src: 'NDW', gemeente: 'Utrecht', start: '2020-01-01T00:00:00Z', end: '2099-01-01T00:00:00Z' };
+      Object.defineProperty(properties, 'title', { enumerable: true, get: () => (reads++, `Straat ${i}, Utrecht`) });
+      return { f: { type: 'Feature', geometry: { type: 'Point', coordinates: [5.1, 52.1] }, properties }, d: null };
+    };
+    const a = answerFor(Array.from({ length: 50 }, (_, i) => counted(i)), 'auto', nowMoment, { kind: 'gebied', name: '' });
+    assert.equal(a.counts.dicht, 50);
+    assert.equal(a.items.length, 50);
+    assert.equal(reads, 0, 'the counts do not need a title');
+    assert.equal(a.specifics.length, 3);
+    assert.equal(a.moreCount, 47);
+    assert.match(a.headline, /dicht/i);
+    const once = reads;
+    assert.equal(a.specifics.length + a.moreCount, 50);
+    assert.equal(reads, once, 'worded once');
+  });
+});
+
 describe('answerFor on the fixture roads', () => {
   it('A2 for cars right now: the rijbaan closure leads, the resurfacing work follows as a specific', () => {
     const a = answerFor(road('a2'), 'auto', nowMoment, { kind: 'road', name: 'A2' });

@@ -296,19 +296,25 @@ function sublineFor(sel: readonly AnsweredItem[], worst: VerdictLevel | null): s
   return first.item.d ? 'De richting is niet gemeld; houd rekening met een omleiding.' : '';
 }
 
+/** Per feature: the title is read once, not on every answer (thousands of items at national zoom; INP). */
+const streetKeys = new WeakMap<ForecastItem['f'], string | null>();
+
 /** The street a closure is on ("tiende penninglaan|gorinchem"); null for a stretch of a numbered road. */
 function streetKeyOf(item: ForecastItem): string | null {
+  const known = streetKeys.get(item.f);
+  if (known !== undefined) return known;
   const p = item.f.properties;
   const name = p.road ? null : itemPlaceName(item);
-  return name ? `${name}|${p.woonplaats ?? p.gemeente ?? ''}`.toLowerCase() : null;
+  const key = name ? `${name}|${p.woonplaats ?? p.gemeente ?? ''}`.toLowerCase() : null;
+  streetKeys.set(item.f, key);
+  return key;
 }
 
-/** The items per key, in input order; those without a key are left out. */
-function groupBy<T>(list: readonly T[], keyOf: (x: T) => string | null): Map<string, T[]> {
-  const out = new Map<string, T[]>();
+/** The items per key, in input order; one without a key is a group of its own. */
+function groupBy<T>(list: readonly T[], keyOf: (x: T) => string | null): Map<string | T, T[]> {
+  const out = new Map<string | T, T[]>();
   for (const x of list) {
-    const key = keyOf(x);
-    if (key === null) continue;
+    const key = keyOf(x) ?? x;
     const group = out.get(key);
     if (group) group.push(x);
     else out.set(key, [x]);
@@ -326,26 +332,26 @@ function answerLines(ordered: readonly AnsweredItem[], subject: AnswerSubject, c
     const street = isClosed(x) ? streetKeyOf(x.item) : null;
     return street === null ? null : `${street}|${x.verdict.level}|${placeLabel(x, subject)}`;
   };
-  const groups = groupBy(ordered, keyOf);
-  const lineOf = (x: AnsweredItem): string => {
+  const lineOf = (parts: readonly AnsweredItem[]): string => {
+    const x = parts[0] as AnsweredItem;
     if (!isClosed(x)) return specificLine(x, subject);
-    const parts = groups.get(keyOf(x) ?? '') ?? [x];
-    if (parts[0] !== x) return '';
     const isShared = parts.every((o) => o.verdict.detail === x.verdict.detail);
     return specificLine(isShared ? x : { ...x, verdict: { level: x.verdict.level, label: x.verdict.label } }, subject, closureTime(x));
   };
-  return uniqueLines(ordered.map(lineOf).filter((line) => line !== ''));
+  return uniqueLines([...groupBy(ordered, keyOf).values()].map(lineOf).filter((line) => line !== ''));
 }
 
 /** How a closure is timed: with its street's other meldingen, for the asked moment or window. */
 function closureTimer(items: readonly ForecastItem[], closed: readonly AnsweredItem[], mode: VehicleMode, when: When): (x: AnsweredItem) => string {
   if (when.kind === 'window') {
-    const streets = groupBy(closed, (x) => `${streetKeyOf(x.item) ?? x.item.f.properties.id}|${x.verdict.level}`);
-    return (x) => phraseInAny((streets.get(`${streetKeyOf(x.item) ?? x.item.f.properties.id}|${x.verdict.level}`) ?? [x]).map((o) => o.item), mode, when.from, when.to);
+    const keyOf = (x: AnsweredItem): string => `${streetKeyOf(x.item) ?? x.item.f.properties.id}|${x.verdict.level}`;
+    const parts = groupBy(closed, keyOf);
+    return (x) => phraseInAny((parts.get(keyOf(x)) ?? [x]).map((o) => o.item), mode, when.from, when.to);
   }
   // Also the meldingen that have yet to start: one of them can take over before the first ends.
-  const streets = groupBy(items, streetKeyOf);
-  return (x) => streetPhraseAt(x.item, streets.get(streetKeyOf(x.item) ?? '') ?? [x.item], mode, when.at);
+  const shut = new Set(closed.map((x) => streetKeyOf(x.item)));
+  const streets = groupBy(items.filter((item) => shut.has(streetKeyOf(item))), streetKeyOf);
+  return (x) => streetPhraseAt(x.item, streets.get(streetKeyOf(x.item) ?? x.item) ?? [x.item], mode, when.at);
 }
 
 /** Both directions of one closure produce the same line; say it once. */
@@ -353,7 +359,16 @@ function uniqueLines(lines: readonly string[]): string[] {
   return Array.from(new Set(lines));
 }
 
+/** Made on first use, then kept. */
+function lazy<T>(make: () => T): () => T {
+  let made: { value: T } | null = null;
+  return () => (made ??= { value: make() }).value;
+}
+
 /**
+ * The words of the answer (headline, time phrase, subline, specifics) are made when they are read:
+ * the map panel asks for every melding in view after each pan and only reads the counts (INP).
+ *
  * @param horizonMs  `Meta.horizon.until` as ms; omit when unknown (older data files). An empty
  *                   result past this boundary is reported as unknown instead of as "no hindrance".
  */
@@ -381,17 +396,28 @@ export function answerFor(
   // is something we do know about, and its verdict stands. A non-empty answer past the horizon
   // keeps its level and headline; `beyondHorizon` lets the card add that more may follow.
   const unknown = sel.items.length === 0 && beyondHorizon;
-  const closureTime = closureTimer(items, closed, mode, when);
-  const lines = answerLines(ordered, subject, closureTime);
+  const timer = lazy(() => closureTimer(items, closed, mode, when));
+  const lines = lazy(() => answerLines(ordered, subject, (x) => timer()(x)));
+  const headline = lazy(() => (unknown ? BEYOND_HORIZON_HEADLINE : headlineFor(ordered, sel.worst, subject)));
   const top = ordered[0];
 
   return {
     level: unknown ? 'onbekend' : sel.worst,
-    headline: unknown ? BEYOND_HORIZON_HEADLINE : headlineFor(ordered, sel.worst, subject),
-    timePhrase: top && isClosed(top) ? closureTime(top) : '',
-    subline: sublineFor(ordered, sel.worst),
-    specifics: unknown ? [beyondHorizonNote(knownHorizon as number)] : lines.slice(0, MAX_SPECIFICS),
-    moreCount: unknown ? 0 : Math.max(0, lines.length - MAX_SPECIFICS),
+    get headline() {
+      return headline();
+    },
+    get timePhrase() {
+      return top && isClosed(top) ? timer()(top) : '';
+    },
+    get subline() {
+      return sublineFor(ordered, sel.worst);
+    },
+    get specifics() {
+      return unknown ? [beyondHorizonNote(knownHorizon as number)] : lines().slice(0, MAX_SPECIFICS);
+    },
+    get moreCount() {
+      return unknown ? 0 : Math.max(0, lines().length - MAX_SPECIFICS);
+    },
     items: ordered,
     hidden: sel.hidden,
     counts: countLevels(sel.items.map((x) => x.verdict.level)),

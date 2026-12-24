@@ -301,6 +301,8 @@ function lastClosure(own: ForecastItem, street: readonly ForecastItem[], mode: V
  * street that is still shut in one direction when the full closure ends says that too.
  */
 export function streetPhraseAt(own: ForecastItem, street: readonly ForecastItem[], mode: VehicleMode, at: number): string {
+  // Most streets have one melding, and its own phrase already names what follows it.
+  if (street.length < 2) return phraseAt(own, mode, at);
   const { level } = itemVerdict(own, mode, at);
   if (level !== 'dicht' && level !== 'rijbaan') return phraseAt(own, mode, at);
   const last = lastClosure(own, street, mode, at, level);
