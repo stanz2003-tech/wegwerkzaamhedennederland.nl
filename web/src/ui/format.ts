@@ -55,14 +55,6 @@ export function fmtDay(ms: number): string {
   return Number.isFinite(ms) ? clean(dayFmt.format(ms)) : '–';
 }
 
-/** From here on a date without its year reads as the next one with that day and month. */
-const YEAR_AFTER_MS = 300 * 86_400_000;
-
-/** "za 13 sep", or "vr 31 dec 2027" when that is more than ~10 months away. */
-export function fmtDayYear(ms: number, now: number): string {
-  return ms - now > YEAR_AFTER_MS ? `${fmtDay(ms)} ${zonedParts(ms).year}` : fmtDay(ms);
-}
-
 /** "za 13 sep 22:00" */
 export function fmtDayTime(ms: number): string {
   return Number.isFinite(ms) ? clean(dayTimeFmt.format(ms)) : '–';

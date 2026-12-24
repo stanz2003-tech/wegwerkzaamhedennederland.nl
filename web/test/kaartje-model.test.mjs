@@ -74,22 +74,34 @@ describe('widgetItems', () => {
 describe('labelFor', () => {
   it('names what is closed and where, and until when', () => {
     const [f] = widgetItems([item('Kerckelant', NOW - DAY, Date.parse('2027-01-04T15:00:00Z'))], NOW);
-    const label = labelFor(f, NOW);
+    const label = labelFor(f);
     assert.equal(label.head, 'Weg dicht · Kerckelant, Werkendam');
     assert.match(label.when, /^tot ma 4 jan/);
   });
 
   it('names the year of an end that is far away', () => {
     // 24 Dec 2026: "tot vr 31 dec" for a closure until 31 December 2027; 209 of 1,024 closures read a year or more too early.
-    const until = (end) => labelFor(widgetItems([item('Olympiaplein', NOW - DAY, Date.parse(end))], NOW)[0], NOW).when;
-    assert.equal(until('2027-12-31T22:59:00Z'), 'tot vr 31 dec 2027');
-    assert.equal(until('2030-12-27T14:15:00Z'), 'tot vr 27 dec 2030');
-    assert.equal(until('2027-06-12T15:00:00Z'), 'tot za 12 jun');
+    const until = (end) => labelFor(widgetItems([item('Olympiaplein', NOW - DAY, Date.parse(end))], NOW)[0]).when;
+    assert.equal(until('2027-12-31T22:59:00Z'), 'tot vr 31 dec 2027 23:59');
+    assert.equal(until('2030-12-27T14:15:00Z'), 'tot vr 27 dec 2030 15:15');
+    assert.equal(until('2027-06-12T15:00:00Z'), 'tot za 12 jun 17:00');
+  });
+
+  it('says until when what is on now lasts, not when the whole melding ends', () => {
+    // Markt, Boxtel (24 Dec 2026): "Geen hinder" + "tot vr 1 jan" for a square that shut that same night;
+    // 128 of the 2,567 labels that day, and 27 "Weg dicht" with an end that came too late.
+    const hour = 3_600_000;
+    const days = (first) => [0, 1, 2].map((i) => [iso(NOW + first * hour + i * DAY), iso(NOW + (first + 9) * hour + i * DAY)]);
+    const labelOf = (first) => labelFor(widgetItems([{ ...item('Markt', NOW - DAY, NOW + 20 * DAY, { per: true }), d: { periods: days(first) } }], NOW)[0]);
+    assert.deepEqual(labelOf(6), { head: 'Geen hinder · Markt, Werkendam', when: 'begint di 22 dec 02:00' });
+    assert.deepEqual(labelOf(-3), { head: 'Weg dicht · Markt, Werkendam', when: 'tot di 22 dec 02:00' });
+    const lighterFirst = { ...item('Brailleweg', NOW - DAY, NOW + 20 * DAY, { per: true }), d: { tl: [[iso(NOW - DAY), iso(NOW + DAY), 'hinder'], [iso(NOW + DAY), iso(NOW + 20 * DAY), 'dicht']] } };
+    assert.deepEqual(labelFor(widgetItems([lighterFirst], NOW)[0]), { head: 'Doorrijden mogelijk · Brailleweg, Werkendam', when: 'tot di 22 dec 20:00, daarna weg dicht' });
   });
 
   it('says from when for what is coming', () => {
     const [f] = widgetItems([item('Hoefstraat', Date.parse('2026-12-24T07:00:00Z'), Date.parse('2026-12-30T16:00:00Z'))], NOW);
-    assert.match(labelFor(f, NOW).when, /^vanaf do 24 dec/);
+    assert.match(labelFor(f).when, /^vanaf do 24 dec/);
   });
 });
 
@@ -103,7 +115,7 @@ describe('night closures outside their hours (review, 21 Dec 2026)', () => {
   it('labels it with what it is right now, as the map colours it', () => {
     const [f] = widgetItems([night], NOW);
     assert.equal(f.properties.v, verdictNow(night));
-    assert.doesNotMatch(labelFor(f, NOW).head, /^Weg dicht/);
+    assert.doesNotMatch(labelFor(f).head, /^Weg dicht/);
   });
 
   it('does not count it as on now', () => {

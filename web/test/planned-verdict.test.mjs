@@ -64,13 +64,26 @@ describe('a planned measure is judged over its own run', () => {
     assert.match(text(started), /weg dicht vanaf ma 18 jan 07:00/);
     const shutNow = item({ start: '2026-10-12T05:00:00Z', end: '2027-03-19T15:00:00Z' });
     assert.doesNotMatch(text(shutNow), /dicht vanaf/, 'shut already');
-    // Every night: the pill names the hours, a second time would only repeat them.
+    // Every night: "Geen hinder · buiten werktijden (21:00–05:00)" never said what happens in those hours.
     const nights = Array.from({ length: 60 }, (_, i) => [new Date(Date.parse('2026-12-01T20:00:00Z') + i * 24 * HOUR).toISOString(), new Date(Date.parse('2026-12-02T04:00:00Z') + i * 24 * HOUR).toISOString()]);
     const nightly = item({ start: '2026-12-01T20:00:00Z', end: nights.at(-1)[1] }, { periods: nights });
-    assert.doesNotMatch(text(nightly), /dicht vanaf/);
+    assert.match(text(nightly), /weg dicht vanaf do 24 dec 21:00/);
+    // Emerparklaan, Breda: hours of lighter work in the pill, and a day on which the road is shut.
+    const lighter = item({ start: '2026-12-21T08:00:00Z', end: '2027-01-08T15:00:00Z' }, { tl: [['2026-12-21T08:00Z', '2026-12-21T15:00Z', 'hinder'], ['2026-12-28T08:00Z', '2026-12-28T15:00Z', 'hinder'], ['2027-01-08T08:00Z', '2027-01-08T15:00Z', 'dicht']] });
+    assert.match(text(lighter), /weg dicht vanaf vr 8 jan 09:00/);
     // The panel of the map gives no run of its own: a planned row must not name its start twice.
     const model = listItem.modelFromFeature(weekends.f);
     assert.doesNotMatch(listItem.renderListItem(model, NOW, { periods: weekends.d.periods }).replace(/<[^>]+>/g, ' '), /dicht vanaf/);
+  });
+
+  it('one that is about cyclists now and shuts the road for everyone later says from when', () => {
+    // Lunetstraat, Breda: "Geldt niet voor auto's · tot 25 mei 2029", while the road shuts on 23 January.
+    const path = item({ start: '2026-12-01T06:00:00Z', end: '2029-05-25T15:00:00Z', imp: 'dicht', per: undefined }, { tl: [['2026-12-01T06:00Z', '2027-01-23T06:00Z', 'dicht', ['bicycle']], ['2027-01-23T06:00Z', '2027-02-01T06:00Z', 'dicht'], ['2027-02-01T06:00Z', '2029-05-25T15:00Z', 'dicht', ['bicycle']]] });
+    const text = (it) => entityList.renderSectionsHtml([{ title: 'Nu actief', items: [row(it)] }], NOW, opts(it)).html.replace(/<[^>]+>/g, ' ');
+    assert.match(text(path), /Geldt niet voor auto/);
+    assert.match(text(path), /weg dicht vanaf za 23 jan 07:00/);
+    const never = item({ start: '2026-12-01T06:00:00Z', end: '2029-05-25T15:00:00Z', veh: ['bicycle'], per: undefined }, { tl: [['2026-12-01T06:00Z', '2029-05-25T15:00Z', 'dicht', ['bicycle']]] });
+    assert.doesNotMatch(text(never), /dicht vanaf/);
   });
 
   it('a light measure stays light, and one that never bites stays "Geen hinder"', () => {

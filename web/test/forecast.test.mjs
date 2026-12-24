@@ -53,6 +53,27 @@ describe('isActiveAtMoment / touchesWindow', () => {
   });
 });
 
+describe('what ends as a window starts is not in that window', () => {
+  // Luxoolseweg, Nijkerk (24 Dec 2026): shut until 31 December 00:00, and the strip coloured the whole 31st red.
+  const midnight = startOfDay(NOW, 3);
+  const cells = (it) => dayStrip([it], 'auto', NOW, 5).map((c) => c.worst);
+
+  it('a closure until midnight leaves the next day alone', () => {
+    assert.deepEqual(cells(item('span', { imp: 'dicht', end: new Date(midnight).toISOString() })), ['dicht', 'dicht', 'dicht', null, null]);
+  });
+
+  it('so does a period until midnight', () => {
+    const day = [new Date(startOfDay(NOW, 2)).toISOString(), new Date(midnight).toISOString()];
+    assert.deepEqual(cells(item('period', { imp: 'dicht', per: true }, { id: 'period', src: 'x', periods: [day] })), [null, null, 'dicht', null, null]);
+  });
+
+  it('one that starts on the last minute of a window still counts', () => {
+    const span = { start: new Date(midnight).toISOString(), end: null };
+    assert.equal(touchesWindow(span, [], midnight - MS.hour, midnight), true);
+    assert.equal(touchesWindow(span, [], midnight - MS.hour, midnight - 1), false);
+  });
+});
+
 describe('selectAtMoment / selectInWindow', () => {
   const items = [
     item('closed', { imp: 'dicht' }),

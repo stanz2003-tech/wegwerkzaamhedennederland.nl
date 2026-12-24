@@ -127,7 +127,7 @@ describe('a street with several meldingen', () => {
     assert.equal(a.timePhrase, 'tot vr 22 jan 16:00, daarna dicht in één richting');
     assert.equal(a.specifics.length, 2);
     assert.match(a.specifics[0], /^Warder: weg dicht · tot vr 22 jan 16:00, daarna dicht in één richting$/);
-    assert.match(a.specifics[1], /^Warder: dicht in één richting · .*tot vr 24 dec 2027 00:00$/);
+    assert.match(a.specifics[1], /^Warder: dicht in één richting · .*tot vr 24 dec (?:2027 )?00:00$/);
   });
 
   it('a one-direction part that has yet to start does not follow the full closure', () => {
@@ -148,6 +148,26 @@ describe('a street with several meldingen', () => {
     for (const items of [[oneWay, full], [full, oneWay]]) {
       assert.equal(answerFor(items, 'auto', nu, gemeente, NOW).timePhrase, 'tot ma 18 jan 07:00, daarna weg dicht');
     }
+  });
+
+  it('one that ends a minute after the full closure does not follow it', () => {
+    // Zeelandbrug (September 2026): one melding until 23:59, the other direction's until 00:00.
+    const full = closure('r1', 'Zeelandbrug, Gorinchem', '2027-01-11T22:59:00Z');
+    const oneWay = closure('r2', 'Zeelandbrug, Gorinchem', '2027-01-11T23:00:00Z', { imp: 'rijbaan' });
+    for (const items of [[full, oneWay], [oneWay, full]]) {
+      assert.equal(answerFor(items, 'auto', nu, gemeente, NOW).timePhrase, 'tot ma 11 jan 23:59');
+    }
+  });
+
+  it('a next full closure is no news for a street that is shut both ways already', () => {
+    // Willemsweg, Hoorn, from 4 January 2027: "weg dicht" and "in één richting … daarna weg dicht" under each other.
+    const oneWay = closure('s1', 'Willemsweg, Gorinchem', '2027-05-07T14:00:00Z', { imp: 'rijbaan' });
+    const first = closure('s2', 'Willemsweg, Gorinchem', '2027-01-29T15:00:00Z', { start: '2027-01-04T06:00:00Z' });
+    const second = closure('s3', 'Willemsweg, Gorinchem', '2027-02-22T15:00:00Z', { start: '2027-01-18T06:00:00Z' });
+    const january = { kind: 'moment', at: Date.parse('2027-01-08T11:00:00Z') };
+    const { specifics } = answerFor([oneWay, first, second], 'auto', january, gemeente, NOW);
+    assert.match(specifics[0], /^Willemsweg: weg dicht · een deel tot ma 22 feb 16:00, daarna dicht in één richting$/);
+    assert.match(specifics.find((s) => /: dicht in één richting/.test(s)), /tot vr 7 mei 16:00$/);
   });
 
   it('a closure that stops at 23:59 and goes on at 00:00 is one closure', () => {

@@ -95,13 +95,17 @@ export type TimeFact =
 
 function endFact(end: number, knownUntil: number, after: string | null): TimeFact {
   if (!Number.isFinite(end)) return { kind: 'open' };
-  if (Number.isFinite(knownUntil) && end >= knownUntil) return { kind: 'atLeast', until: knownUntil };
+  // Also a minute before it ("until 23:59"): there the list of times stops, not the work.
+  if (Number.isFinite(knownUntil) && end >= knownUntil - TOUCH_MS) return { kind: 'atLeast', until: knownUntil };
   return { kind: 'until', end, after };
 }
 
-/** The stretch that starts where `end` is, if any (never one that ends before it). */
+/**
+ * The stretch that starts where `end` is, if any. Not one that is over within the minute: the
+ * lighter work between "until 23:59" and "from 00:00" is no reopening.
+ */
 function touching(segments: readonly TimeSegment[], end: number): TimeSegment | undefined {
-  return segments.find((s) => Math.abs(s.start - end) <= TOUCH_MS && s.end > end);
+  return segments.find((s) => Math.abs(s.start - end) <= TOUCH_MS && s.end > end + TOUCH_MS);
 }
 
 function timelineAt(item: ForecastItem, mode: VehicleMode, at: number, segments: readonly TimeSegment[], knownUntil: number): TimeFact {
@@ -217,7 +221,7 @@ function stretchLabel(s: Stretch, from: number, to: number): string {
   return short ? `${dayLabel(s.start)} ${clockLabel(s.start)}–${clockLabel(s.end)}` : `${dayTimeLabel(s.start)} – ${dayTimeLabel(s.end)}`;
 }
 
-/** The stretches inside the window that carry the window's verdict level or a heavier one. */
+/** The stretches inside the window that carry the window's verdict level or a heavier one; what ends as it starts is over. */
 function windowStretches(item: ForecastItem, mode: VehicleMode, from: number, to: number, level: VerdictLevel): Stretch[] {
   const segments = parseTimeline(item.d?.tl);
   if (segments.length > 0) {
@@ -227,9 +231,9 @@ function windowStretches(item: ForecastItem, mode: VehicleMode, from: number, to
     });
   }
   const periods = periodsOf(item);
-  if (periods.length > 0) return periods.filter((p) => p.start <= to && p.end >= from);
+  if (periods.length > 0) return periods.filter((p) => p.start <= to && p.end > from);
   const span = itemInterval(item.f.properties);
-  return span.start <= to && span.end >= from ? [span] : [];
+  return span.start <= to && span.end > from ? [span] : [];
 }
 
 /** A stretch of time during which a road is shut. */
@@ -294,10 +298,12 @@ function lastClosure(own: ForecastItem, street: readonly ForecastItem[], mode: V
   return last;
 }
 
-/** When the street is first shut both ways between `at` and `until`; null when it is not. */
+/** When the street goes from open one way to shut both ways between `at` and `until`; null when it does not. */
 function shutFrom(street: readonly ForecastItem[], mode: VehicleMode, at: number, until: number): number | null {
-  const starts = street.flatMap((item) => closedStretches(item, mode, at, until, 'dicht').map((s) => s.start)).filter((start) => start > at + TOUCH_MS && start < until - TOUCH_MS);
-  return starts.length > 0 ? Math.min(...starts) : null;
+  const runs = mergeStretches(street.flatMap((item) => closedStretches(item, mode, at, until, 'dicht')));
+  // Shut both ways already: a next melding that takes over then is no news.
+  if (runs.some((s) => s.start <= at + TOUCH_MS)) return null;
+  return runs.map((s) => s.start).find((start) => start < until - TOUCH_MS) ?? null;
 }
 
 /** What still shuts the street in one direction at `at`: a melding that has yet to start does not. */
