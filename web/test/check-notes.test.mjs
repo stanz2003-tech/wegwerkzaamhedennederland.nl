@@ -47,6 +47,14 @@ describe('checkNotes', () => {
     assert.match(note.text, /‘Weg dicht in beide richtingen’/);
   });
 
+  it('explains why a melding for a whole year is not shown as a closure (2026-12-24)', () => {
+    const [note] = checkNotes.checkNotes([{ c: 'jaarmelding', q: 'Weg dicht in beide richtingen' }], null);
+    assert.equal(note.kind, 'reason');
+    assert.equal(note.title, 'Waarom onduidelijk?');
+    assert.match(note.text, /‘Weg dicht in beide richtingen’ voor het hele jaar/);
+    assert.match(note.text, /niet op welke dagen of nachten/);
+  });
+
   it('says when Wegwerk corrected the data, and that the correction expires with the melding', () => {
     const [note] = checkNotes.checkNotes([{ c: 'correctie', q: 'Wij hebben de afsluiting op fietsers gezet.' }], ['bicycle']);
     assert.equal(note.kind, 'reason');

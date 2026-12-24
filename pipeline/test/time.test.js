@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ENDED_GRACE_MS, openingsWithin, startOfLocalDay, toMinuteIso, toMs, UPCOMING_DAYS, windowState } from '../src/time.js';
+import { ENDED_GRACE_MS, isCalendarYear, openingsWithin, startOfLocalDay, toMinuteIso, toMs, UPCOMING_DAYS, windowState } from '../src/time.js';
 
 const NOW = Date.parse('2026-09-10T12:00:00Z');
 const HOUR = 3600 * 1000;
@@ -116,3 +116,18 @@ test('startOfLocalDay lands on Amsterdam midnight in both summer and winter time
   assert.equal(nl(startOfLocalDay(Date.parse('2026-10-25T23:30:00Z'))), '2026-10-26 00:00:00');
 });
 
+test('isCalendarYear: exactly one year on the Dutch clock, to 31 December or the turn of the year', () => {
+  // The Amsterdam tunnels for 2027 (NDW03_663014, s116 IJ-Tunnel): 1-1-2027 00:00 to 31-12-2027 00:00.
+  assert.equal(isCalendarYear('2026-12-31T23:00:00Z', '2027-12-30T23:00:00Z'), true);
+  assert.equal(isCalendarYear('2026-12-31T23:00:00Z', '2027-12-31T22:59:00Z'), true);
+  assert.equal(isCalendarYear('2026-12-31T23:00:00Z', '2027-12-31T23:00:00Z'), true);
+  for (const [start, end] of [
+    ['2026-12-31T23:00:00Z', '2028-01-26T23:00:00Z'], // Eddingtonweg, Dordrecht: 391 days
+    ['2025-12-31T23:00:00Z', '2027-06-29T22:00:00Z'], // Binckhorstlaan, Den Haag
+    ['2027-01-01T06:00:00Z', '2027-12-30T23:00:00Z'],
+    ['2026-12-31T23:00:00Z', '2027-12-30T22:59:00Z'],
+    ['2026-12-31T23:00:00Z', '2027-12-31T23:01:00Z'],
+    ['2026-12-31T23:00:00Z', undefined],
+    [undefined, '2027-12-30T23:00:00Z'],
+  ]) assert.equal(isCalendarYear(start, end), false, `${start} - ${end}`);
+});

@@ -84,6 +84,8 @@
  * @property {(string | undefined)[]=} texts              comment / description, for the path check
  * @property {string=} gevolg                             Melvin's "gevolg voor het verkeer" label, lower case
  *                                                        (`gevolgOf()` in src/consistency.js)
+ * @property {boolean=} yearNotice                        a notice for a whole calendar year (`isYearNotice()` in
+ *                                                        src/item.js): its label does not say when the road is shut
  * @property {ImpactRecord[]=} allRecords                 every record of the situation, also those not in
  *                                                        force in this stretch (the detour check reads them)
  */
@@ -92,9 +94,10 @@
  * `by` says the verdict was not read from a measure record: `gevolg` = Melvin's dropdown,
  * `tekst` = a sentence like "De A15 is afgesloten" next to a detour. The site explains those.
  * `beide` = a carriageway closure under a sentence that says the road is shut in both directions.
+ * `jaar` = the label says "weg dicht" over a whole calendar year: `onbekend`, not a year of closure.
  * `overruled` is the closure's own vehicle list when the label made it count for everyone.
  * `part`: the verdict is `hinder` because only these parts are closed, not the road itself.
- * @typedef {{ imp: Impact, veh?: Vehicle[], by?: 'gevolg'|'tekst'|'beide', overruled?: Vehicle[], part?: Part[], per?: true, spd?: number, lc?: number }} ImpactResult
+ * @typedef {{ imp: Impact, veh?: Vehicle[], by?: 'gevolg'|'tekst'|'beide'|'jaar', overruled?: Vehicle[], part?: Part[], per?: true, spd?: number, lc?: number }} ImpactResult
  */
 
 const DUAL_CARRIAGEWAY_ROAD_TYPES = new Set(['A', 'N']);
@@ -332,7 +335,12 @@ export function impactOf(recs, ctx) {
   const closing = imp === 'dicht' || imp === 'rijbaan';
   const overruled = byLabel && closing && listed && listLeavesOutCars(listed, ctx.allRecords ?? recs) ? listed : undefined;
   const unrestricted = listed === undefined || overruled !== undefined;
-  if ((byLabel && WEAKER_THAN_RIJBAAN.has(imp)) || (byLabel === 'dicht' && imp === 'rijbaan' && unrestricted)) {
+  if (byLabel && ctx.yearNotice && WEAKER_THAN_RIJBAAN.has(imp)) {
+    // Never lighter than unknown: at some time in that year the road is shut.
+    imp = 'onbekend';
+    winning = [];
+    by = 'jaar';
+  } else if ((byLabel && WEAKER_THAN_RIJBAAN.has(imp)) || (byLabel === 'dicht' && imp === 'rijbaan' && unrestricted)) {
     imp = byLabel;
     winning = [];
     by = 'gevolg';

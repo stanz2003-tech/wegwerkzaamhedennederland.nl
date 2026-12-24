@@ -48,6 +48,28 @@ export function startOfLocalDay(ms) {
   return ms - (hour * 60 + minute) * 60 * 1000 - (ms % 60000);
 }
 
+/**
+ * Exactly one calendar year on the Dutch clock: from 1 January 00:00 to 31 December (at any hour) or
+ * the turn of the year.
+ * @param {string | undefined} start
+ * @param {string | undefined} end
+ */
+export function isCalendarYear(start, end) {
+  const s = toMs(start);
+  const e = toMs(end);
+  if (s === undefined || e === undefined || startOfLocalDay(s) !== s) return false;
+  /** @param {number} ms */
+  const day = (ms) => {
+    const parts = DAY_BOUNDARY.formatToParts(new Date(ms));
+    const get = (/** @type {string} */ type) => parts.find((p) => p.type === type)?.value ?? '';
+    return { year: Number(get('year')), date: `${get('month')}-${get('day')}` };
+  };
+  const first = day(s);
+  const last = day(e);
+  if (first.date !== '01-01') return false;
+  return (last.year === first.year && last.date === '12-31') || (last.year === first.year + 1 && last.date === '01-01' && startOfLocalDay(e) === e);
+}
+
 /** @typedef {'active'|'upcoming'|'ended'|'future'|'invalid'} WindowState */
 
 /**

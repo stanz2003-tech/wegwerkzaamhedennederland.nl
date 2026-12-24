@@ -18,6 +18,7 @@ export const KINDS = Object.freeze({
   'gevolg-dicht': 'Dicht omdat de wegbeheerder "weg dicht" kiest, zonder afsluiting in de gegevens',
   'gevolg-auto': 'Dicht voor auto\'s omdat de wegbeheerder "weg dicht" kiest, terwijl de afsluiting auto\'s niet noemt',
   'gevolg-periode': 'Dicht tot het einde van de melding: maar één werkperiode opgegeven, en de wegbeheerder kiest "weg dicht"',
+  jaarmelding: 'Gevolgen onduidelijk: "weg dicht" voor een heel kalenderjaar, zonder dagen of nachten',
   'tekst-dicht': 'Dicht omdat de tekst het zegt ("De A15 is afgesloten"), zonder afsluiting in de gegevens',
   'tekst-fietspad': 'Dicht voor auto\'s, maar de tekst noemt alleen een fiets- of voetpad',
   'gevolg-geen': 'Dicht, maar de wegbeheerder kiest "Geen gevolgen voor verkeer"',

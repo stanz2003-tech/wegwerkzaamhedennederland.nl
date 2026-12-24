@@ -477,3 +477,18 @@ test('2026-12-24: a tunnel whose name and "dicht" have the road or the tube in b
   assert.equal(work(['Fietstunnel Westbuis dicht, fietsers worden omgeleid']), 'hinder');
   assert.equal(work(['Vlaketunnel HRL dicht bij Kapelle']), 'hinder');
 });
+
+test('2026-12-24: a label over a whole calendar year does not say when the road is shut (s116 IJ-Tunnel)', () => {
+  // Amsterdam files one melding per tunnel and per year with "Weg dicht in beide richtingen" and the
+  // detour routes; the nights it is really shut come as meldingen of their own.
+  const label = { cat: 'werk', roadType: 'S', gevolg: 'weg dicht in beide richtingen' };
+  assert.deepEqual(impactOf([WORK, reroute()], label), { imp: 'dicht', by: 'gevolg' });
+  const year = { ...label, yearNotice: true };
+  assert.deepEqual(impactOf([WORK, reroute()], year), { imp: 'onbekend', by: 'jaar' });
+  // Unknown, never "Doorrijden mogelijk": the label did say the road is shut at some time.
+  assert.equal(impactOf([WORK, reroute(), lane('laneClosures', { lanesRestricted: 1 })], { ...year, lanes: { closed: 1 } }).imp, 'onbekend');
+  // A closure in the records or in the words is one, whatever the length of the melding.
+  assert.deepEqual(impactOf([lane('roadClosed'), reroute()], year), { imp: 'dicht' });
+  assert.deepEqual(impactOf([lane('carriagewayClosures'), reroute()], { ...year, roadType: 'N' }), { imp: 'dicht', by: 'gevolg' });
+  assert.equal(impactOf([WORK, reroute()], { ...year, roadType: 'N', road: 'N200', texts: ['De N200 is afgesloten'] }).imp, 'dicht');
+});

@@ -150,3 +150,10 @@ test('2026-11-12: a verdict read from a detour over another road quotes that sen
   const texts = ['Verkeer richting het Zuiden wordt omgeleid via de A9 links Wijkertunnel'];
   assert.deepEqual(checkItem({ imp: 'rijbaan', by: 'tekst', road: 'A22', texts }), [{ c: 'tekst-dicht', q: texts[0] }]);
 });
+
+test('2026-12-24: a year notice that is not read as a closure says why', () => {
+  const gevolg = { key: 'weg dicht in beide richtingen', text: 'Weg dicht in beide richtingen' };
+  assert.deepEqual(checkItem({ imp: 'onbekend', by: 'jaar', gevolg, texts: [] }), [{ c: 'jaarmelding', q: 'Weg dicht in beide richtingen' }]);
+  assert.deepEqual(checkItem({ imp: 'onbekend', gevolg, texts: [] }), []);
+  assert.ok(VISIBLE_CHECKS.has('jaarmelding'));
+});

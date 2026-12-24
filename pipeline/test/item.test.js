@@ -154,6 +154,28 @@ test('Melvin\'s "Weg dicht in beide richtingen" without a closure record closes 
   assert.equal(item.qa?.by, 'gevolg');
 });
 
+test('2026-12-24: the label on a melding for a whole calendar year with detour routes is no closure of a year (NDW03_663014, IJ-Tunnel)', async () => {
+  const year = { start: '2025-12-31T23:00:00Z', end: '2026-12-30T23:00:00Z' };
+  const built = async (window, withRoute = true) => {
+    const [situation] = await parseSnippet(fixture('afsl.xml'));
+    const [rec] = situation.recs;
+    situation.recs = [
+      { ...rec, ...window, periods: undefined, type: 'MaintenanceWorks', lane: undefined, comments: [{ type: 'warning', text: 'Weg dicht in beide richtingen' }] },
+      ...(withRoute ? [{ ...rec, ...window, id: `${rec.id}_R`, periods: undefined, type: 'ReroutingManagement', rerouteType: 'useIntersectionOrJunction', lane: undefined, comments: [{ type: 'other', text: 'Prins Hendrikkade - S101' }] }] : []),
+    ];
+    const { item } = buildItem(situation, 'planning', { vild: NO_VILD, nowMs: NOW_MS });
+    assert.ok(item);
+    return finalizeItem(item, GEO, NOW_MS);
+  };
+  const tunnel = await built(year);
+  assert.equal(tunnel.props.imp, 'onbekend');
+  assert.equal(tunnel.qa?.by, 'jaar');
+  assert.equal(tunnel.detail.gevolg, 'Weg dicht in beide richtingen', 'the publisher\'s own word stays readable');
+  // Without routes (Lopikerweg oost), or for any other run of a year and more, the label counts as before.
+  assert.equal((await built(year, false)).props.imp, 'dicht');
+  assert.equal((await built({ ...year, end: '2027-01-26T23:00:00Z' })).props.imp, 'dicht');
+});
+
 /**
  * Review 2026-10-16: a works record with Melvin's label, one working period and an umbrella over the
  * rest of the month, plus closure records built from the real Zwolle record (afsl.xml). NOW_MS
