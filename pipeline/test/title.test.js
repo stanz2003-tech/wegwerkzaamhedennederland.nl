@@ -60,9 +60,23 @@ test('a local report next to a motorway is named "bij de A12", not as the motorw
   const local = { place: 'Zevenaar', cat: 'afsluiting', sub: 'carriagewayClosures' };
   assert.equal(buildTitle({ ...local, street: 'A12' }), 'Weg bij de A12, Zevenaar');
   assert.equal(buildTitle({ ...local, street: 'A325', place: undefined }), 'Weg bij de A325');
+  // The geocoder's longer names for the same road: Emmen's "Rijksweg A37 dicht" (2026-12-24).
+  assert.equal(buildTitle({ ...local, street: 'Rijksweg A37', place: 'Erica' }), 'Weg bij de A37, Erica');
+  for (const street of ['Rijksweg-A58', 'Autosnelweg A2', 'Rijksweg A73 Roermond', 'Provinciale weg N310', 'Provincialeweg N215']) {
+    assert.match(buildTitle({ ...local, street }), /^Weg bij de [AN]\d+, Zevenaar$/, street);
+  }
+  for (const street of ['Parallelweg A9', 'Rijksweg', 'Rijksweg Noord']) assert.equal(buildTitle({ ...local, street }), `${street}, Zevenaar`);
   // With a road number the measure IS on that road, and a street with a number keeps its name.
   assert.equal(buildTitle({ ...local, road: 'N325', street: 'N325', from: 'Arnhem' }), 'N325 · Arnhem');
   assert.equal(buildTitle({ ...local, street: 'Plein 1944', place: 'Nijmegen' }), 'Plein 1944, Nijmegen');
+});
+
+// Found by the review of 2026-12-24: the operator of the Haringvlietbrug is not Rijkswaterstaat, so
+// its opening has no road number. It does lie on the A29, like an incident and a queue do.
+test('an opening, an incident or a queue is on the road itself, not beside it', () => {
+  assert.equal(buildTitle({ cat: 'brug', sub: 'bridgeSwingInOperation', street: 'A29', place: 'Hoeksche Waard' }), 'A29, Hoeksche Waard');
+  assert.equal(buildTitle({ cat: 'incident', sub: 'accident', street: 'A4', place: 'Woensdrecht' }), 'A4, Woensdrecht');
+  assert.equal(buildTitle({ cat: 'file', street: 'Rijksweg A15', place: 'Botlek Rotterdam' }), 'Rijksweg A15, Botlek Rotterdam');
 });
 
 test('fallback chain: causeDescription, then the type label (with place when known)', () => {

@@ -16,11 +16,14 @@
  *   work on a parallel N-road 900 m away.
  *
  *   An item without a road number counts when it lies within the radius AND its text names the
- *   bridge, an alias or the bridge's road number ("afrit 24 van de A27 dicht"), or when it names the
- *   bridge within NO_ROAD_NAME_MAX_KM. Distance alone is not enough there: next to a motorway bridge
- *   the items without a road number are the streets of the town underneath (18 of them within 1,2 km
- *   of the A15 bridge over the Merwedekanaal on 2026-11-04), which do not close the bridge. Nor is a
- *   title the geocoder made of such a street ("A10, Amsterdam"): those are nobody's words.
+ *   bridge, an alias or the bridge's road number ("de N359 is dicht bij de brug"), or when it names
+ *   the bridge within NO_ROAD_NAME_MAX_KM. Distance alone is not enough there: next to a motorway
+ *   bridge the items without a road number are the streets of the town underneath (18 of them within
+ *   1,2 km of the A15 bridge over the Merwedekanaal on 2026-11-04), which do not close the bridge.
+ *   Nor is a title the geocoder made of such a street ("A10, Amsterdam"): those are nobody's words.
+ *   For a bridge in a motorway a report of the gemeente counts only when it names the bridge itself:
+ *   only Rijkswaterstaat or a province closes a motorway. An opening, an incident or a queue is on
+ *   the road its title names, whoever sends it.
  *
  * Pure; unit-tested in web/test/bridge-select.test.mjs.
  */
@@ -29,7 +32,8 @@ import { crossingKind } from './crossing';
 import { matchesRoad, roadKey } from './entity';
 import { normalizeText } from './filter';
 import type { ForecastItem } from './forecast';
-import type { ItemGeometry } from './types';
+import { isRoadNumberName } from './street';
+import type { Category, ItemGeometry } from './types';
 
 /** A name match on the same road beyond this distance is another bridge of that name. */
 export const NAME_MAX_KM = 15;
@@ -160,12 +164,26 @@ function joinTexts(texts: readonly (string | undefined)[]): string {
  * "A10, Amsterdam", "Weg bij de A10, Amsterdam": the title of a local report next to a numbered
  * road, made by the pipeline from the name the geocoder gives that spot (pipeline/src/title.js).
  */
-const GEOCODED_ROAD_TITLE_RE = /^(?:weg bij de )?[AN]\d{1,3}(?:,.*)?$/i;
+function isGeocodedRoadTitle(title: string): boolean {
+  return isRoadNumberName((title.split(',')[0] ?? '').replace(/^weg bij de /i, ''));
+}
 
-/** The texts in which the publisher itself can name the road. */
-function ownWords(item: ForecastItem): string {
-  const title = item.f.properties.title;
-  return joinTexts([GEOCODED_ROAD_TITLE_RE.test(title.trim()) ? undefined : title, ...detailTexts(item)]);
+/** The title, unless the geocoder's road number made it. */
+function ownTitle(item: ForecastItem): string | undefined {
+  const { title } = item.f.properties;
+  return isGeocodedRoadTitle(title) ? undefined : title;
+}
+
+/** An opening, an incident and a queue are on the road itself, whoever reports them. */
+const ON_THE_ROAD: ReadonlySet<Category> = new Set<Category>(['brug', 'incident', 'file']);
+
+/** Only Rijkswaterstaat or a province closes a motorway (pipeline/src/roads.js). */
+const MOTORWAY_PUBLISHER_RE = /^(?:rijkswaterstaat|provincie)\b/i;
+
+/** A report about a street of the gemeente near a bridge in a motorway: it cannot close that. */
+function isBesideMotorway(item: ForecastItem, profile: BridgeProfile): boolean {
+  const { cat, src } = item.f.properties;
+  return /^A\d/i.test(profile.road ?? '') && !ON_THE_ROAD.has(cat) && !MOTORWAY_PUBLISHER_RE.test(src);
 }
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -216,16 +234,26 @@ export function bridgeMatch(item: ForecastItem, profile: BridgeProfile): BridgeM
   const road = typeof p.road === 'string' && p.road.trim() !== '' ? p.road : null;
   if (road && (!profile.road || !matchesRoad(road, profile.road))) return null;
   const km = distanceToGeometryKm(item.f.geometry, profile.point);
-  const text = itemText(item);
-  const named = textNamesBridge(text, profile.terms);
   if (road) {
     if (km <= profile.radiusKm) return 'afstand';
     // Without a location the distance is unknown: a name on the same road is then enough.
-    return named && (km <= NAME_MAX_KM || !Number.isFinite(km)) ? 'naam' : null;
+    return textNamesBridge(itemText(item), profile.terms) && (km <= NAME_MAX_KM || !Number.isFinite(km)) ? 'naam' : null;
   }
-  if (named && km <= NO_ROAD_NAME_MAX_KM) return 'naam';
-  if (km <= profile.radiusKm && textNamesRoad(ownWords(item), profile.road)) return 'afstand';
-  return null;
+  return km <= NO_ROAD_NAME_MAX_KM ? localMatch(item, profile, km) : null;
+}
+
+/**
+ * A report without a road number, near the bridge. Beside a motorway only one that names the bridge
+ * in its own words counts: from and to are the nearest VILD names, which the pipeline adds, and a
+ * road number in its text is the slip road or the way round.
+ */
+function localMatch(item: ForecastItem, profile: BridgeProfile, km: number): BridgeMatch {
+  if (isBesideMotorway(item, profile)) {
+    return textNamesBridge(joinTexts([ownTitle(item), item.d?.desc]), profile.terms) ? 'naam' : null;
+  }
+  if (textNamesBridge(itemText(item), profile.terms)) return 'naam';
+  const title = ON_THE_ROAD.has(item.f.properties.cat) ? item.f.properties.title : ownTitle(item);
+  return km <= profile.radiusKm && textNamesRoad(joinTexts([title, ...detailTexts(item)]), profile.road) ? 'afstand' : null;
 }
 
 /** The items that count for the bridge, in input order, each id once. */

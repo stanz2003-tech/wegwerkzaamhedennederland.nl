@@ -1,7 +1,6 @@
 /**
  * The detour route a wegbeheerder published with a measure (`ItemDetail.detourGeom`): whether it is
- * a line we can use, whom it is for, and the Google Maps link along it. Shared by the map card, the
- * rows of the road and place pages, and the build. Pure, no DOM.
+ * a line we can use, whom it is for, and the Google Maps link along it. Pure, no DOM.
  */
 import type { ItemDetail } from './types';
 import { othersNoun } from './verdict';

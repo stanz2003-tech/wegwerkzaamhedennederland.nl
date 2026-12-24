@@ -15,7 +15,7 @@ import { detourRoute } from '../data/detour';
 import type { BridgePage, EntityPages } from '../data/entity-pages';
 import { aheadWindow, closedBothWays, itemVerdict, type ForecastItem } from '../data/forecast';
 import { toMs } from '../data/time';
-import { OPEN_END_PHRASE, phraseAt, phraseIn } from '../data/time-phrase';
+import { OPEN_END_PHRASE, closesLaterPhrase, factAt, factPhrase, phraseAt, phraseIn } from '../data/time-phrase';
 import { parseTimeline, segmentAt } from '../data/timeline';
 import type { Category, ItemDetail, ItemGeometry, ItemProperties } from '../data/types';
 import { slugify } from '../data/types';
@@ -253,6 +253,13 @@ function setDetailContent(root: HTMLElement, attrs: string, head: string, rest: 
 /** Over the banner of a planned measure: the verdict under it is what it will be. */
 const NOT_STARTED = 'Nog niet begonnen';
 
+/** "begint ma 4 jan 07:00", with ", weg dicht vanaf ma 18 jan 07:00" when it shuts the road later. */
+function startPhrase(item: ForecastItem, mode: VehicleMode, at: number, run: { from: number; to: number }): string {
+  const fact = factAt(item, mode, at);
+  const later = closesLaterPhrase(item, mode, run, fact?.kind === 'starts' ? fact.at : run.from);
+  return [factPhrase(fact), later].filter((s) => s !== '').join(', ');
+}
+
 export const GMAPS_DETOUR_NOTE =
   'Google Maps kent de omleiding niet zelf; we sturen de route langs de omleidingsborden. Controleer onderweg de borden.';
 
@@ -271,7 +278,7 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
   const ref = win ? win.from : at;
   const asked = win ? `${MODE_FOR[state.mode]} · ${state.whenLabel ?? fmtDayTime(win.from)}` : isNow(at, now) ? '' : `${MODE_FOR[state.mode]} · ${fmtDayTime(at)}`;
   const kicker = [asked, ahead ? NOT_STARTED : ''].filter(Boolean).join(' · ');
-  const phrase = win ? phraseIn(item, state.mode, win.from, win.to) : phraseAt(item, state.mode, at);
+  const phrase = win ? phraseIn(item, state.mode, win.from, win.to) : ahead ? startPhrase(item, state.mode, at, ahead) : phraseAt(item, state.mode, at);
   const meaning = verdictMeaning(verdict, p, { ...(d?.to ? { to: d.to } : {}), ...(closedBothWays(d) ? { both: true } : {}) }, p.road);
   const rows = impactRows(p, d);
   const notes = checkNotes(d?.chk, p.veh);

@@ -36,14 +36,22 @@ const LASTING: ReadonlySet<string> = new Set(['werk', 'afsluiting', 'evenement',
  */
 const EARNING: ReadonlySet<string> = new Set(['werk', 'afsluiting']);
 
-/** "A12", "N325": the geocoder's street of a local report next to a numbered road, not a street name. */
-const ROAD_NUMBER_RE = /^[AN]\d{1,3}$/i;
+const ROAD_NUMBER_NAME_RE = /^(?:(?:rijksweg|autosnelweg|autoweg|provinciale ?weg)[\s-]+[AN]\d{1,3}\b.*|[AN]\d{1,3})$/i;
+
+/**
+ * "A12", "Rijksweg A37", "Provincialeweg N215": what the geocoder calls the spot of a local report
+ * next to a numbered road. Not a street name, and not the road the report is about. The same rule
+ * as pipeline/src/title.js, which titles such a report "Weg bij de A12".
+ */
+export function isRoadNumberName(name: string): boolean {
+  return ROAD_NUMBER_NAME_RE.test(name.trim());
+}
 
 /** The geocoded street of a melding without a road number; null when it has none. */
 export function streetOf(it: Pick<EntityItem, 'f' | 'd'>): string | null {
   if (it.f.properties.road) return null;
   const street = typeof it.d?.street === 'string' ? it.d.street.trim() : '';
-  return street === '' || ROAD_NUMBER_RE.test(street) ? null : street;
+  return street === '' || isRoadNumberName(street) ? null : street;
 }
 
 /** Letters and digits only, lower case: "Burg. Van Holthelaan" and "burg van holthelaan" compare equal. */

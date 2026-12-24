@@ -49,8 +49,8 @@ test('detourGeomOf: first rerouting record with a usable route, at most 12 point
   const raw = first.detourLine;
   assert.deepEqual(geom[0], [Math.round(raw[0][0] * 1e5) / 1e5, Math.round(raw[0][1] * 1e5) / 1e5]);
   assert.deepEqual(geom.at(-1), [Math.round(raw.at(-1)[0] * 1e5) / 1e5, Math.round(raw.at(-1)[1] * 1e5) / 1e5]);
-  // merge carries it as detourGeom; records without a route give nothing
-  assert.deepEqual(mergeSituation(s).detourGeom, geom);
+  // merge carries it on; records without a route give nothing
+  assert.deepEqual(mergeSituation(s).detourRoutes[0].line, geom);
   assert.equal(detourGeomOf([{ type: 'ReroutingManagement' }, { type: 'MaintenanceWorks', detourLine: [[5, 52], [5.1, 52.1]] }]), undefined);
   assert.equal(detourGeomOf([]), undefined);
 });
@@ -83,13 +83,27 @@ test('detourOf: a route that is not for cars says whom it is for', () => {
   assert.equal(detourOf([]), undefined);
 });
 
-test('merge: the vehicles of the chosen route travel with it, and only then', async () => {
+// Found by the review of 2026-12-24: the cycle path at Almkerk (N322) is shut for cyclists only and
+// has a cycle route of 1.6 km; "cars first" gave it the general one of 6.2 km, as a car route.
+test('detourOf: a measure that leaves cars alone keeps the route for its own traffic', () => {
+  const bike = [[5.1, 52.1], [5.2, 52.2]];
+  const lorry = [[5.5, 52.5], [5.6, 52.6]];
+  const all = [[5.3, 52.3], [5.4, 52.4]];
+  const rerouting = (detourLine, vehicles) => ({ type: 'ReroutingManagement', detourLine, ...(vehicles ? { vehicles } : {}) });
+  const recs = [rerouting(lorry, ['lorry']), rerouting(bike, ['bicycle', 'moped']), rerouting(all)];
+  assert.deepEqual(detourOf(recs, ['bicycle']), { line: bike, veh: ['bicycle', 'moped'] });
+  assert.deepEqual(detourOf(recs, ['lorry']), { line: lorry, veh: ['lorry'] });
+  assert.deepEqual(detourOf(recs, ['bus']), { line: all }, 'none of its own: the one for all traffic');
+  assert.deepEqual(detourOf(recs, ['bicycle', 'car']), { line: all }, 'cars too: a route cars may follow');
+  assert.deepEqual(detourOf(recs), { line: all });
+  assert.deepEqual(detourOf([rerouting(lorry, ['lorry'])], ['bicycle']), { line: lorry, veh: ['lorry'] }, 'the only one there is, and it says for whom');
+});
+
+test('merge: every usable route travels on with whom it is for', async () => {
   const s = await parseFixture('rws_initial.xml');
-  assert.equal(mergeSituation(s).detourVeh, undefined);
+  assert.equal(mergeSituation(s).detourRoutes[0].veh, undefined);
   const forBikes = { ...s, recs: s.recs.map((r) => (r.type === 'ReroutingManagement' ? { ...r, vehicles: ['bicycle'] } : r)) };
-  const merged = mergeSituation(forBikes);
-  assert.ok(merged.detourGeom);
-  assert.deepEqual(merged.detourVeh, ['bicycle']);
+  assert.deepEqual(mergeSituation(forBikes).detourRoutes[0].veh, ['bicycle']);
 });
 
 test('simplifyDetour: clips to NL, rounds, drops consecutive duplicates, leaves short lines alone', () => {

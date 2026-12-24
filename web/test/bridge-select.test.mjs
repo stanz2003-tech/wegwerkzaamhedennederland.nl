@@ -31,7 +31,7 @@ const KM_LON = 1 / (111.32 * Math.cos((51.8273 * Math.PI) / 180));
 const at = (dxKm, dyKm) => [MERWEDE.lon + dxKm * KM_LON, MERWEDE.lat + dyKm * KM_LAT];
 
 let seq = 0;
-function item({ road = 'A27', title = 'A27 · Gorinchem → Werkendam', imp = 'dicht', geometry, desc, from, to, veh } = {}) {
+function item({ road = 'A27', title = 'A27 · Gorinchem → Werkendam', imp = 'dicht', cat = 'afsluiting', src = 'NDW', geometry, desc, from, to, veh } = {}) {
   seq += 1;
   return {
     f: {
@@ -39,12 +39,12 @@ function item({ road = 'A27', title = 'A27 · Gorinchem → Werkendam', imp = 'd
       geometry: geometry ?? { type: 'Point', coordinates: at(0, 0) },
       properties: {
         id: `t${seq}`,
-        cat: 'afsluiting',
+        cat,
         sev: 3,
         title,
         start: '2026-11-04T06:00:00Z',
         end: '2026-11-06T06:00:00Z',
-        src: 'NDW',
+        src,
         imp,
         ...(road ? { road } : {}),
         ...(veh ? { veh } : {}),
@@ -90,7 +90,7 @@ describe('which meldingen count for a road bridge', () => {
   it('without a road number, distance alone is not enough: the name or the road number decides', () => {
     const street = item({ road: null, title: 'Van Gochstraat, Gorinchem', geometry: { type: 'Point', coordinates: at(0.4, 0.3) } });
     const fietspad = item({ road: null, title: 'Afsluiting fietspad Merwedebrug westzijde, Gorinchem', geometry: { type: 'Point', coordinates: at(0.1, 0.2) } });
-    const motorway = item({ road: null, title: 'Rijksweg afgesloten, Gorinchem', desc: 'De A27 is dicht bij de afrit', geometry: { type: 'Point', coordinates: at(0.2, 0.5) } });
+    const motorway = item({ road: null, title: 'Rijksweg afgesloten, Gorinchem', desc: 'De A27 is dicht bij de afrit', src: 'Rijkswaterstaat', geometry: { type: 'Point', coordinates: at(0.2, 0.5) } });
     const papendrecht = item({ road: null, title: 'Merwedebrug, Papendrecht', geometry: { type: 'Point', coordinates: at(-16, 0) } });
     assert.equal(bridgeMatch(street, profile), null);
     assert.equal(bridgeMatch(fietspad, profile), 'naam');
@@ -103,12 +103,39 @@ describe('which meldingen count for a road bridge', () => {
   // Rozenoordbrug and the Schinkelbrug (until 2031) read "Dicht" while the road pages knew nothing.
   it('a title the geocoder made of a street next to the motorway does not close the bridge', () => {
     const near = { type: 'Point', coordinates: at(0.2, 0.5) };
-    for (const title of ['A27, Gorinchem', 'A27', 'Weg bij de A27, Gorinchem', 'Weg bij de A27']) {
+    for (const title of ['A27, Gorinchem', 'A27', 'Weg bij de A27, Gorinchem', 'Weg bij de A27', 'Rijksweg A27, Gorinchem', 'Autosnelweg A27']) {
       assert.equal(bridgeMatch(item({ road: null, title, geometry: near }), profile), null, title);
+      assert.equal(bridgeMatch(item({ road: null, title, geometry: near }), { ...profile, road: 'N27' }), null, `${title}, N-road`);
     }
-    // The publisher's own words still count, and so does the name of the bridge.
-    assert.equal(bridgeMatch(item({ road: null, title: 'Weg bij de A27, Gorinchem', desc: 'Afrit 24 van de A27 dicht', geometry: near }), profile), 'afstand');
+    // The name of the bridge in the publisher's own words still counts.
     assert.equal(bridgeMatch(item({ road: null, title: 'A27, Gorinchem', desc: 'Merwedebrug afgesloten', geometry: near }), profile), 'naam');
+  });
+
+  // 2026-12-24: the Giessenbrug (A20) read "Dicht tot 2028" because Rotterdam closed the Giessenweg:
+  // the pipeline had added the nearest VILD name to it. The A59 bridge at Drunen read "Dicht" for
+  // the Eindstraat, whose text mentions the slip road. Traffic drove on both.
+  it('a street of the gemeente does not close a bridge in a motorway', () => {
+    const near = { type: 'Point', coordinates: at(0.2, 0.5) };
+    const local = { road: null, src: 'Gemeente Gorinchem', geometry: near };
+    assert.equal(bridgeMatch(item({ ...local, title: 'Banneweg', from: 'Merwedebrug' }), profile), null, 'a name the pipeline added');
+    assert.equal(bridgeMatch(item({ ...local, title: 'Banneweg, Gorinchem', desc: 'Omrijden via de toerit van de A27' }), profile), null, 'the road number in its text');
+    assert.equal(bridgeMatch(item({ ...local, title: 'Merwedebrug dicht, Gorinchem' }), profile), 'naam', 'it names the bridge itself');
+    // Whoever does manage motorways is taken at their word, and on a provincial road anyone is.
+    assert.equal(bridgeMatch(item({ ...local, src: 'Provincie Zuid-Holland', title: 'Banneweg', from: 'Merwedebrug' }), profile), 'naam');
+    assert.equal(bridgeMatch(item({ ...local, title: 'Banneweg', from: 'Merwedebrug' }), { ...profile, road: 'N27' }), 'naam');
+    assert.equal(bridgeMatch(item({ ...local, title: 'Banneweg', desc: 'De N27 is dicht' }), { ...profile, road: 'N27' }), 'afstand');
+  });
+
+  // Found by the review of 2026-12-24: the Haringvlietbrug (A29) is opened by its operator, not by
+  // Rijkswaterstaat, so the opening has no road number and "A29, Hoeksche Waard" as its title. With
+  // that title left out the page said "Geen hinder gemeld" while the bridge stood open.
+  it('an opening, an incident or a queue without a road number lies on the road its title names', () => {
+    const near = { type: 'Point', coordinates: at(0.6, 0.1) };
+    for (const cat of ['brug', 'incident', 'file']) {
+      assert.equal(bridgeMatch(item({ road: null, cat, src: 'ODS01', title: 'A27, Gorinchem', geometry: near }), profile), 'afstand', cat);
+      assert.equal(bridgeMatch(item({ road: null, cat, src: 'ODS01', title: 'Rijksweg A27, Gorinchem', geometry: near }), profile), 'afstand', cat);
+      assert.equal(bridgeMatch(item({ road: null, cat, src: 'ODS01', title: 'Spoorstraat, Gorinchem', geometry: near }), profile), null, cat);
+    }
   });
 
   it('each melding once, in input order', () => {

@@ -327,7 +327,9 @@ rerouting record with a usable route becomes `ItemDetail.detourGeom`. A route
 that cars may follow (no vehicle list, or one with `car`) goes before one that
 is only for others; when there is no such route, `ItemDetail.detourVeh` says
 whom the published one is for (`['bicycle']`). On 24 December 2026 that was
-the case for 109 of the 1,839 closures for cars with a route.
+the case for 109 of the 1,839 closures for cars with a route. A measure that
+leaves cars alone (`ItemProps.veh`, a cycle path) takes the route for its own
+traffic first.
 
 The itinerary parts are concatenated, the lat-first `posList` is turned into
 `[lon, lat]`, and the line is clipped to the NL bbox, rounded to 5 decimals and

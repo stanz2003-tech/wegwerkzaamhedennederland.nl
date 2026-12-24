@@ -53,7 +53,10 @@ describe('which melding belongs to which street (data/street.ts)', () => {
     assert.equal(street.streetOf(item({}, { street: undefined })), null);
     assert.equal(street.streetOf({ f: item().f, d: null }), null, 'no detail (index fallback): no street');
     // 2026-12-24: a local report next to the motorway has "A12" as its geocoded street.
-    assert.equal(street.streetOf(item({}, { street: 'A12' })), null, 'a road number is no street name');
+    for (const name of ['A12', 'Rijksweg A12', 'Rijksweg-A58', 'Autosnelweg A2', 'Provincialeweg N215', 'Rijksweg A73 Roermond']) {
+      assert.equal(street.streetOf(item({}, { street: name })), null, `${name}: a road number is no street name`);
+    }
+    for (const name of ['Parallelweg A9', 'Rijksweg', 'Rijksweg Noord', 'Plein 1944']) assert.equal(street.streetOf(item({}, { street: name })), name);
     assert.equal(street.streetOf(item({}, { street: 'Plein 1944' })), 'Plein 1944');
   });
 

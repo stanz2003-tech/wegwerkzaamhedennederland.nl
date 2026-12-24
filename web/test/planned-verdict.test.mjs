@@ -47,6 +47,16 @@ describe('a planned measure is judged over its own run', () => {
     assert.equal(entityList.rowVerdict(row(phases), NOW, opts(phases)).level, 'dicht');
   });
 
+  it('a run that starts lighter names the start of the closure too', () => {
+    // Wilgenlaan, Oud-Alblas (24 Dec 2026): "Weg dicht · begint ma 4 jan", while it shut on the 18th.
+    const rowText = (it, extra = {}) => entityList.renderSectionsHtml([{ title: 'Gepland', items: [row(it)] }], NOW, opts(it, extra)).html.replace(/<[^>]+>/g, ' ');
+    assert.match(rowText(phases), /begint 4 januari 2027, weg dicht vanaf vr 15 jan 21:00/);
+    const market = item({ start: '2027-01-08T08:00:00Z', end: '2027-01-30T16:00:00Z' }, { periods: [['2027-01-09T04:00:00Z', '2027-01-09T16:00:00Z'], ['2027-01-16T04:00:00Z', '2027-01-16T16:00:00Z']] });
+    assert.match(rowText(market), /begint 8 januari 2027, weg dicht vanaf za 9 jan 05:00/);
+    assert.doesNotMatch(rowText(weekends), /vanaf/, 'shut from its first hour: one start');
+    assert.doesNotMatch(rowText(item({ imp: 'hinder', closed: false }, phases.d)), /mogelijk vanaf/, 'only a closure needs it');
+  });
+
   it('a light measure stays light, and one that never bites stays "Geen hinder"', () => {
     const light = item({ imp: 'hinder', closed: false }, weekends.d);
     assert.equal(entityList.rowVerdict(row(light), NOW, opts(light)).level, 'hinder');
@@ -104,6 +114,11 @@ describe('the map card of a planned measure', () => {
     assert.match(b, /class="vbanner__kicker">Nog niet begonnen</);
     assert.match(b, /begint vr 15 jan/);
     assert.doesNotMatch(b, /Geen hinder|buiten werktijden/);
+  });
+
+  it('a run that starts lighter names the start of the closure too', () => {
+    assert.match(banner(phases), /begint ma 4 jan 07:00, weg dicht vanaf vr 15 jan 21:00/);
+    assert.doesNotMatch(banner(weekends), /vanaf/);
   });
 
   it('for a chosen moment before the start it names that moment too', () => {

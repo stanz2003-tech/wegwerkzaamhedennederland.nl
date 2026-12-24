@@ -238,11 +238,77 @@ export type ClosedStretch = Stretch;
 /**
  * When the road is really shut for this mode inside [from, to]: only the closed stretches of the
  * measure, back-to-back ones joined, in order. A stretch keeps its own start and end, also where
- * they lie outside the window. Empty when nothing closes for this mode inside the window.
+ * they lie outside the window. Empty when nothing closes for this mode inside the window. With
+ * `level` 'dicht' only the stretches where it is shut both ways.
  */
-export function closedStretches(item: ForecastItem, mode: VehicleMode, from: number, to: number): ClosedStretch[] {
-  if (!isClosure(itemVerdict(item, mode, undefined, { from, to }).level)) return [];
-  return mergeStretches(windowStretches(item, mode, from, to, 'rijbaan'));
+export function closedStretches(item: ForecastItem, mode: VehicleMode, from: number, to: number, level: 'dicht' | 'rijbaan' = 'rijbaan'): ClosedStretch[] {
+  if (severity(itemVerdict(item, mode, undefined, { from, to }).level) > severity(level)) return [];
+  return mergeStretches(windowStretches(item, mode, from, to, level));
+}
+
+/**
+ * "weg dicht vanaf ma 18 jan 07:00" for a planned measure that shuts the road later than it starts
+ * (`startsAt`): its verdict is that of its whole run (forecast.ts `aheadWindow`), and next to
+ * "begint ma 4 jan 07:00" it read as two weeks of closure too many (13 meldingen on 2026-12-24).
+ * '' when it shuts the road from the start, or not at all.
+ */
+export function closesLaterPhrase(item: ForecastItem, mode: VehicleMode, run: { from: number; to: number }, startsAt: number): string {
+  const { level, label } = itemVerdict(item, mode, undefined, run);
+  if (level !== 'dicht' && level !== 'rijbaan') return '';
+  const [first] = closedStretches(item, mode, run.from, run.to, level);
+  return first && first.start > startsAt + TOUCH_MS ? `${label.toLowerCase()} vanaf ${dayTimeLabel(first.start)}` : '';
+}
+
+/* ------------------------ one street, several meldingen ----------------------- */
+
+/** Until when what holds at `at` is known to last: Infinity without an end, -Infinity when nothing holds. */
+function holdsUntil(item: ForecastItem, mode: VehicleMode, at: number): number {
+  const fact = factAt(item, mode, at);
+  if (!fact || fact.kind === 'starts') return Number.NEGATIVE_INFINITY;
+  return fact.kind === 'until' ? fact.end : fact.kind === 'atLeast' ? fact.until : Number.POSITIVE_INFINITY;
+}
+
+/** The melding that keeps a street shut the longest, and the moment to ask it about. */
+interface LastClosure {
+  item: ForecastItem;
+  at: number;
+  until: number;
+}
+
+/**
+ * Follows the closures of a street from the one that runs at `at` to the last one, as long as the
+ * next one starts before the street would open: "tot vr 15 jan" was the end of the first melding,
+ * while a second one took over on the 11th and ran until May (2026-12-24).
+ */
+function lastClosure(own: ForecastItem, street: readonly ForecastItem[], mode: VehicleMode, at: number, level: 'dicht' | 'rijbaan'): LastClosure {
+  let last: LastClosure = { item: own, at, until: holdsUntil(own, mode, at) };
+  while (Number.isFinite(last.until)) {
+    const { until } = last;
+    const longer = street
+      .flatMap((item) => closedStretches(item, mode, at, until, level).map((s) => ({ item, at: Math.max(s.start, at) })))
+      .map((c) => ({ ...c, until: holdsUntil(c.item, mode, c.at) }))
+      .reduce((best, c) => (c.until > best.until + TOUCH_MS ? c : best), last);
+    if (longer === last) break;
+    last = longer;
+  }
+  return last;
+}
+
+/**
+ * "Tot wanneer?" for a street that several meldingen shut, asked at one moment about the closure
+ * `own`. Its meldingen can be about different parts, so a later end than its own holds for "een
+ * deel": naming the first end said "tot do 24 dec" for a street that stayed shut until April. A
+ * street that is still shut in one direction when the full closure ends says that too.
+ */
+export function streetPhraseAt(own: ForecastItem, street: readonly ForecastItem[], mode: VehicleMode, at: number): string {
+  const { level } = itemVerdict(own, mode, at);
+  if (level !== 'dicht' && level !== 'rijbaan') return phraseAt(own, mode, at);
+  const last = lastClosure(own, street, mode, at, level);
+  const fact = factAt(last.item, mode, last.at);
+  const stays = level === 'dicht' && fact?.kind === 'until' ? street.map((o) => itemVerdict(o, mode, fact.end + TOUCH_MS)).find((v) => v.level === 'rijbaan') : undefined;
+  const text = factPhrase(fact?.kind === 'until' && stays ? { ...fact, after: stays.label.toLowerCase() } : fact);
+  if (last.item === own) return text;
+  return Number.isFinite(last.until) ? `een deel ${text}` : `een deel: ${text}`;
 }
 
 /* --------------------------------- strip days -------------------------------- */
@@ -296,11 +362,23 @@ export function daySpan(
  * or not for this mode).
  */
 export function phraseIn(item: ForecastItem, mode: VehicleMode, from: number, to: number): string {
-  const level = itemVerdict(item, mode, undefined, { from, to }).level;
+  return phraseInAny([item], mode, from, to);
+}
+
+/**
+ * The same for the meldingen of one street together: the times of all of them that carry the
+ * heaviest level, in order. Letting one of them speak for the street named a closure of 4 January
+ * for a street that shut that same night, and "tot zo 3 jan 16:00" for one that shut again an hour
+ * later (2026-12-24).
+ */
+export function phraseInAny(items: readonly ForecastItem[], mode: VehicleMode, from: number, to: number): string {
+  const judged = items.map((item) => ({ item, level: itemVerdict(item, mode, undefined, { from, to }).level }));
+  const level = VERDICT_SEVERITY.find((l) => judged.some((x) => x.level === l)) ?? 'nvt';
   if (level === 'nvt' || level === 'geen') return '';
-  const knownUntil = toMs(item.d?.tlTo ?? null);
-  const unknownTail = Number.isFinite(knownUntil) && knownUntil < to;
-  const merged = mergeStretches(windowStretches(item, mode, from, to, level));
+  const heaviest = judged.filter((x) => x.level === level).map((x) => x.item);
+  const knownUntil = Math.min(...heaviest.map((item) => toMs(item.d?.tlTo ?? null)).filter(Number.isFinite));
+  const unknownTail = knownUntil < to;
+  const merged = mergeStretches(heaviest.flatMap((item) => windowStretches(item, mode, from, to, level)));
   if (merged.length === 0) return unknownTail ? `na ${dayTimeLabel(knownUntil)} nog niet bekend` : '';
   if (merged.some((s) => s.start <= from + TOUCH_MS && s.end >= to - TOUCH_MS)) return wholeWindowLabel(from, to);
   const parts = merged.map((s) => stretchLabel(s, from, to));

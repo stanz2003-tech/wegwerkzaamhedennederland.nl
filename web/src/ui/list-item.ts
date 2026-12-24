@@ -11,7 +11,7 @@
 import type { ForecastItem } from '../data/forecast';
 import type { IndexItem } from '../data/index';
 import { midpointOf } from '../data/filter';
-import { phraseAt, phraseIn } from '../data/time-phrase';
+import { closesLaterPhrase, phraseAt, phraseIn } from '../data/time-phrase';
 import type { Category, Hindrance, Impact, ItemDetail, ItemFeature, ItemProperties, RoadType, Vehicle } from '../data/types';
 import { cleanVehicles, isImpact, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
 import { roadBadge } from './badge';
@@ -197,6 +197,8 @@ function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions): { text: 
   }
   const at = opts.at ?? now;
   if (opts.whenText !== undefined) return { text: opts.whenText, ref: at };
+  const later = opts.judge ? closesLaterPhrase(forecastItemOf(m, opts), mode, opts.judge, opts.judge.from) : '';
+  if (later) return { text: `${whenLabel(span, at)}, ${later}`, ref: at };
   if (Math.abs(at - now) < SAME_MOMENT_MS) return { text: whenLabel(span, now), ref: now };
   return { text: phraseAt(forecastItemOf(m, opts), mode, at) || whenLabel(span, at), ref: at };
 }

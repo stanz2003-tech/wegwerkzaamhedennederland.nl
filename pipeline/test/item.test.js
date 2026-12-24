@@ -265,3 +265,25 @@ test('the detail says whom the detour route is for, only when it is not for cars
   assert.equal('detourVeh' in detailFor(['car', 'lorry']), false);
   assert.deepEqual(detailFor(['bicycle']).detourVeh, ['bicycle']);
 });
+
+// Found by the review of 2026-12-24: the cycle path at Almkerk (N322) got the car route.
+test('a cycle path that is shut gets the route for cyclists, not the one for cars before it', async () => {
+  const route = (id, vehicle, lat) => `<sit:situationRecord xsi:type="sit:ReroutingManagement" id="${id}">
+    ${vehicle ? `<sit:forVehiclesWithCharacteristicsOf><com:vehicleType>${vehicle}</com:vehicleType></sit:forVehiclesWithCharacteristicsOf>` : ''}
+    <sit:alternativeRoute xsi:type="loc:LinearLocation"><loc:gmlLineString><loc:posList>${lat} 5.0 ${lat} 5.1</loc:posList></loc:gmlLineString></sit:alternativeRoute></sit:situationRecord>`;
+  const closure = (vehicle) => `<sit:situation id="T"><sit:situationRecord xsi:type="sit:RoadOrCarriagewayOrLaneManagement" id="T_1">
+    <sit:validity><com:validityTimeSpecification><com:overallStartTime>2026-10-20T06:00:00Z</com:overallStartTime><com:overallEndTime>2026-11-20T15:00:00Z</com:overallEndTime></com:validityTimeSpecification></sit:validity>
+    <sit:locationReference xsi:type="loc:PointLocation"><loc:pointByCoordinates><loc:pointCoordinates><loc:latitude>51.8</loc:latitude><loc:longitude>4.96</loc:longitude></loc:pointCoordinates></loc:pointByCoordinates></sit:locationReference>
+    ${vehicle ? `<sit:forVehiclesWithCharacteristicsOf><com:vehicleType>${vehicle}</com:vehicleType></sit:forVehiclesWithCharacteristicsOf>` : ''}
+    <sit:roadOrCarriagewayOrLaneManagementType>roadClosed</sit:roadOrCarriagewayOrLaneManagementType></sit:situationRecord>
+    ${route('T_2', '', 51.7)}${route('T_3', 'bicycle', 51.9)}</sit:situation>`;
+  const nowMs = Date.parse('2026-10-15T12:00:00Z');
+  const detailFor = async (vehicle) => {
+    const [situation] = await parseSnippet(closure(vehicle));
+    const { item } = buildItem(situation, 'planning', { vild: NO_VILD, nowMs });
+    const { props, detail } = finalizeItem(item, GEO, nowMs);
+    return [props.imp, props.veh, detail.detourGeom, detail.detourVeh];
+  };
+  assert.deepEqual(await detailFor('bicycle'), ['dicht', ['bicycle'], [[5, 51.9], [5.1, 51.9]], ['bicycle']]);
+  assert.deepEqual(await detailFor(''), ['dicht', undefined, [[5, 51.7], [5.1, 51.7]], undefined], 'for all traffic: the route cars may follow');
+});

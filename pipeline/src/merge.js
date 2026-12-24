@@ -7,7 +7,7 @@
  */
 
 import { mainRecord } from './classify.js';
-import { detourOf } from './detour.js';
+import { detourRoutesOf } from './detour.js';
 import { sidePartsOf } from './impact.js';
 
 const MAX_DESC = 2000;
@@ -41,8 +41,8 @@ const MAX_PERIODS_KEPT = 400;
  * @property {number=} delaySec
  * @property {number=} queueM
  * @property {string=} roadNr         sit:roadOrJunctionNumber (rerouting records)
- * @property {[number, number][]=} detourGeom   simplified alternativeRoute, one for cars before one for others
- * @property {import('./impact.js').Vehicle[]=} detourVeh   whom that route is for, only when it is not for cars
+ * @property {import('./detour.js').Detour[]=} detourRoutes   the simplified alternativeRoutes; which one is published depends
+ *                                    on whom the measure concerns (src/item.js)
  * @property {Reported[]=} reported   the measures as the publisher filled them in (`ItemDetail.ms`)
  * @property {import('./impact.js').ImpactRecord[]} measures   every record reduced to what the impact verdict reads
  * @property {import('./timeline.js').TimedRecord[]} timed    the same records with their OWN validity (contract v4):
@@ -65,7 +65,7 @@ export function mergeSituation(situation) {
   const ordered = [main, ...recs.filter((r) => r !== main)];
 
   const warning = firstComment(ordered, 'warning');
-  const detour = detourOf(recs);
+  const detourRoutes = detourRoutesOf(recs);
   const desc = joinComments(ordered, warning);
 
   /** @type {Merged} */
@@ -89,8 +89,7 @@ export function mergeSituation(situation) {
     detour: joinUnique(recs.map((r) => r.detour), '\n'),
     vehicles: uniqueStrings(recs.flatMap((r) => r.vehicles ?? [])),
     roadNr: firstDefined(recs, (r) => r.roadNr),
-    detourGeom: detour?.line,
-    detourVeh: detour?.veh,
+    detourRoutes: detourRoutes.length > 0 ? detourRoutes : undefined,
     reported: reportedOf(recs),
     measures: recs.map(measureOf),
     timed: recs.map((r) => ({ m: measureOf(r), start: r.start, end: r.end, periods: r.periods, isMain: r === main })),

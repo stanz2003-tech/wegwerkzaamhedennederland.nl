@@ -8,6 +8,7 @@
 
 import { classify } from './classify.js';
 import { gevolgOf } from './consistency.js';
+import { chooseDetour } from './detour.js';
 import { buildGeometry, midpoint, orientAlong } from './geometry.js';
 import { impactOf, labelClosesRoad, sideSubOf } from './impact.js';
 import { mergeSituation } from './merge.js';
@@ -205,6 +206,7 @@ export function finalizeItem(item, geo, nowMs) {
   // heaviest stretch alone: a lighter phase for all traffic must keep the item visible to everyone.
   const verdict = timeline.heaviest ? { imp: timeline.heaviest.imp, veh: timeline.veh } : { imp: impact.imp, veh: impact.veh };
   const periods = timeline.periods;
+  const detour = chooseDetour(merged.detourRoutes ?? [], verdict.veh);
   item.props = compact({
     id: item.id,
     cat: cls.cat,
@@ -256,8 +258,8 @@ export function finalizeItem(item, geo, nowMs) {
     vehicles: merged.vehicles,
     works: merged.works,
     ms: merged.reported,
-    detourGeom: merged.detourGeom,
-    detourVeh: merged.detourVeh,
+    detourGeom: detour?.line,
+    detourVeh: detour?.veh,
     upd: toMinuteIso(merged.upd) ?? start,
   });
   // Working copy for the consistency check (src/consistency.js), which runs once the verdict is

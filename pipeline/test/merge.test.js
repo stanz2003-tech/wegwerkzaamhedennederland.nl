@@ -30,7 +30,7 @@ test('RWS planning: parent supplies period/source/status, children supply lanes/
     { type: 'RoadOrCarriagewayOrLaneManagement', lane: 'laneClosures', lanesRestricted: 0 },
     { type: 'RoadOrCarriagewayOrLaneManagement', lane: 'lanesDeviated' },
   ]);
-  assert.equal(m.detourGeom, undefined);
+  assert.equal(m.detourRoutes, undefined);
 });
 
 test('Melvin: warning comment → title input, other comments → desc, urls, detours, hindrance', async () => {
