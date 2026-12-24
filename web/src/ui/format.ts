@@ -333,12 +333,41 @@ const SUB_LABELS: Record<string, string> = {
   festival: 'festival',
   sportsEvent: 'sportevenement',
   maintenanceWork: 'onderhoud',
-  resurfacingWork: 'nieuw asfalt',
+  resurfacingWork: 'werk aan het wegdek',
   constructionWork: 'bouwwerkzaamheden',
   roadMaintenance: 'wegonderhoud',
   narrowLanes: 'versmalde rijstroken',
   contraflow: 'tegenverkeer',
   rerouting: 'omleiding',
+  // The kind of work or event the wegbeheerder fills in (RoadMaintenanceType, the subject of the
+  // works, PublicEventType); the same words as the titles of the pipeline (pipeline/src/title.js).
+  // What the code is used for in the texts, not its literal translation (overheadWorks: cranes).
+  overheadWorks: 'bouw- of hijswerk',
+  installationWork: 'installatiewerk',
+  treeAndVegetationCuttingWork: 'snoeiwerk',
+  grassCuttingWork: 'maaiwerk',
+  roadsideWork: 'werk langs de weg',
+  repairWork: 'reparatie',
+  roadMarkingWork: 'wegmarkering',
+  sweepingOfRoad: 'veegwerk',
+  road: 'werk aan de weg',
+  bridge: 'werk aan een brug',
+  tunnel: 'werk aan een tunnel',
+  junction: 'werk aan een kruising',
+  roundabout: 'werk aan een rotonde',
+  levelCrossing: 'werk aan een spoorwegovergang',
+  crashBarrier: 'werk aan de vangrail',
+  noiseProtection: 'werk aan een geluidsscherm',
+  roadsideDrains: 'werk aan de afwatering',
+  market: 'markt',
+  fair: 'beurs',
+  funfair: 'kermis',
+  concert: 'concert',
+  sportsMeeting: 'sportevenement',
+  waterSportsMeeting: 'watersportevenement',
+  footballMatch: 'voetbalwedstrijd',
+  bicycleRace: 'wielerwedstrijd',
+  marathon: 'marathon',
 };
 
 /** Human label for a DATEX sub type / works label; null when unknown. */
@@ -352,7 +381,7 @@ export function subLabel(sub: string | null | undefined): string | null {
  * Next to the pill they repeated it in DATEX terms or contradicted it: "Weg dicht" over
  * "Afsluiting · rijbaan afgesloten", "Geldt niet voor auto's" over "weg afgesloten" (taal-2).
  * Not here: contraflow ("tegenverkeer" says something the pill does not), and the work and event
- * subs ("nieuw asfalt", "festival").
+ * subs ("werk aan het wegdek", "festival").
  */
 const EFFECT_SUBS: ReadonlySet<string> = new Set([
   'roadClosed',
@@ -368,7 +397,7 @@ const EFFECT_SUBS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The muted kind line of a row or the detail: "Werkzaamheden · nieuw asfalt", "Afsluiting",
+ * The muted kind line of a row or the detail: "Werkzaamheden · werk aan het wegdek", "Afsluiting",
  * "stilstaand verkeer" (files and incidents: the sub alone). A speed restriction is only left
  * out when the speed is known, because only then does the pill name it ("max 70 km/u").
  */

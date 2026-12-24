@@ -52,6 +52,9 @@ describe('which melding belongs to which street (data/street.ts)', () => {
     assert.equal(street.streetOf(item({ road: 'N408' })), null, 'a numbered road has its own page');
     assert.equal(street.streetOf(item({}, { street: undefined })), null);
     assert.equal(street.streetOf({ f: item().f, d: null }), null, 'no detail (index fallback): no street');
+    // 2026-12-24: a local report next to the motorway has "A12" as its geocoded street.
+    assert.equal(street.streetOf(item({}, { street: 'A12' })), null, 'a road number is no street name');
+    assert.equal(street.streetOf(item({}, { street: 'Plein 1944' })), 'Plein 1944');
   });
 
   it('the geocoder may have picked the cross street: the melding must name the street itself', () => {

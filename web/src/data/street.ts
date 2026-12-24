@@ -36,11 +36,14 @@ const LASTING: ReadonlySet<string> = new Set(['werk', 'afsluiting', 'evenement',
  */
 const EARNING: ReadonlySet<string> = new Set(['werk', 'afsluiting']);
 
+/** "A12", "N325": the geocoder's street of a local report next to a numbered road, not a street name. */
+const ROAD_NUMBER_RE = /^[AN]\d{1,3}$/i;
+
 /** The geocoded street of a melding without a road number; null when it has none. */
 export function streetOf(it: Pick<EntityItem, 'f' | 'd'>): string | null {
   if (it.f.properties.road) return null;
   const street = typeof it.d?.street === 'string' ? it.d.street.trim() : '';
-  return street === '' ? null : street;
+  return street === '' || ROAD_NUMBER_RE.test(street) ? null : street;
 }
 
 /** Letters and digits only, lower case: "Burg. Van Holthelaan" and "burg van holthelaan" compare equal. */

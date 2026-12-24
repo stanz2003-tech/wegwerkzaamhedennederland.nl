@@ -128,9 +128,9 @@ export const TYPE_LABELS = Object.freeze({
   vehicleObstruction: 'Voertuig op de weg',
   generalObstruction: 'Obstakel op de weg',
   bridgeSwingInOperation: 'Brug open',
-  resurfacingWork: 'Asfalteringswerkzaamheden',
+  resurfacingWork: 'Werkzaamheden aan het wegdek',
   maintenanceWork: 'Onderhoudswerkzaamheden',
-  overheadWorks: 'Werkzaamheden boven de weg',
+  overheadWorks: 'Bouw- of hijswerkzaamheden',
   treeAndVegetationCuttingWork: 'Snoeiwerkzaamheden',
   installationWork: 'Installatiewerkzaamheden',
   roadworks: 'Wegwerkzaamheden',
@@ -210,11 +210,19 @@ function vildText(input) {
   return input.from;
 }
 
-/** "Asterdkraag, Breda" — only when a street is known; a bare place is no title. */
-/** @param {{ street?: string, place?: string }} input */
+/** "A12": what the geocoder calls the street of a report next to a motorway. */
+const ROAD_NUMBER_STREET_RE = /^[AN]\d{1,3}$/;
+
+/**
+ * "Asterdkraag, Breda" — only when a street is known; a bare place is no title. A road number as
+ * the street of a report that is not on that road (roads.js: only Rijkswaterstaat closes a
+ * motorway) reads "Weg bij de A12": the bare number said the motorway itself was shut.
+ * @param {{ street?: string, place?: string, road?: string }} input
+ */
 function streetText(input) {
   if (!input.street) return undefined;
-  return input.place ? `${input.street}, ${input.place}` : input.street;
+  const street = !input.road && ROAD_NUMBER_STREET_RE.test(input.street) ? `Weg bij de ${input.street}` : input.street;
+  return input.place ? `${street}, ${input.place}` : street;
 }
 
 /**

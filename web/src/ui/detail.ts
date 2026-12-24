@@ -11,8 +11,9 @@
  */
 import { bridgeWithArticle } from '../data/bridge-select';
 import { crossingHref } from '../data/crossing';
+import { detourRoute } from '../data/detour';
 import type { BridgePage, EntityPages } from '../data/entity-pages';
-import { closedBothWays, itemVerdict, type ForecastItem } from '../data/forecast';
+import { aheadWindow, closedBothWays, itemVerdict, type ForecastItem } from '../data/forecast';
 import { toMs } from '../data/time';
 import { OPEN_END_PHRASE, phraseAt, phraseIn } from '../data/time-phrase';
 import { parseTimeline, segmentAt } from '../data/timeline';
@@ -47,6 +48,8 @@ import { ICONS } from './icons';
 import { roadPageHref, type MapQuestion } from './map-link';
 import { entityPageHref, placePageHref, placeSubject } from './place-mode';
 import { renderVerdictBanner } from './verdict-pill';
+
+export { detourMapsUrl, waypointIndices } from '../data/detour';
 
 export interface DetailState {
   props: ItemProperties;
@@ -127,38 +130,6 @@ function impactRows(p: ItemProperties, d: ItemDetail | null): Row[] {
 function routeUrl(center: [number, number] | null): string | null {
   if (!center) return null;
   return `https://www.google.com/maps/dir/?api=1&destination=${center[1].toFixed(5)},${center[0].toFixed(5)}&travelmode=driving`;
-}
-
-/** Up to `count` evenly spaced interior indices of a polyline with `n` points (never the ends). */
-export function waypointIndices(n: number, count = 3): number[] {
-  if (n <= 2 || count <= 0) return [];
-  const interior = n - 2;
-  const k = Math.min(count, interior);
-  const out: number[] = [];
-  for (let i = 1; i <= k; i++) {
-    const idx = Math.round((i * (n - 1)) / (k + 1));
-    if (idx > 0 && idx < n - 1 && !out.includes(idx)) out.push(idx);
-  }
-  return out;
-}
-
-/**
- * Google Maps directions along the signed detour: origin/destination = first/last point, at most
- * three evenly spaced waypoints in between (`|` encoded as %7C). Google Maps knows nothing about
- * the detour itself; we only send the route along its points. No departure time: the URL API
- * cannot carry one.
- */
-export function detourMapsUrl(coords: readonly [number, number][]): string | null {
-  if (coords.length < 2) return null;
-  const fmt = (c: [number, number]): string => `${c[1].toFixed(5)},${c[0].toFixed(5)}`;
-  const first = coords[0] as [number, number];
-  const last = coords[coords.length - 1] as [number, number];
-  const via = waypointIndices(coords.length)
-    .map((i) => coords[i])
-    .filter((c): c is [number, number] => c !== undefined)
-    .map(fmt);
-  const waypoints = via.length ? `&waypoints=${via.join('%7C')}` : '';
-  return `https://www.google.com/maps/dir/?api=1&origin=${fmt(first)}&destination=${fmt(last)}${waypoints}&travelmode=driving`;
 }
 
 const MODE_FOR: Record<VehicleMode, string> = { auto: "Voor auto's", vracht: 'Voor vrachtverkeer', fiets: 'Voor fietsers' };
@@ -279,6 +250,9 @@ function setDetailContent(root: HTMLElement, attrs: string, head: string, rest: 
   keep.insertAdjacentHTML('afterend', `<div class="detail detail--rest" ${attrs}>${rest}</div>`);
 }
 
+/** Over the banner of a planned measure: the verdict under it is what it will be. */
+const NOT_STARTED = 'Nog niet begonnen';
+
 export const GMAPS_DETOUR_NOTE =
   'Google Maps kent de omleiding niet zelf; we sturen de route langs de omleidingsborden. Controleer onderweg de borden.';
 
@@ -289,17 +263,20 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
   const item: ForecastItem = { f: { type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: p }, d };
   // A picked date (P6) is a window: the heaviest phase inside it, as the list pill and the card.
   const win = state.window;
-  const verdict = itemVerdict(item, state.mode, win ? undefined : at, win);
+  // One that has yet to start is judged over its own run, as its row in the lists is.
+  const ahead = win ? null : aheadWindow(p, at, d?.tlTo);
+  const judge = win ?? ahead ?? undefined;
+  const verdict = itemVerdict(item, state.mode, judge ? undefined : at, judge);
   // The moment the time parts describe: the start of a picked day (from now on for today).
   const ref = win ? win.from : at;
-  const kicker = win ? `${MODE_FOR[state.mode]} · ${state.whenLabel ?? fmtDayTime(win.from)}` : isNow(at, now) ? '' : `${MODE_FOR[state.mode]} · ${fmtDayTime(at)}`;
+  const asked = win ? `${MODE_FOR[state.mode]} · ${state.whenLabel ?? fmtDayTime(win.from)}` : isNow(at, now) ? '' : `${MODE_FOR[state.mode]} · ${fmtDayTime(at)}`;
+  const kicker = [asked, ahead ? NOT_STARTED : ''].filter(Boolean).join(' · ');
   const phrase = win ? phraseIn(item, state.mode, win.from, win.to) : phraseAt(item, state.mode, at);
   const meaning = verdictMeaning(verdict, p, { ...(d?.to ? { to: d.to } : {}), ...(closedBothWays(d) ? { both: true } : {}) }, p.road);
   const rows = impactRows(p, d);
   const notes = checkNotes(d?.chk, p.veh);
   const route = routeUrl(state.center);
-  const detourCoords = d?.detourGeom && d.detourGeom.length >= 2 ? d.detourGeom : null;
-  const detourUrl = detourCoords ? detourMapsUrl(detourCoords) : null;
+  const detour = detourRoute(d);
   const detourText = d?.detour?.trim();
   const desc = d?.desc?.trim();
   // The pipeline folds the planning object and the actual measure of one roadwork into a single
@@ -358,19 +335,19 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
       ${
         detourText
           ? `<div class="detail__detour">${ICONS.signpost}<div><strong>Omleiding</strong><p>${esc(detourText)}</p></div></div>`
-          : detourCoords
-            ? `<div class="detail__detour">${ICONS.signpost}<div><strong>Omleiding</strong><p>De wegbeheerder heeft een omleidingsroute uitgezet; hij staat <span class="swatch--detour" aria-hidden="true"></span> gestippeld blauw op de kaart.</p></div></div>`
+          : detour
+            ? `<div class="detail__detour">${ICONS.signpost}<div><strong>Omleiding</strong><p>De wegbeheerder heeft een omleidingsroute${detour.audience ? ` voor ${esc(detour.audience)}` : ''} uitgezet; hij staat <span class="swatch--detour" aria-hidden="true"></span> gestippeld blauw op de kaart.</p></div></div>`
             : ''
       }
       ${
-        detourUrl || route
+        detour || route
           ? `<div class="detail__actions">
-        ${detourUrl ? `<a class="btn btn--primary" href="${esc(detourUrl)}" target="_blank" rel="noopener noreferrer" data-gmaps-detour>${ICONS.signpost}<span>Omleiding in Google Maps</span></a>` : ''}
-        ${route ? `<a class="btn ${detourUrl ? 'btn--secondary' : 'btn--primary'}" href="${esc(route)}" target="_blank" rel="noopener noreferrer" data-gmaps-route>${ICONS.navigation}<span>Route hiernaartoe</span></a>` : ''}
+        ${detour ? `<a class="btn btn--primary" href="${esc(detour.href)}" target="_blank" rel="noopener noreferrer" data-gmaps-detour>${ICONS.signpost}<span>${esc(detour.label)}</span></a>` : ''}
+        ${route ? `<a class="btn ${detour ? 'btn--secondary' : 'btn--primary'}" href="${esc(route)}" target="_blank" rel="noopener noreferrer" data-gmaps-route>${ICONS.navigation}<span>Route hiernaartoe</span></a>` : ''}
       </div>`
           : ''
       }
-      ${detourUrl ? `<p class="detail__gmaps-note">${esc(GMAPS_DETOUR_NOTE)}</p>` : ''}
+      ${detour ? `<p class="detail__gmaps-note">${esc(GMAPS_DETOUR_NOTE)}</p>` : ''}
       ${onlyRoad}
       ${
         state.loading

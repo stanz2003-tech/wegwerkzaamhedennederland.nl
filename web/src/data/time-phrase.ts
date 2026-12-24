@@ -232,6 +232,19 @@ function windowStretches(item: ForecastItem, mode: VehicleMode, from: number, to
   return span.start <= to && span.end >= from ? [span] : [];
 }
 
+/** A stretch of time during which a road is shut. */
+export type ClosedStretch = Stretch;
+
+/**
+ * When the road is really shut for this mode inside [from, to]: only the closed stretches of the
+ * measure, back-to-back ones joined, in order. A stretch keeps its own start and end, also where
+ * they lie outside the window. Empty when nothing closes for this mode inside the window.
+ */
+export function closedStretches(item: ForecastItem, mode: VehicleMode, from: number, to: number): ClosedStretch[] {
+  if (!isClosure(itemVerdict(item, mode, undefined, { from, to }).level)) return [];
+  return mergeStretches(windowStretches(item, mode, from, to, 'rijbaan'));
+}
+
 /* --------------------------------- strip days -------------------------------- */
 
 /** One run of a strip day: "tot 05:30" (since before the day), "21:00–05:30", "vanaf 21:00". */

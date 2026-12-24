@@ -10,7 +10,7 @@
  */
 import { parsePeriods, type Period } from './periods';
 import { parseTimeline, periodsFromTimeline } from './timeline';
-import { DAY_PARTS, MS, dayWindow, isActiveAt, localDateKey, overlapsWindow, startOfDay, type DayPart, type TimeSpan } from './time';
+import { DAY_PARTS, MS, dayWindow, isActiveAt, localDateKey, overlapsWindow, startOfDay, toMs, type DayPart, type TimeSpan } from './time';
 import type { Category, ItemDetail, ItemFeature } from './types';
 import { VERDICT_SEVERITY, countLevels, verdictFor, worseLevel, type VehicleMode, type Verdict, type VerdictLevel } from './verdict';
 
@@ -109,6 +109,24 @@ export function itemVerdict(item: ForecastItem, mode: VehicleMode, at?: number, 
     ...(at !== undefined ? { now: at } : {}),
     ...(at === undefined && window ? { window } : {}),
   });
+}
+
+/** How far past its start a planned measure without an end is judged; the lists look as far ahead. */
+const OPEN_END_LOOK_MS = 30 * MS.day;
+
+/**
+ * What a measure that has yet to start is judged on: its own run, from start to end and no further
+ * than its working times are known (`tlTo`). Null once it runs: then the asked moment decides.
+ * Judged at the moment of reading, a weekend closure of next month read "Geen hinder · buiten
+ * werktijden" in the list "Gepland" (2026-12-24: 158 rows).
+ */
+export function aheadWindow(span: TimeSpan, at: number, tlTo?: string | null): { from: number; to: number } | null {
+  const from = toMs(span.start);
+  if (!Number.isFinite(from) || from <= at) return null;
+  const end = toMs(span.end);
+  const to = Number.isFinite(end) ? Math.max(end, from) : from + OPEN_END_LOOK_MS;
+  const known = toMs(tlTo);
+  return { from, to: Number.isFinite(known) && known > from ? Math.min(to, known - 1) : to };
 }
 
 /* ------------------------------ moment / window ------------------------------ */

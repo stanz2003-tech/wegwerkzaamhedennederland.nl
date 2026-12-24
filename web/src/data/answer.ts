@@ -12,7 +12,7 @@
 import { compareByImpact } from './filter';
 import { closedBothWays, selectWhen, type AnsweredItem, type ForecastItem, type When } from './forecast';
 import { toMs } from './time';
-import { phraseAt, phraseIn } from './time-phrase';
+import { closedStretches, factAt, phraseAt, phraseIn } from './time-phrase';
 import { VERDICT_META, VERDICT_SEVERITY, countLevels, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
 
 export interface AnswerSubject {
@@ -301,6 +301,56 @@ function phraseFor(x: AnsweredItem, mode: VehicleMode, when: When): string {
   return when.kind === 'moment' ? phraseAt(x.item, mode, when.at) : phraseIn(x.item, mode, when.from, when.to);
 }
 
+/** The street a closure is on ("tiende penninglaan|gorinchem"); null for a stretch of a numbered road. */
+function streetKeyOf(x: AnsweredItem): string | null {
+  const p = x.item.f.properties;
+  const name = p.road ? null : itemPlaceName(x.item);
+  return name ? `${name}|${p.woonplaats ?? p.gemeente ?? ''}`.toLowerCase() : null;
+}
+
+/** Until when the closure is known to hold, asked at one moment; Infinity without an end. */
+function holdsUntil(x: AnsweredItem, mode: VehicleMode, at: number): number {
+  const fact = factAt(x.item, mode, at);
+  if (!fact || fact.kind === 'starts') return Number.NEGATIVE_INFINITY;
+  return fact.kind === 'until' ? fact.end : fact.kind === 'atLeast' ? fact.until : Number.POSITIVE_INFINITY;
+}
+
+/** How much of the window the closure covers, in ms. */
+function coverage(x: AnsweredItem, mode: VehicleMode, from: number, to: number): number {
+  return closedStretches(x.item, mode, from, to).reduce((sum, s) => sum + Math.max(0, Math.min(s.end, to) - Math.max(s.start, from)), 0);
+}
+
+function byMost(list: readonly AnsweredItem[], score: (x: AnsweredItem) => number): { top: AnsweredItem; score: number } {
+  const [first, ...rest] = list as [AnsweredItem, ...AnsweredItem[]];
+  return rest.reduce((best, x) => (score(x) > best.score ? { top: x, score: score(x) } : best), { top: first, score: score(first) });
+}
+
+/** Ends this close together are the same end. */
+const SAME_END_MS = 60_000;
+
+/**
+ * "Tot wanneer?" for a closure `x` among the closures of its street. A street that is shut in parts
+ * with different ends is open again only when the last part is: "een deel tot vr 16 apr 17:00".
+ * Naming the first end said "tot do 24 dec" for a street that stayed shut until April (2026-12-24).
+ */
+function streetPhrase(x: AnsweredItem, street: readonly AnsweredItem[], mode: VehicleMode, when: When): string {
+  if (street.length < 2) return phraseFor(x, mode, when);
+  if (when.kind === 'window') return phraseFor(byMost(street, (o) => coverage(o, mode, when.from, when.to)).top, mode, when);
+  const last = byMost(street, (o) => holdsUntil(o, mode, when.at));
+  if (last.score <= holdsUntil(x, mode, when.at) + SAME_END_MS) return phraseFor(x, mode, when);
+  return Number.isFinite(last.score) ? `een deel ${phraseFor(last.top, mode, when)}` : `een deel: ${phraseFor(last.top, mode, when)}`;
+}
+
+/** The closures per street, in answer order. */
+function closuresByStreet(closed: readonly AnsweredItem[]): Map<string, AnsweredItem[]> {
+  const out = new Map<string, AnsweredItem[]>();
+  for (const x of closed) {
+    const key = streetKeyOf(x);
+    if (key !== null) out.set(key, [...(out.get(key) ?? []), x]);
+  }
+  return out;
+}
+
 /** Both directions of one closure produce the same line; say it once. */
 function uniqueLines(lines: readonly string[]): string[] {
   return Array.from(new Set(lines));
@@ -334,13 +384,17 @@ export function answerFor(
   // is something we do know about, and its verdict stands. A non-empty answer past the horizon
   // keeps its level and headline; `beyondHorizon` lets the card add that more may follow.
   const unknown = sel.items.length === 0 && beyondHorizon;
-  const lines = uniqueLines(ordered.map((x) => specificLine(x, subject, isClosed(x) ? phraseFor(x, mode, when) : '')));
+  const streets = closuresByStreet(closed);
+  const streetOf = (x: AnsweredItem): readonly AnsweredItem[] => streets.get(streetKeyOf(x) ?? '') ?? [x];
+  // One line per closed street: its other parts are in the end that line names.
+  const spoken = ordered.filter((x) => !isClosed(x) || streetOf(x)[0] === x);
+  const lines = uniqueLines(spoken.map((x) => specificLine(x, subject, isClosed(x) ? streetPhrase(x, streetOf(x), mode, when) : '')));
   const top = ordered[0];
 
   return {
     level: unknown ? 'onbekend' : sel.worst,
     headline: unknown ? BEYOND_HORIZON_HEADLINE : headlineFor(ordered, sel.worst, subject),
-    timePhrase: top && isClosed(top) ? phraseFor(top, mode, when) : '',
+    timePhrase: top && isClosed(top) ? streetPhrase(top, streetOf(top), mode, when) : '',
     subline: sublineFor(ordered, sel.worst),
     specifics: unknown ? [beyondHorizonNote(knownHorizon as number)] : lines.slice(0, MAX_SPECIFICS),
     moreCount: unknown ? 0 : Math.max(0, lines.length - MAX_SPECIFICS),

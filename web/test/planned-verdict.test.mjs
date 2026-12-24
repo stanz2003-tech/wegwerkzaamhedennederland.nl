@@ -1,0 +1,119 @@
+/**
+ * A closure that has yet to start is a closure (2026-12-24). Rows under "Gepland" were judged at
+ * the moment of reading, so a weekend closure with working hours said "Geen hinder · buiten
+ * werktijden" in green: 158 planned rows on 113 of 321 gemeente pages, New Year events that began
+ * within the week among them. Live that day on the Van Brienenoordbrug page: "Geen hinder · A16,
+ * Rotterdam · Afsluiting · begint 15 januari 2027".
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import { entityFile, entityList, forecast, listItem, uiDetail } from './helpers/src.mjs';
+
+const NOW = Date.parse('2026-12-24T11:00:00Z');
+const HOUR = 3_600_000;
+
+function item(props = {}, d = {}) {
+  const p = {
+    id: 'P1', cat: 'afsluiting', sub: 'carriagewayClosures', sev: 4, title: 'Weg bij de A16, Rotterdam', gemeente: 'Rotterdam',
+    start: '2027-01-15T20:00:00Z', end: '2027-01-25T04:00:00Z', closed: true, imp: 'dicht', per: true, src: 'Gemeente Rotterdam', ...props,
+  };
+  return { f: { type: 'Feature', geometry: { type: 'Point', coordinates: [4.54, 51.9] }, properties: p }, d: { id: p.id, src: p.src, upd: '2026-12-01T00:00:00Z', ...d } };
+}
+const weekends = item({}, { periods: [['2027-01-15T20:00:00Z', '2027-01-18T04:00:00Z'], ['2027-01-22T20:00:00Z', '2027-01-25T04:00:00Z']] });
+/** Two weeks of preparation with the lane closed, then a weekend with the road shut. */
+const phases = item({ imp: 'dicht' }, {
+  tl: [['2027-01-04T06:00Z', '2027-01-15T20:00Z', 'hinder'], ['2027-01-15T20:00Z', '2027-01-18T04:00Z', 'dicht']],
+});
+phases.f.properties.start = '2027-01-04T06:00:00Z';
+phases.f.properties.end = '2027-01-18T04:00:00Z';
+
+const opts = (it, extra = {}) => ({ at: NOW, details: new Map([[it.f.properties.id, it.d]]), ...extra });
+const row = (it) => entityFile.indexItemFromFeature(it.f, NOW);
+
+describe('a planned measure is judged over its own run', () => {
+  it('a closure with working hours reads "Weg dicht", also weeks before it starts', () => {
+    const v = entityList.rowVerdict(row(weekends), NOW, opts(weekends));
+    assert.equal(v.level, 'dicht');
+    assert.doesNotMatch(v.detail ?? '', /buiten werktijden/);
+    const html = entityList.renderSectionsHtml([{ title: 'Gepland (komende 30 dagen)', items: [row(weekends)] }], NOW, opts(weekends)).html;
+    assert.match(html, /data-verdict="dicht"/);
+    assert.doesNotMatch(html, /Geen hinder/);
+    // The row still says when it starts, counted from now.
+    assert.match(html, /begint/);
+  });
+
+  it('the heaviest phase to come decides, not the first one', () => {
+    assert.equal(entityList.rowVerdict(row(phases), NOW, opts(phases)).level, 'dicht');
+  });
+
+  it('a light measure stays light, and one that never bites stays "Geen hinder"', () => {
+    const light = item({ imp: 'hinder', closed: false }, weekends.d);
+    assert.equal(entityList.rowVerdict(row(light), NOW, opts(light)).level, 'hinder');
+    const none = item({ imp: 'geen', closed: false }, weekends.d);
+    assert.equal(entityList.rowVerdict(row(none), NOW, opts(none)).level, 'geen');
+  });
+
+  it('working times that are not known past a date do not turn a light measure into "onbekend"', () => {
+    const known = item({ imp: 'hinder', closed: false, end: '2027-06-01T00:00:00Z' }, { tl: [['2027-01-15T20:00Z', '2027-01-18T04:00Z', 'hinder']], tlTo: '2027-02-18T00:00:00Z' });
+    assert.equal(entityList.rowVerdict(row(known), NOW, opts(known)).level, 'hinder');
+  });
+
+  it('a measure that runs now, and a picked day, are judged as before', () => {
+    const running = item({ start: '2026-12-20T20:00:00Z' }, { periods: [['2026-12-23T20:00:00Z', '2026-12-24T04:00:00Z'], ['2026-12-28T20:00:00Z', '2026-12-29T04:00:00Z']] });
+    assert.equal(entityList.rowVerdict(row(running), NOW, opts(running)).level, 'geen');
+    const day = { from: Date.parse('2027-01-19T23:00:00Z'), to: Date.parse('2027-01-20T22:59:59Z') };
+    assert.equal(entityList.rowVerdict(row(weekends), NOW, { ...opts(weekends), window: day }).level, 'geen');
+  });
+
+  it('data/forecast.ts aheadWindow: null once it runs, else start to end, no further than what is known', () => {
+    assert.equal(forecast.aheadWindow({ start: '2026-12-20T20:00:00Z', end: null }, NOW), null);
+    assert.deepEqual(forecast.aheadWindow(weekends.f.properties, NOW), { from: Date.parse('2027-01-15T20:00:00Z'), to: Date.parse('2027-01-25T04:00:00Z') });
+    const open = forecast.aheadWindow({ start: '2027-01-15T20:00:00Z', end: null }, NOW);
+    assert.ok(open.to > open.from + 24 * HOUR && Number.isFinite(open.to));
+    assert.equal(forecast.aheadWindow({ start: '2027-01-15T20:00:00Z', end: '2027-06-01T00:00:00Z' }, NOW, '2027-02-18T00:00:00Z').to, Date.parse('2027-02-18T00:00:00Z') - 1);
+  });
+
+  it('the small map on the page paints the same verdict as the row', () => {
+    const text = readFileSync(new URL('../src/pages/entity-page.ts', import.meta.url), 'utf8');
+    assert.match(text, /aheadWindow\(/);
+  });
+});
+
+describe('the row component', () => {
+  it('takes the stretch to judge apart from the moment the "when" counts from', () => {
+    const m = listItem.modelFromIndexItem(row(weekends));
+    const judge = forecast.aheadWindow(weekends.f.properties, NOW);
+    const html = listItem.renderListItem(m, NOW, { periods: weekends.d.periods, at: NOW, judge });
+    assert.match(html, /data-verdict="dicht"/);
+    assert.match(html, /begint/);
+  });
+});
+
+describe('the map card of a planned measure', () => {
+  const cb = { onBack() {}, onShare() {}, onRetry() {} };
+  function banner(it, extra = {}) {
+    const root = { innerHTML: '', querySelector: () => null };
+    uiDetail.renderDetail(root, { props: it.f.properties, center: [4.54, 51.9], detail: it.d, loading: false, error: false, mode: 'auto', ...extra }, NOW, cb);
+    return /<div class="vbanner[\s\S]*?<\/div>/.exec(root.innerHTML)?.[0] ?? '';
+  }
+
+  it('says what it will be, that it has not started and when it does; never "Geen hinder"', () => {
+    const b = banner(weekends);
+    assert.match(b, /vbanner--dicht/);
+    assert.match(b, /class="vbanner__kicker">Nog niet begonnen</);
+    assert.match(b, /begint vr 15 jan/);
+    assert.doesNotMatch(b, /Geen hinder|buiten werktijden/);
+  });
+
+  it('for a chosen moment before the start it names that moment too', () => {
+    assert.match(banner(weekends, { at: Date.parse('2027-01-10T11:00:00Z') }), /zo 10 jan 12:00 · Nog niet begonnen</);
+  });
+
+  it('once it runs the asked moment decides, as before', () => {
+    const running = item({ start: '2026-12-20T20:00:00Z' }, { periods: [['2026-12-23T20:00:00Z', '2026-12-24T04:00:00Z'], ['2026-12-28T20:00:00Z', '2026-12-29T04:00:00Z']] });
+    const b = banner(running);
+    assert.match(b, /vbanner--geen/);
+    assert.doesNotMatch(b, /Nog niet begonnen/);
+  });
+});

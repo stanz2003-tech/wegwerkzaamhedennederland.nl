@@ -117,6 +117,11 @@ export interface ListItemOptions {
   at?: number;
   /** A window instead of a moment (a day picked in the strip); wins over `at`. */
   window?: { from: number; to: number };
+  /**
+   * The stretch the pill is about when that is not the asked moment: a planned measure is judged
+   * over its own run (data/forecast.ts `aheadWindow`). The "when" still counts from `at`.
+   */
+  judge?: { from: number; to: number };
   /** Contract v4 timeline and its horizon, when the caller has the detail. */
   tl?: unknown;
   tlTo?: string;
@@ -156,7 +161,7 @@ export function listItemVerdict(m: ListItemModel, now: number, opts: ListItemOpt
     periods: opts.periods ?? null,
     ...(opts.tl ? { tl: opts.tl } : {}),
     ...(opts.tlTo ? { tlTo: opts.tlTo } : {}),
-    ...(opts.window ? { window: opts.window } : { now: opts.at ?? now }),
+    ...(opts.window ? { window: opts.window } : opts.judge ? { window: opts.judge } : { now: opts.at ?? now }),
     ...(opts.to ? { to: opts.to } : {}),
     ...(opts.both ? { both: true } : {}),
   });

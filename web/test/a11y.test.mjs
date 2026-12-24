@@ -141,6 +141,15 @@ describe('the spoken answer is the card answer', () => {
     const m = { road: 'A1', whenLabel: 'za 21 nov', mode: 'auto', answer: answer('onbekend', answerMod.BEYOND_HORIZON_HEADLINE), total: 4 };
     assert.equal(answerAnnouncement(m), "A1, voor auto's, za 21 nov: Voor deze datum is nog niets gepubliceerd.");
   });
+
+  // 2026-12-24: the pattern that drops a closing full stop was /[.s]+$/, so it ate the last "s" too
+  // and a screen reader heard "richting Goe".
+  it('a headline that ends in an s keeps it', () => {
+    const answer = { level: 'rijbaan', headline: 'Dicht in één richting, richting Goes', specifics: [], moreCount: 0, hidden: [] };
+    assert.equal(answerAnnouncement({ road: 'A58', mode: 'auto', whenLabel: 'nu', total: 1, answer }), "A58, voor auto's, nu: Dicht in één richting, richting Goes.");
+    const dotted = { ...answer, headline: 'Voor deze datum is nog niets gepubliceerd. ' };
+    assert.equal(answerAnnouncement({ road: 'A58', mode: 'auto', whenLabel: 'nu', total: 1, answer: dotted }), "A58, voor auto's, nu: Voor deze datum is nog niets gepubliceerd.");
+  });
 });
 
 describe('list rows and the list cap (toeg-13, toeg-11)', () => {

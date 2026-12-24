@@ -16,10 +16,11 @@
  *   work on a parallel N-road 900 m away.
  *
  *   An item without a road number counts when it lies within the radius AND its text names the
- *   bridge, an alias or the bridge's road number ("A10, Amsterdam"), or when it names the bridge
- *   within NO_ROAD_NAME_MAX_KM. Distance alone is not enough there: next to a motorway bridge the
- *   items without a road number are the streets of the town underneath (18 of them within 1,2 km
- *   of the A15 bridge over the Merwedekanaal on 2026-11-04), which do not close the bridge.
+ *   bridge, an alias or the bridge's road number ("afrit 24 van de A27 dicht"), or when it names the
+ *   bridge within NO_ROAD_NAME_MAX_KM. Distance alone is not enough there: next to a motorway bridge
+ *   the items without a road number are the streets of the town underneath (18 of them within 1,2 km
+ *   of the A15 bridge over the Merwedekanaal on 2026-11-04), which do not close the bridge. Nor is a
+ *   title the geocoder made of such a street ("A10, Amsterdam"): those are nobody's words.
  *
  * Pure; unit-tested in web/test/bridge-select.test.mjs.
  */
@@ -143,8 +144,28 @@ export function distanceToGeometryKm(g: ItemGeometry, point: [number, number]): 
 
 /** The texts of a melding that can name a bridge: title, description, from and to. */
 function itemText(item: ForecastItem): string {
+  return joinTexts([item.f.properties.title, ...detailTexts(item)]);
+}
+
+function detailTexts(item: ForecastItem): (string | undefined)[] {
   const d = item.d ?? null;
-  return normalizeText([item.f.properties.title, d?.desc, d?.from, d?.to].filter(Boolean).join(' \n ')).replace(/\s+/g, ' ');
+  return [d?.desc, d?.from, d?.to];
+}
+
+function joinTexts(texts: readonly (string | undefined)[]): string {
+  return normalizeText(texts.filter(Boolean).join(' \n ')).replace(/\s+/g, ' ');
+}
+
+/**
+ * "A10, Amsterdam", "Weg bij de A10, Amsterdam": the title of a local report next to a numbered
+ * road, made by the pipeline from the name the geocoder gives that spot (pipeline/src/title.js).
+ */
+const GEOCODED_ROAD_TITLE_RE = /^(?:weg bij de )?[AN]\d{1,3}(?:,.*)?$/i;
+
+/** The texts in which the publisher itself can name the road. */
+function ownWords(item: ForecastItem): string {
+  const title = item.f.properties.title;
+  return joinTexts([GEOCODED_ROAD_TITLE_RE.test(title.trim()) ? undefined : title, ...detailTexts(item)]);
 }
 
 const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -203,7 +224,7 @@ export function bridgeMatch(item: ForecastItem, profile: BridgeProfile): BridgeM
     return named && (km <= NAME_MAX_KM || !Number.isFinite(km)) ? 'naam' : null;
   }
   if (named && km <= NO_ROAD_NAME_MAX_KM) return 'naam';
-  if (km <= profile.radiusKm && textNamesRoad(text, profile.road)) return 'afstand';
+  if (km <= profile.radiusKm && textNamesRoad(ownWords(item), profile.road)) return 'afstand';
   return null;
 }
 

@@ -52,10 +52,25 @@ test('fallback chain: "straat, woonplaats" when no VILD name is known', () => {
   assert.equal(buildTitle({ place: 'Breda', causeDesc: 'Asfaltwerk', cat: 'werk' }), 'Asfaltwerk, Breda');
 });
 
+// 2026-12-24: twelve local reports next to a motorway read "A12, Zevenaar" or "A16, Rotterdam",
+// because the geocoder calls the nearest street "A12". Only Rijkswaterstaat closes a motorway
+// (roads.js drops the number for that reason), so in a list of closures that title said the
+// motorway itself was shut: "Is er morgen een weg dicht in Arnhem? Ja. A325 dicht".
+test('a local report next to a motorway is named "bij de A12", not as the motorway', () => {
+  const local = { place: 'Zevenaar', cat: 'afsluiting', sub: 'carriagewayClosures' };
+  assert.equal(buildTitle({ ...local, street: 'A12' }), 'Weg bij de A12, Zevenaar');
+  assert.equal(buildTitle({ ...local, street: 'A325', place: undefined }), 'Weg bij de A325');
+  // With a road number the measure IS on that road, and a street with a number keeps its name.
+  assert.equal(buildTitle({ ...local, road: 'N325', street: 'N325', from: 'Arnhem' }), 'N325 · Arnhem');
+  assert.equal(buildTitle({ ...local, street: 'Plein 1944', place: 'Nijmegen' }), 'Plein 1944, Nijmegen');
+});
+
 test('fallback chain: causeDescription, then the type label (with place when known)', () => {
   assert.equal(buildTitle({ causeDesc: 'Asfalteringswerkzaamheden, , PCMN-Z', cat: 'werk' }), 'Asfalteringswerkzaamheden, PCMN-Z');
-  assert.equal(buildTitle({ cat: 'werk', sub: 'resurfacingWork', place: 'Breda' }), 'Asfalteringswerkzaamheden in Breda');
-  assert.equal(buildTitle({ cat: 'werk', sub: 'resurfacingWork' }), 'Asfalteringswerkzaamheden');
+  assert.equal(buildTitle({ cat: 'werk', sub: 'resurfacingWork', place: 'Breda' }), 'Werkzaamheden aan het wegdek in Breda');
+  assert.equal(buildTitle({ cat: 'werk', sub: 'resurfacingWork' }), 'Werkzaamheden aan het wegdek');
+  // The code stands for cranes and building sites; next to nothing with it is above the road.
+  assert.equal(buildTitle({ cat: 'werk', sub: 'overheadWorks', place: 'Breda' }), 'Bouw- of hijswerkzaamheden in Breda');
   // sub type label wins over the category label
   assert.equal(buildTitle({ cat: 'afsluiting', sub: 'roadClosed' }), 'Weg afgesloten');
   assert.equal(buildTitle({ cat: 'afsluiting' }), 'Afsluiting');

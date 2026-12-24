@@ -193,6 +193,21 @@ describe('impact labels', () => {
     assert.equal(subLabel('generalObstruction'), 'obstakel op de weg');
     assert.equal(subLabel('bridgeSwingInOperation'), 'brug open');
     assert.equal(subLabel('ietsNieuws'), null);
+    // The kind of work the wegbeheerder fills in: on 2026-12-24 1,274 closures carried one of these
+    // codes and the site said nothing about the work (searched as "wat gaan ze doen").
+    // Not the literal code: of the 396 texts with it 180 name a crane, a hoist or a building, 2 anything above the road.
+    assert.equal(subLabel('overheadWorks'), 'bouw- of hijswerk');
+    // Used for every opened road surface: 28 of 87 texts name cables or a sewer, 10 asphalt or paving.
+    assert.equal(subLabel('resurfacingWork'), 'werk aan het wegdek');
+    assert.equal(subLabel('installationWork'), 'installatiewerk');
+    assert.equal(subLabel('market'), 'markt');
+    assert.equal(subLabel('treeAndVegetationCuttingWork'), 'snoeiwerk');
+    assert.equal(subLabel('roadsideWork'), 'werk langs de weg');
+    assert.equal(subLabel('repairWork'), 'reparatie');
+    assert.equal(subLabel('sportsMeeting'), 'sportevenement');
+    // Says no more than the category does: no label.
+    assert.equal(subLabel('roadworks'), null);
+    assert.equal(subLabel('other'), null);
     assert.equal(subLabel(null), null);
     assert.equal(vehiclesLabel(['lorry', 'bicycle']), 'vrachtverkeer, fietsers');
     // An unknown DATEX type never reaches the page in English (2026-10-16).
@@ -299,7 +314,7 @@ describe('kindLabel: no sub that repeats or contradicts the pill (taal-2)', () =
 
   it('keeps what the pill does not say: contraflow, the kind of work, events, file and incident subs', () => {
     assert.equal(kindLabel('werk', 'contraflow'), 'Werkzaamheden · tegenverkeer');
-    assert.equal(kindLabel('werk', 'resurfacingWork'), 'Werkzaamheden · nieuw asfalt');
+    assert.equal(kindLabel('werk', 'resurfacingWork'), 'Werkzaamheden · werk aan het wegdek');
     assert.equal(kindLabel('evenement', 'festival'), 'Evenement · festival');
     assert.equal(kindLabel('file', 'stationaryTraffic'), 'stilstaand verkeer');
     assert.equal(kindLabel('werk', null), 'Werkzaamheden');
