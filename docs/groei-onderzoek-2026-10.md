@@ -96,7 +96,7 @@ Totaal: **3.620 kliks**, 62.100 vertoningen, CTR 5,8%, gemiddelde positie 7,7.
    | / | … (83) | **Wegwerkzaamheden Nederland – live kaart met afsluitingen** |
 
    Beschrijvingen: begin met de vraag ("Is de A2 dicht?"), geef het traject ("Luik – Empel") en eindig met "Elk kwartier bijgewerkt". Later met een telling, zoals bij Verkeer.app. Gebruik ook aliassen: Den Bosch, Den Haag.
-2. **robots.txt:** voeg `Disallow: /*?c=` en `/*?b=` toe. Nu linkt elke pagina naar unieke kaart-URL's: ruim 4.000 varianten van de homepage waar Google zijn crawltijd aan besteedt.
+2. **robots.txt:** voeg `Disallow: /*?c=` en `/*?b=` toe. Nu linkt elke pagina naar unieke kaart-URL's: ruim 4.000 varianten van de homepage waar Google zijn crawltijd aan besteedt. *(Teruggedraaid op 24 december 2026, zie `docs/google-herstel-2026-12.md`.)*
 3. **Afbeelding voor delen (og:image, 1200×630):** nu ziet iemand die een link deelt via WhatsApp of Facebook geen plaatje. Dit is ook nodig voor social.
 4. **Op de homepage een blok "Drukst bezocht"** met de top 12 gemeenten en wegen. Nu linkt de home naar maar 2 wegen en geen enkele gemeente.
 

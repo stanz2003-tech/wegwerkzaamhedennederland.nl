@@ -43,6 +43,20 @@ gebruikt het het eerste stuk van de titel, maar alleen als daar geen naam, numme
 contactgegeven in staat. Anders noemt het de weg of de plaats. Zo komt vrije tekst als "Tav
 <naam>. Volgend op ons plaatsbezoek …" er niet in. Grote getallen staan er met een punt: 1.487.
 
+## Oude kaartlinks niet meer geblokkeerd (24 december)
+
+Search Console telde op 21 december 5.321 links als `/?id=…` onder "Geïndexeerd, maar geblokkeerd
+door robots.txt". Dat zijn oude links naar een melding op de kaart. Google mocht ze niet openen en
+zag dus niet dat ze allemaal gewoon de kaart zelf zijn (canonical `/`).
+
+- De regels voor `?id=`, `?c=` en `?b=` zijn uit robots.txt gehaald. Google mag de links nu lezen en
+  kan ze samenvoegen met de homepage.
+- Er komen vanaf onze eigen pagina's geen nieuwe bij: die linken sinds 9 november met `#`.
+- Verwacht: het rapport loopt in de weken na 24 december leeg. De links kunnen eerst nog even
+  opduiken als "Alternatieve pagina met correcte canonieke tag". Dat is goed.
+- Er is geen bewijs dat deze links de daling van december veroorzaakten.
+- België en Engeland houden de regel: daar staan zulke links niet in Google.
+
 ## België
 
 Sinds 21 december geldt op wegwerkzaamhedenbelgie.be hetzelfde:

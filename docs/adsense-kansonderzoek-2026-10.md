@@ -382,6 +382,7 @@ Wat nog zwak is:
   openen om naar `?`, dus delen en terug werken zoals altijd. robots.txt blijft hetzelfde om
   crawltijd te sparen; de al bekende URL's verdwijnen vanzelf uit dit rapport. Niet op
   "Validatie starten" klikken: die URL's blijven bewust geblokkeerd.
+  *(Vervallen op 24 december 2026: de blokkade is weg, zie `docs/google-herstel-2026-12.md`.)*
 - **Geen advertenties op weg-pagina's zonder meldingen** (33 van de 550 N-wegen op 9 november),
   net als bij rustige plaatsen en bruggen. Ze blijven wel in Google.
 - **Logboek** bijgewerkt met 3, 4 en 9 november.

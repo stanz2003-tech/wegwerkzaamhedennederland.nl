@@ -36,7 +36,7 @@ import { collectStreets } from './lib/street-pages.mjs';
 import { previousStreetMemory } from './lib/street-redirects.mjs';
 import { ENTITY_MANIFEST_FILE, PAGE_TYPES, buildEntityManifest, buildModel, loadSite, outFileFor, renderPage, samplePages } from './lib/pages.mjs';
 import { copyLists } from './lib/lists.mjs';
-import { MAP_STATE_DISALLOW, buildAdsTxt, buildRobots, buildSitemaps } from './lib/sitemap.mjs';
+import { buildAdsTxt, buildRobots, buildSitemaps } from './lib/sitemap.mjs';
 
 const webRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const repoRoot = dirname(webRoot);
@@ -150,15 +150,13 @@ export function generate(opts) {
   const datedEntries = sitemapEntries.map((e) => (lastmodOf.has(e.path) ? { ...e, lastmod: lastmodOf.get(e.path) } : e));
   const sitemaps = buildSitemaps(datedEntries, { siteUrl: model.site.url, lastmod: today });
   for (const f of sitemaps) writeFile(join(outDir, f.name), f.xml);
-  // `/?id=…` deep links (one per roadwork, from every list) only reopen the map on one item and
-  // canonicalise to `/`; Google crawled them as redirects and spent its budget there instead of on
-  // the 3.900 content pages. Items also expire, so these URLs go stale by design.
-  // `?c=` (centre) and `?b=` (bounding box) are the "open de kaart" links on every entity page:
-  // over 4.000 variants of the homepage that Google crawled instead of the pages themselves.
-  // Since 2026-11-09 the pages link to the map with the state after `#` (`/#id=…`, ui/map-link.ts
-  // `mapHashHref`): Google saw the blocked links and listed some of them "geïndexeerd, maar
-  // geblokkeerd door robots.txt". The rules stay for the URLs Google already knows and shared links.
-  const disallow = [...(existsSync(join(outDir, 'data')) ? ['/data/'] : []), ...MAP_STATE_DISALLOW];
+  // Old map links (`/?id=…`, `/?c=…`, `/?b=…`: the map on one item, point or area) are open to
+  // crawlers on purpose. They answer with web/index.html, whose canonical is `/`, and Google only
+  // finds that when it may read them. From October to 2026-12-24 robots.txt blocked them to save
+  // crawl budget, and Google listed 5.321 of them unread ("Geïndexeerd, maar geblokkeerd door
+  // robots.txt"). The pages themselves link to the map with the state after `#` (ui/map-link.ts
+  // `mapHashHref`), so no new ones appear.
+  const disallow = existsSync(join(outDir, 'data')) ? ['/data/'] : [];
   writeFile(join(outDir, 'robots.txt'), buildRobots({ siteUrl: model.site.url, disallow }));
   // Which entity pages exist, for the map's place mode and its links (web/src/data/entity-pages.ts).
   writeFile(join(outDir, ENTITY_MANIFEST_FILE), JSON.stringify(buildEntityManifest(model)));
