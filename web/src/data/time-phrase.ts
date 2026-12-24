@@ -409,20 +409,33 @@ export function phraseIn(item: ForecastItem, mode: VehicleMode, from: number, to
   return phraseInAny([item], mode, from, to);
 }
 
+/** When a street that is shut until `end` really opens: another of its meldingen can take over that same minute. */
+function opensAt(street: readonly ForecastItem[], mode: VehicleMode, end: number, level: 'dicht' | 'rijbaan'): number {
+  let until = end;
+  while (Number.isFinite(until)) {
+    const next = Math.max(until, ...street.flatMap((item) => closedStretches(item, mode, until, until + TOUCH_MS, level).map((s) => s.end)));
+    if (next <= until + TOUCH_MS) break;
+    until = next;
+  }
+  return until;
+}
+
 /**
  * The same for the meldingen of one street together: the times of all of them that carry the
  * heaviest level, in order. Letting one of them speak for the street named a closure of 4 January
  * for a street that shut that same night, and "tot zo 3 jan 16:00" for one that shut again an hour
- * later (2026-12-24).
+ * later (2026-12-24). `street` also holds the meldingen outside the window: one of them can keep
+ * the street shut after it ("09:00–12:00" for a morning, while the next one ran until 19:00).
  */
-export function phraseInAny(items: readonly ForecastItem[], mode: VehicleMode, from: number, to: number): string {
+export function phraseInAny(items: readonly ForecastItem[], mode: VehicleMode, from: number, to: number, street: readonly ForecastItem[] = items): string {
   const judged = items.map((item) => ({ item, level: itemVerdict(item, mode, undefined, { from, to }).level }));
   const level = VERDICT_SEVERITY.find((l) => judged.some((x) => x.level === l)) ?? 'nvt';
   if (level === 'nvt' || level === 'geen') return '';
   const heaviest = judged.filter((x) => x.level === level).map((x) => x.item);
   const knownUntil = Math.min(...heaviest.map((item) => toMs(item.d?.tlTo ?? null)).filter(Number.isFinite));
   const unknownTail = knownUntil < to;
-  const merged = mergeStretches(heaviest.flatMap((item) => windowStretches(item, mode, from, to, level)));
+  const inWindow = mergeStretches(heaviest.flatMap((item) => windowStretches(item, mode, from, to, level)));
+  const merged = level === 'dicht' || level === 'rijbaan' ? mergeStretches(inWindow.map((s) => ({ start: s.start, end: opensAt(street, mode, s.end, level) }))) : inWindow;
   if (merged.length === 0) return unknownTail ? `na ${dayTimeLabel(knownUntil)} nog niet bekend` : '';
   if (merged.some((s) => s.start <= from + TOUCH_MS && s.end >= to - TOUCH_MS)) return wholeWindowLabel(from, to);
   const parts = merged.map((s) => stretchLabel(s, from, to));

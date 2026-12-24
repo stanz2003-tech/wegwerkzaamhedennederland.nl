@@ -10,10 +10,10 @@
  * Pure; unit-tested in web/test/answer.test.mjs with the fixture roads.
  */
 import { compareByImpact } from './filter';
-import { closedBothWays, selectWhen, type AnsweredItem, type ForecastItem, type When } from './forecast';
+import { closedBothWays, itemVerdict, selectWhen, type AnsweredItem, type ForecastItem, type When } from './forecast';
 import { streetKey } from './street';
-import { toMs } from './time';
-import { phraseInAny, streetPhraseAt } from './time-phrase';
+import { MS, toMs } from './time';
+import { closedStretches, phraseInAny, streetPhraseAt } from './time-phrase';
 import { PERIOD_HINT, VERDICT_META, VERDICT_SEVERITY, countLevels, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
 
 export interface AnswerSubject {
@@ -311,6 +311,39 @@ function streetKeyOf(item: ForecastItem): string | null {
   return key;
 }
 
+/**
+ * Which meldingen are about the same piece of road: those of one street, or of one stretch and
+ * direction of a numbered road. Null when the title names no place.
+ */
+function sameRoadKey(subject: AnswerSubject): (item: ForecastItem) => string | null {
+  return (item) => {
+    const p = item.f.properties;
+    if (p.road) return `${p.road}|${p.title}|${p.woonplaats ?? p.gemeente ?? ''}|${item.d?.to ?? ''}`;
+    // A street page is about one street, whatever its meldingen are called.
+    return subject.kind === 'straat' ? subject.name : streetKeyOf(item);
+  };
+}
+
+/**
+ * Of the meldingen on one piece of road, the ones that can keep it shut after `item`. On a numbered
+ * road not another one that shuts it in the same way at `at`: under one title the two can be about
+ * its two directions, each with its own end.
+ */
+function successorsOf(item: ForecastItem, group: readonly ForecastItem[], mode: VehicleMode, at: number): readonly ForecastItem[] {
+  if (!item.f.properties.road) return group;
+  const { level } = itemVerdict(item, mode, at);
+  const isTwin = (o: ForecastItem): boolean => itemVerdict(o, mode, at).level === level && closedStretches(o, mode, at, at + MS.minute).length > 0;
+  return group.filter((o) => o === item || !isTwin(o));
+}
+
+/** "Tot wanneer?" for one closure among the meldingen of a page, in the words of the answer. */
+export function closureUntil(item: ForecastItem, items: readonly ForecastItem[], mode: VehicleMode, at: number, subject: AnswerSubject): string {
+  const keyOf = sameRoadKey(subject);
+  const key = keyOf(item);
+  const group = key === null ? [item] : items.filter((o) => keyOf(o) === key);
+  return streetPhraseAt(item, successorsOf(item, group, mode, at), mode, at);
+}
+
 /** The items per key, in input order; one without a key is a group of its own. */
 function groupBy<T>(list: readonly T[], keyOf: (x: T) => string | null): Map<string | T, T[]> {
   const out = new Map<string | T, T[]>();
@@ -326,9 +359,10 @@ function groupBy<T>(list: readonly T[], keyOf: (x: T) => string | null): Map<str
 /**
  * The lines of the answer, worst first. One street is one line per level, whatever number of
  * meldingen shut it: `closureTime` words its time over all of them. Working hours or a direction
- * that hold for one of them only are left out, next to that time they would read as its hours.
+ * that hold for one of them only are left out, next to that time they would read as its hours;
+ * `ownTime` is the time of the melding by itself, null when that is not worth comparing.
  */
-function answerLines(ordered: readonly AnsweredItem[], subject: AnswerSubject, closureTime: (x: AnsweredItem) => string): string[] {
+function answerLines(ordered: readonly AnsweredItem[], subject: AnswerSubject, closureTime: (x: AnsweredItem) => string, ownTime: (x: AnsweredItem) => string | null): string[] {
   const keyOf = (x: AnsweredItem): string | null => {
     const street = isClosed(x) ? streetKeyOf(x.item) : null;
     return street === null ? null : `${street}|${x.verdict.level}|${placeLabel(x, subject)}`;
@@ -338,7 +372,8 @@ function answerLines(ordered: readonly AnsweredItem[], subject: AnswerSubject, c
     if (!isClosed(x)) return specificLine(x, subject);
     const time = closureTime(x);
     const isShared = parts.every((o) => o.verdict.detail === x.verdict.detail);
-    const detail = !isShared ? undefined : COVERS_MORE_RE.test(time) ? withoutHours(x.verdict.detail) : x.verdict.detail;
+    const coversMore = COVERS_MORE_RE.test(time) || (ownTime(x) ?? time) !== time;
+    const detail = !isShared ? undefined : coversMore ? withoutHours(x.verdict.detail) : x.verdict.detail;
     return specificLine({ ...x, verdict: { level: x.verdict.level, label: x.verdict.label, ...(detail ? { detail } : {}) } }, subject, time);
   };
   return uniqueLines([...groupBy(ordered, keyOf).values()].map(lineOf).filter((line) => line !== ''));
@@ -352,19 +387,19 @@ function withoutHours(detail: string | undefined): string {
   return (detail ?? '').split(' · ').filter((part) => part !== PERIOD_HINT && !/^(?:elke (?:nacht|dag)|alleen) /.test(part)).join(' · ');
 }
 
-/** How a closure is timed: with its street's other meldingen, for the asked moment or window. */
+/** How a closure is timed: with the other meldingen on its piece of road, for the asked moment or window. */
 function closureTimer(items: readonly ForecastItem[], closed: readonly AnsweredItem[], mode: VehicleMode, when: When, subject: AnswerSubject): (x: AnsweredItem) => string {
-  // A street page is about one street, whatever its meldingen are called.
-  const streetOf = (item: ForecastItem): string | null => (subject.kind === 'straat' && !item.f.properties.road ? subject.name : streetKeyOf(item));
-  if (when.kind === 'window') {
-    const keyOf = (x: AnsweredItem): string => `${streetOf(x.item) ?? x.item.f.properties.id}|${x.verdict.level}`;
-    const parts = groupBy(closed, keyOf);
-    return (x) => phraseInAny((parts.get(keyOf(x)) ?? [x]).map((o) => o.item), mode, when.from, when.to);
-  }
+  const keyOf = sameRoadKey(subject);
   // Also the meldingen that have yet to start: one of them can take over before the first ends.
-  const shut = new Set(closed.map((x) => streetOf(x.item)));
-  const streets = groupBy(items.filter((item) => shut.has(streetOf(item))), streetOf);
-  return (x) => streetPhraseAt(x.item, streets.get(streetOf(x.item) ?? x.item) ?? [x.item], mode, when.at);
+  const shut = new Set(closed.map((x) => keyOf(x.item)));
+  const groups = groupBy(items.filter((item) => shut.has(keyOf(item))), keyOf);
+  const groupOf = (item: ForecastItem): readonly ForecastItem[] => groups.get(keyOf(item) ?? item) ?? [item];
+  if (when.kind === 'window') {
+    const levelKey = (x: AnsweredItem): string => `${keyOf(x.item) ?? x.item.f.properties.id}|${x.verdict.level}`;
+    const parts = groupBy(closed, levelKey);
+    return (x) => phraseInAny((parts.get(levelKey(x)) ?? [x]).map((o) => o.item), mode, when.from, when.to, groupOf(x.item));
+  }
+  return (x) => streetPhraseAt(x.item, successorsOf(x.item, groupOf(x.item), mode, when.at), mode, when.at);
 }
 
 /**
@@ -435,7 +470,8 @@ export function answerFor(
   const unknown = sel.items.length === 0 && beyondHorizon;
   const timer = lazy(() => closureTimer(items, closed, mode, when, subject));
   const lineTimer = lazy(() => lineClosureTimer(items, closed, mode, when, subject, timer()));
-  const lines = lazy(() => answerLines(ordered, subject, (x) => lineTimer()(x)));
+  const ownTime = (x: AnsweredItem): string | null => (when.kind === 'window' ? phraseInAny([x.item], mode, when.from, when.to) : null);
+  const lines = lazy(() => answerLines(ordered, subject, (x) => lineTimer()(x), ownTime));
   const headline = lazy(() => (unknown ? BEYOND_HORIZON_HEADLINE : headlineFor(ordered, sel.worst, subject)));
   const top = ordered[0];
 

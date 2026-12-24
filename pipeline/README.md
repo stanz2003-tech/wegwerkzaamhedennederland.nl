@@ -285,6 +285,28 @@ Two things follow from that, measured on the feeds of 2026-10-12 17:15
    dicht 145, hinder → rijbaan 124, other 21), **none lighter**. The A15
    Gorinchem–Deil night closures and 483 Melvin items no longer say "doorrijden
    mogelijk".
+   Since 2026-12-24 the words are read more closely, in both directions. Many
+   Rijkswaterstaat night closures and some municipal ones have no closure record,
+   only a sentence and a detour record:
+   * the road by its own number counts ("De A10 is dicht", "A2 dicht tussen Urmond
+     en Born", "Nachtafsluiting A50HRL", `ownRoadClosed()`), and a street without a
+     number next to "Spoed afsluiting" or "Wegafsluiting" (`streetClosed()`);
+   * a sentence about a ramp, a junction, a connector, a parallel carriageway, a
+     lane or one kind of traffic does not close the road ("Afrit Urmond is dicht"
+     shut the A2 for five days), unless it names the road too or the stretch
+     between two of them; nor does a sentence about another numbered road when the
+     works lie on a connector to it;
+   * an A-road that is "volledig afgesloten" is shut in the direction of the
+     melding, not in both, unless the text says so;
+   * "nachtelijke afsluitingen" over a window of days closes the nights, not the
+     days (`src/nights.js`);
+   * a heavier verdict only passes from one melding to a related one on the same
+     road (`src/rollup.js`; A50 and N50 are one road, A2 and N2 are not).
+
+   Replay of the September 2026 feeds with a horizon of 120 days: 20 items heavier
+   (hinder → dicht 7, hinder → rijbaan 10, rijbaan → dicht 3), 71 lighter, of which
+   59 rijbaan → hinder: ramps, connectors, parallel carriageways and roads that were
+   shut because the road they cross was.
 2. **Everything else is explained, not changed.** Reading the text the other
    way (cycle path → not for cars) was removed on 2026-09-21 because it told
    drivers they could pass closed streets. Instead `annotateConsistency()` runs

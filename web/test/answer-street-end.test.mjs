@@ -252,3 +252,49 @@ describe('a street with several meldingen', () => {
     assert.equal(answerFor([known, evening], 'auto', sunday, gemeente, NOW).timePhrase, 'zo 3 jan 07:00–11:00, zo 3 jan 17:00–22:00, daarna nog niet bekend');
   });
 });
+
+/**
+ * N862, Klazienaveen (24 Dec 2026): "tot ma 4 jan 06:00", while the next melding of that stretch
+ * took over that same minute and ran until 15 February. A road had no successors at all.
+ */
+describe('a stretch of a numbered road that meldingen shut one after the other', () => {
+  const stretch = (id, start, end) => closure(id, 'N862 · Klazienaveen', end, { road: 'N862', gemeente: 'Emmen', woonplaats: 'Klazienaveen', start }, { gevolg: 'Weg dicht in beide richtingen' });
+  const first = stretch('n1', '2026-12-01T06:00:00Z', '2027-01-04T05:00:00Z');
+  const next = stretch('n2', '2027-01-04T05:00:00Z', '2027-02-15T05:00:00Z');
+  const pages = [{ kind: 'road', name: 'N862' }, { kind: 'gemeente', name: 'Emmen' }, { kind: 'woonplaats', name: 'Klazienaveen' }];
+
+  it('the end is that of the one that takes over', () => {
+    for (const page of pages) assert.equal(answerFor([first, next], 'auto', nu, page, NOW).timePhrase, 'een deel tot ma 15 feb 06:00', page.kind);
+  });
+
+  it('the day on which it takes over is one line, shut all day', () => {
+    const day = { kind: 'window', from: Date.parse('2027-01-03T23:00:00Z'), to: Date.parse('2027-01-04T22:59:59.999Z') };
+    const a = answerFor([first, next], 'auto', day, pages[0], NOW);
+    assert.equal(a.timePhrase, 'hele dag');
+    assert.deepEqual(a.specifics, ['Bij Klazienaveen: weg dicht · beide richtingen · hele dag']);
+  });
+
+  it('another stretch of the road is not its successor', () => {
+    const elsewhere = closure('n3', 'N862 · Emmen', '2027-02-15T05:00:00Z', { road: 'N862', gemeente: 'Emmen', woonplaats: 'Emmen', start: '2027-01-04T05:00:00Z' });
+    assert.equal(answerFor([first, elsewhere], 'auto', nu, pages[0], NOW).timePhrase, 'tot ma 4 jan 06:00');
+  });
+});
+
+describe('a closure that goes on after the part of the day that was asked', () => {
+  // Middenweg, Heerhugowaard (29 Dec 2026): "09:00–12:00" for a morning, shut until 19:00.
+  const morning = { kind: 'window', from: Date.parse('2026-12-29T05:00:00Z'), to: Date.parse('2026-12-29T10:59:59.999Z') };
+  const until12 = closure('o1', 'Banneweg, Gorinchem', '2026-12-29T11:00:00Z', { start: '2026-12-29T08:00:00Z' });
+
+  it('gets the end of the melding that takes over', () => {
+    const until19 = closure('o2', 'Banneweg, Gorinchem', '2026-12-29T18:00:00Z', { start: '2026-12-29T11:00:00Z' });
+    const a = answerFor([until12, until19], 'auto', morning, gemeente, NOW);
+    assert.equal(a.timePhrase, 'di 29 dec 09:00–19:00');
+    assert.deepEqual(a.specifics, ['Banneweg: weg dicht · di 29 dec 09:00–19:00']);
+  });
+
+  it('and only a start when that one lasts for weeks, without the hours of the first', () => {
+    const weeks = closure('o3', 'Banneweg, Gorinchem', '2027-02-15T05:00:00Z', { start: '2026-12-29T11:00:00Z' });
+    const hours = closure('o4', 'Banneweg, Gorinchem', '2026-12-31T11:00:00Z', { start: '2026-12-29T08:00:00Z', per: true }, { periods: [['2026-12-29T08:00:00Z', '2026-12-29T11:00:00Z'], ['2026-12-30T08:00:00Z', '2026-12-30T11:00:00Z'], ['2026-12-31T08:00:00Z', '2026-12-31T11:00:00Z']] });
+    assert.deepEqual(answerFor([hours, weeks], 'auto', morning, gemeente, NOW).specifics, ['Banneweg: weg dicht · vanaf di 29 dec 09:00']);
+  });
+});

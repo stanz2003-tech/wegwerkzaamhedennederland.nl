@@ -13,7 +13,7 @@
  *     and no longer the hours of the parts ("18:00–24:00" for that closure, review 2026-10-16).
  * Every level here comes from selectInWindow through data/forecast.ts; nothing is judged anew.
  */
-import { itemPlaceName, wherePhrase, type AnswerSubject } from '../data/answer';
+import { closureUntil, itemPlaceName, wherePhrase, type AnswerSubject } from '../data/answer';
 import {
   PAGE_STRIP_DAYS,
   constantIds,
@@ -28,7 +28,7 @@ import {
   type ForecastItem,
 } from '../data/forecast';
 import { MS } from '../data/time';
-import { daySpan, dayTimeLabel } from '../data/time-phrase';
+import { OPEN_END_PHRASE, daySpan, dayTimeLabel } from '../data/time-phrase';
 import { VERDICT_META, type VehicleMode, type VerdictLevel } from '../data/verdict';
 import { fmtWeekdayShort } from './format';
 import { dayLong } from './when-words';
@@ -58,7 +58,7 @@ export interface StripModel {
   cells: StripCellModel[];
   /** The every-day measures, heaviest first. */
   constants: ConstantItem[];
-  /** "Elke dag, de hele dag: rijbaan dicht bij Gorinchem (einde onbekend)", at most MAX_CONSTANT_LINES. */
+  /** "Elke dag, de hele dag: rijbaan dicht bij Gorinchem (einde niet opgegeven)", at most MAX_CONSTANT_LINES. */
   constantLines: string[];
   /** Every-day measures beyond the written-out lines. */
   moreConstants: number;
@@ -81,11 +81,17 @@ export function placesPhrase(rows: readonly AnsweredItem[], subject: AnswerSubje
   return others > 0 ? `${first} en ${others} ${others === 1 ? 'andere plek' : 'andere plekken'}` : first;
 }
 
-function constantLine(c: ConstantItem, item: ForecastItem | undefined, subject: AnswerSubject): string {
+/** The end of a closure in the words of the answer card above the strip; lighter work has the end of its own melding. */
+function constantUntil(c: ConstantItem, item: ForecastItem, items: readonly ForecastItem[], mode: VehicleMode, now: number, subject: AnswerSubject): string {
+  if (c.level === 'dicht' || c.level === 'rijbaan') return closureUntil(item, items, mode, now, subject);
+  const end = item.f.properties.end ? Date.parse(item.f.properties.end) : Number.NaN;
+  return Number.isFinite(end) ? `tot ${dayTimeLabel(end)}` : OPEN_END_PHRASE;
+}
+
+function constantLine(c: ConstantItem, item: ForecastItem | undefined, items: readonly ForecastItem[], mode: VehicleMode, now: number, subject: AnswerSubject): string {
   if (!item) return `Elke dag, de hele dag: ${lower(c.level)}`;
   const place = placeOf({ item, verdict: { level: c.level, label: VERDICT_META[c.level].label } }, subject);
-  const end = item.f.properties.end ? Date.parse(item.f.properties.end) : Number.NaN;
-  const until = Number.isFinite(end) ? `tot ${dayTimeLabel(end)}` : 'einde onbekend';
+  const until = constantUntil(c, item, items, mode, now, subject);
   return `Elke dag, de hele dag: ${lower(c.level)}${place ? ` ${place}` : ''} (${until})`;
 }
 
@@ -132,7 +138,7 @@ export function buildStripModel(items: readonly ForecastItem[], mode: VehicleMod
   return {
     cells: cells.map((cell) => cellModel(cell, items, kept, cell.worst === null ? null : edge, excluded, mode, now, subject)),
     constants,
-    constantLines: constants.slice(0, MAX_CONSTANT_LINES).map((c) => constantLine(c, byId.get(c.id), subject)),
+    constantLines: constants.slice(0, MAX_CONSTANT_LINES).map((c) => constantLine(c, byId.get(c.id), items, mode, now, subject)),
     moreConstants: Math.max(0, constants.length - MAX_CONSTANT_LINES),
   };
 }
