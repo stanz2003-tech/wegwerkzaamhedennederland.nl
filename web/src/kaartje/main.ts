@@ -69,9 +69,9 @@ async function loadCheckedAt(): Promise<Meta | null> {
 }
 
 /** Keyboard and screen-reader route to every melding: the map itself cannot be tabbed through. */
-function renderList(slug: string, features: readonly WidgetFeature[], now: number): void {
+function renderList(slug: string, features: readonly WidgetFeature[]): void {
   const items = features.map((f) => {
-    const label = labelFor(f, now);
+    const label = labelFor(f);
     const a = document.createElement('a');
     a.href = meldingHref(slug, f.properties.id);
     a.target = '_blank';
@@ -90,7 +90,7 @@ function render(slug: string, file: EntityFile, map: EntityMap | null): WidgetFe
   const now = Date.now();
   const features = widgetItems(file.items, now);
   map?.setItems(features);
-  renderList(slug, features, now);
+  renderList(slug, features);
   return features;
 }
 
@@ -153,7 +153,7 @@ async function main(): Promise<void> {
   attachTooltip(map.map, tipEl, {
     label: (id) => {
       const f = index.get(id);
-      return f ? labelFor(f, Date.now()) : null;
+      return f ? labelFor(f) : null;
     },
     open: (id) => openInNewTab(meldingHref(slug, id)),
   });

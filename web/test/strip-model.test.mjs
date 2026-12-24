@@ -44,8 +44,24 @@ describe('the strip with an open-ended closure (vooruit-2)', () => {
   const model = buildStripModel(items, 'auto', NOW, A27);
 
   it('names the every-day closure once, above the strip', () => {
-    assert.deepEqual(model.constantLines, ['Elke dag, de hele dag: dicht in één richting bij Gorinchem (einde onbekend)']);
+    assert.deepEqual(model.constantLines, ['Elke dag, de hele dag: dicht in één richting bij Gorinchem (einde niet opgegeven)']);
     assert.equal(model.moreConstants, 0);
+  });
+
+  it('an end that is years away names the year', () => {
+    const far = buildStripModel([item('zuwe', { imp: 'dicht', end: '2032-12-19T16:00:00Z', woonplaats: 'Hank' })], 'auto', NOW, A27);
+    assert.deepEqual(far.constantLines, ['Elke dag, de hele dag: weg dicht bij Hank (tot zo 19 dec 2032 17:00)']);
+  });
+
+  it('names the end the card names when another melding keeps the street shut', () => {
+    // Gouverneurslaan, Veenendaal (24 Dec 2026): "tot vr 29 jan" under a card that said 19 March.
+    const street = (id, end) => item(id, { imp: 'dicht', title: 'Gouverneurslaan, Veenendaal', road: undefined, woonplaats: 'Veenendaal', end });
+    const twice = [street('g1', '2026-10-29T16:00:00Z'), street('g2', '2026-12-18T16:00:00Z')];
+    const { constantLines } = buildStripModel(twice, 'auto', NOW, { kind: 'straat', name: 'Gouverneurslaan' });
+    assert.equal(constantLines[0], 'Elke dag, de hele dag: weg dicht Gouverneurslaan (een deel tot vr 18 dec 17:00)');
+    // Working times that are known for a part only: not the end of the whole melding.
+    const known = [item('k1', { imp: 'dicht', per: true, end: '2026-11-26T16:00:00Z', woonplaats: 'Hank' }, { id: 'k1', src: 'x', tlTo: '2026-10-23T22:00:00Z' })];
+    assert.deepEqual(buildStripModel(known, 'auto', NOW, A27).constantLines, ['Elke dag, de hele dag: weg dicht bij Hank (tot minstens za 24 okt 00:00, daarna nog niet bekend)']);
   });
 
   it('every cell keeps its heaviest verdict as headline and gets the constant top edge', () => {

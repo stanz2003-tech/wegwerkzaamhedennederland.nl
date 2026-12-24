@@ -10,7 +10,7 @@
  */
 import { parsePeriods, type Period } from './periods';
 import { parseTimeline, periodsFromTimeline } from './timeline';
-import { DAY_PARTS, MS, dayWindow, isActiveAt, localDateKey, overlapsWindow, startOfDay, type DayPart, type TimeSpan } from './time';
+import { DAY_PARTS, MS, dayWindow, isActiveAt, localDateKey, overlapsWindow, startOfDay, toMs, type DayPart, type TimeSpan } from './time';
 import type { Category, ItemDetail, ItemFeature } from './types';
 import { VERDICT_SEVERITY, countLevels, verdictFor, worseLevel, type VehicleMode, type Verdict, type VerdictLevel } from './verdict';
 
@@ -64,13 +64,14 @@ export function isActiveAtMoment(span: TimeSpan, periods: readonly Period[], at:
 /**
  * Touches the window [from, to]: overlaps it and, when periods are known, one period does too —
  * or the window reaches past `knownUntil`, where the item may still apply and the verdict will
- * say "nog niet bekend" rather than the item silently dropping out.
+ * say "nog niet bekend" rather than the item silently dropping out. What ends the moment the
+ * window starts is over (`overlapsWindow`).
  */
 export function touchesWindow(span: TimeSpan, periods: readonly Period[], from: number, to: number, knownUntilMs = Number.NaN): boolean {
   if (!overlapsWindow(span, from, to)) return false;
   if (periods.length === 0) return true;
   if (Number.isFinite(knownUntilMs) && to > knownUntilMs) return true;
-  return periods.some((p) => p.start <= to && p.end >= from);
+  return periods.some((p) => p.start <= to && p.end > from);
 }
 
 /**
@@ -109,6 +110,24 @@ export function itemVerdict(item: ForecastItem, mode: VehicleMode, at?: number, 
     ...(at !== undefined ? { now: at } : {}),
     ...(at === undefined && window ? { window } : {}),
   });
+}
+
+/** How far past its start a planned measure without an end is judged; the lists look as far ahead. */
+const OPEN_END_LOOK_MS = 30 * MS.day;
+
+/**
+ * What a measure that has yet to start is judged on: its own run, from start to end and no further
+ * than its working times are known (`tlTo`). Null once it runs: then the asked moment decides.
+ * Judged at the moment of reading, a weekend closure of next month read "Geen hinder · buiten
+ * werktijden" in the list "Gepland" (2026-12-24: 158 rows).
+ */
+export function aheadWindow(span: TimeSpan, at: number, tlTo?: string | null): { from: number; to: number } | null {
+  const from = toMs(span.start);
+  if (!Number.isFinite(from) || from <= at) return null;
+  const end = toMs(span.end);
+  const to = Number.isFinite(end) ? Math.max(end, from) : from + OPEN_END_LOOK_MS;
+  const known = toMs(tlTo);
+  return { from, to: Number.isFinite(known) && known > from ? Math.min(to, known - 1) : to };
 }
 
 /* ------------------------------ moment / window ------------------------------ */

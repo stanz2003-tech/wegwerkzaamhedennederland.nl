@@ -433,3 +433,185 @@ test('2026-11-12: all traffic sent over another motorway means this road is clos
   assert.equal(impactOf([WORK, reroute()], { cat: 'werk', roadType: 'lokaal', texts }).imp, 'hinder');
   assert.equal(impactOf([WORK], { cat: 'werk', roadType: 'A', road: 'A22', texts }).imp, 'onbekend');
 });
+
+test('2026-12-24: the road named by its own number as shut is closed, also when the detour is only in words', () => {
+  // Real RWS texts that read "Doorrijden mogelijk" under a title that says the opposite.
+  const at = (recs, road, texts) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road[0], road, texts, delay: 'betweenTenMinutesAndThirtyMinutes' });
+  const closed = { imp: 'rijbaan', by: 'tekst' };
+  assert.deepEqual(at([], 'A10', ['WK 02 - A10 Rechts Z->W dicht - wknd', 'De A10 is dicht. Er is een omleiding ingesteld.']), closed);
+  assert.deepEqual(at([reroute()], 'A2', ['Vierkant nachtafsluiting A2 HRL Urmond - Born', 'A2 dicht tussen Urmond en Born. Er is een omleiding ingesteld.']), closed);
+  assert.deepEqual(at([reroute()], 'A2', ['A2 richting Eindhoven dicht tussen knooppunt het Vonderen en Kelpen Oler. Verkeer wordt omgeleid.']), closed);
+  assert.deepEqual(at([], 'N7', ['De hoofdrijbaan is dicht. Er is een lokale omleiding ingesteld.']), closed);
+  assert.deepEqual(at([], 'A50', ['Nachtafsluiting A50HRL, verkeer wordt lokaal en via het hoofdwegennet omgeleid']), closed);
+  // The A7 is called N7 around Groningen: one road, two letters.
+  assert.deepEqual(at([], 'A7', ['Stremming N7 Westerbroek-knp Euvelgunne', 'De N7 is dicht. Er is een omleiding ingesteld.']), closed);
+});
+
+test('2026-12-24: "volledig afgesloten" on a motorway is the whole carriageway, not the other direction too', () => {
+  const at = (road, texts, recs = []) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road[0], road, texts });
+  // RWS01_SP466960 (A37, 30 Sep 2026): every record of the family is for one direction, and towards
+  // Hoogeveen one lane stayed open that night.
+  assert.deepEqual(at('A37', ['De A37 is volledig afgesloten. Er is een omleiding ingesteld bij aansluiting Zwartemeer.']), { imp: 'rijbaan', by: 'tekst' });
+  assert.equal(at('A12', ['De A12 is in beide richtingen volledig afgesloten. Er is een omleiding ingesteld.']).imp, 'dicht');
+  // An N-road mostly has one carriageway for both directions: the stricter reading stays.
+  assert.equal(at('N201', ['De N201 is volledig afgesloten. Er is een omleiding ingesteld.']).imp, 'dicht');
+  // With a detour record the reading of 12 November stays (N33, A9: both ways in the records too).
+  assert.equal(at('A9', ['De A9 is volledig afgesloten. Er zijn omleidingen ingesteld.'], [reroute()]).imp, 'dicht');
+});
+
+test('2026-12-24: more ways to say that this road is shut (September texts that read "Doorrijden mogelijk")', () => {
+  const at = (road, texts, recs = [reroute()]) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road[0], road, texts, delay: 'betweenThirtyMinutesAndOneHour' }).imp;
+  assert.equal(at('A59', ['Voor deze werkzaamheden dient de rijbaan geheel afgesloten te zijn']), 'rijbaan');
+  assert.equal(at('A59', ['Voor het asfalteren dient de A59 in beide richtingen te worden afgesloten tussen knooppunt Zonzeel, Hooipolder en aansluiting Waalwijk']), 'dicht');
+  assert.equal(at('A50', ['De A50 wordt afgesloten tussen aansluiting Ekkersrijt en aansluiting Veghel']), 'rijbaan');
+  assert.equal(at('N294', ['Verlengde weekendafsluiting N294']), 'rijbaan');
+  assert.equal(at('A27', ['De A27 is ter hoogte van knooppunt Hooipolder afgesloten']), 'rijbaan');
+  assert.equal(at('N2', ['Weekendafsluiting N2 kp de Hogt - kp Leenderheide']), 'rijbaan');
+  assert.equal(at('A9', ['A9 tussen Haarlem en Beverwijk dicht']), 'rijbaan');
+  assert.equal(at('A2', ['A2 Nachtafsluiting HRR Gronsveld - Eijsden']), 'rijbaan');
+  // Not the road: a lane, a parallel road, a connection, an exit or a crossing somewhere in the sentence.
+  for (const s of ['N201 tussen Loenen en Vreeland linkerrijstrook dicht', 'N201 tussen Loenen en Vreeland parallelweg dicht', 'N201 tussen Loenen en Vreeland verbinding met de N402 dicht', 'N201 tussen Loenen en Vreeland de afslag Loenen dicht', 'N201 ter hoogte van Loenen kruising met de Rijksstraatweg dicht', 'Voor het werk dient de N201 deels te worden afgesloten']) {
+    assert.equal(at('N201', [s]), 'hinder', s);
+  }
+});
+
+test('2026-12-24: a sentence about a ramp, a connector, a parallel carriageway or one kind of traffic closes no motorway', () => {
+  const at = (road, texts, recs = [reroute()]) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road[0], road, texts }).imp;
+  // Real September texts; the records said 0 of 3 lanes closed and the A2 read shut for five days.
+  assert.equal(at('A2', ['Afrit Urmond is dicht']), 'hinder');
+  assert.equal(at('A2', ['Toerit Born ri. Maastricht is dicht']), 'hinder');
+  assert.equal(at('A15', ['De parallelrijbaan van de A15 is dicht']), 'hinder');
+  assert.equal(at('A35', ['De verbindingsboog van de A35 naar de A1 is dicht']), 'hinder');
+  // The road named next to the ramp is the road.
+  for (const s of ['Afrit Barnveld en de A30 is dicht', 'Toerit Barnveld en A30 zijn dicht', 'Toerit Barnveld en de hoofdrijbaan zijn dicht', 'Afrit Barnveld dicht, ook de A30 is dicht']) assert.equal(at('A30', [s]), 'rijbaan', s);
+  // The own-road wording: made-up sentences with a detour in words only, so nothing else is reported.
+  const words = (road, s) => at(road, [`${s}. Verkeer wordt omgeleid.`], []);
+  for (const [road, s] of [['A1', 'A1 richting Amsterdam linkerrijstrook dicht'], ['A27', 'A27 richting Breda verbinding A58 dicht'], ['N201', 'N201 richting Hilversum afslag Loenen dicht'], ['N201', 'N201 afgesloten tussen de Randweg en de Dorpsstraat voor fietsers']]) assert.equal(words(road, s), 'onbekend', s);
+  // Words that do not name another part of the road leave it shut: the melding may run for exactly that day.
+  for (const s of ['N201 dicht op 3 november', 'N201 afgesloten tot 3 november', 'N201 richting Hilversum dicht, toerit Loenen ook']) assert.equal(words('N201', s), 'rijbaan', s);
+});
+
+test('review 2026-12-24: a ramp, connector or junction in any wording closes no motorway, the road between two of them does', () => {
+  const at = (road, s, recs = [reroute()]) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road[0], road, texts: [`${s}. Er is een omleiding ingesteld.`] }).imp;
+  const passable = [
+    ['A73', 'De verbindingsweg A73 vanuit Nijmegen naar de A2 richting Maastricht is dicht'], // RWS01_SP462262, September 2026
+    ['A2', 'De toeritten Urmond zijn dicht'],
+    ['A2', 'De toeritten Urmond zijn afgesloten'],
+    ['A2', 'De verbindingswegen zijn dicht'],
+    ['A17', 'Aansluiting 25 Zevenbergen is afgesloten, verkeer wordt omgeleid via de A16'],
+    ['A15', 'De parallelrijbaan van de A15 van knooppunt Ridderkerk tot knooppunt Vaanplein is dicht'],
+    ['A15', 'A15 richting Nijmegen toeritten dicht'],
+    ['A15', 'A15 vanuit Gorinchem naar de A27 dicht'],
+    ['A2', 'A2 richting Utrecht aansluiting 29 dicht'],
+    ['A2', 'A2 richting Utrecht is niet meer dicht'],
+    ['A2', 'A2 dicht, 1 rijstrook beschikbaar'],
+    ['A2', 'A2 dicht, verkeer over 1 rijstrook'],
+    ['A4', 'Nachtafsluiting A4 H-boog Badhoevedorp - Amstelveen'],
+    ['A2', 'Nachtafsluiting A2 afrit Echt - Born'],
+    ['A15', 'Nachtafsluiting A15 Botlekbrug'],
+  ];
+  for (const [road, s] of passable) assert.equal(at(road, s), 'hinder', s);
+  // Never "Doorrijden mogelijk" for these: the ramp or junction is only where the closure begins or ends.
+  const shut = [
+    ['A2', 'Aansluiting Urmond tot aansluiting Born is dicht'],
+    ['A2', 'De A2 afrit 45 tot en met 47 is dicht'],
+    ['A2', 'De A2 is tussen afrit 45 en afrit 47 afgesloten'],
+    ['A2', 'A2 van aansluiting Urmond tot aansluiting Born afgesloten'],
+    ['A2', 'A2 ter hoogte van afrit Echt dicht'],
+    ['A2', 'De A2 richting Maastricht vanaf aansluiting Urmond dicht'],
+    ['A2', 'Nachtafsluiting A2 Urmond - Born'],
+    ['A2', 'A2 richting Eindhoven volledig afgesloten, voor vrachtverkeer geldt een aparte route'],
+    ['A27', 'A27 HRR dicht, 2 van de 2 rijstroken dicht'],
+  ];
+  for (const [road, s] of shut) assert.equal(at(road, s), 'rijbaan', s);
+});
+
+test('2026-12-24: a tube that takes the traffic of both directions is no closed tunnel', () => {
+  const work = (texts) => impactOf([WORK, reroute()], { cat: 'werk', roadType: 'A', road: 'A10', texts }).imp;
+  assert.equal(work(['Zeeburgertunnel Westbuis dicht. Tegenverkeer in de Oostbuis.']), 'hinder');
+  assert.equal(work(['Zeeburgertunnel Westbuis dicht. Beide richtingen door de Oostbuis.']), 'hinder');
+  assert.equal(work(['Zeeburgertunnel Westbuis dicht. Verkeer wordt omgeleid via de Coentunnel.']), 'rijbaan');
+});
+
+test('2026-12-24: the word "omgeleid" does not back a stretch in which the detour record is not in force', () => {
+  // A melding of three months whose detour, and closure, is one weekend in January.
+  const ctx = { cat: 'werk', roadType: 'N', road: 'N294', texts: ['De N294 is dicht. Verkeer wordt omgeleid.'] };
+  const all = [WORK, reroute()];
+  assert.equal(impactOf(all, { ...ctx, allRecords: all }).imp, 'rijbaan');
+  assert.notEqual(impactOf([WORK], { ...ctx, allRecords: all }).imp, 'rijbaan');
+  assert.equal(impactOf([WORK], { ...ctx, allRecords: [WORK] }).imp, 'rijbaan', 'without a detour record the words are all there is');
+});
+
+test('2026-12-24: a street the publisher calls shut, next to a detour record, is shut', () => {
+  const street = (texts, recs = [reroute()], road) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road ? 'N' : 'lokaal', road, texts, delay: 'upToTenMinutes' });
+  // Live on 24 Dec 2026 as "Doorrijden mogelijk": Kostverlorenstraat (Zandvoort), Oostvest (Haarlem), Stiens, Doorn.
+  for (const s of ['Spoed afsluiting i.v.m. risico inzakken riool', 'Wegafsluiting', 'Omleiding wegens afsluiting weg', 'Afsluiting ivm rioolwerkzaamheden', 'Afsluiting van de weg voor al het verkeer']) {
+    assert.deepEqual(street([s]), { imp: 'dicht', by: 'tekst' }, s);
+  }
+  // Another part of the street, one kind of traffic, hours, or a closure that is lifted or denied.
+  for (const s of ['Afsluiting rijwielpad', 'Afsluiting vrachtverkeer Wintelre', 'Afsluiting park Beverwaard', 'Afsluiting P plaats', 'Afsluiting halve weg', 'Afsluiting oprit', 'Afsluiting voor fietsers', 'Afsluiting van 20.00 tot 05.00 uur', 'Afsluiting en rijstrookafzetting vervallen op 26 mei', 'Er is geen afsluiting van de weg']) {
+    assert.equal(street([s]).imp, 'hinder', s);
+  }
+  assert.equal(street(['Wegafsluiting'], []).imp, 'hinder', 'words alone are not enough on a street');
+  // With Melvin's label next to the words, the label is the reason the site quotes: it is the clearer one.
+  const label = { cat: 'werk', roadType: 'lokaal', gevolg: 'weg dicht in beide richtingen', texts: ['Afsluiting beide richtingen'] };
+  assert.deepEqual(impactOf([WORK, reroute()], label), { imp: 'dicht', by: 'gevolg' });
+  assert.equal(street(['Wegafsluiting'], [reroute()], 'N201').imp, 'hinder', 'a numbered road has its own wording');
+});
+
+test('2026-12-24: a sentence that shuts another numbered road does not close this one', () => {
+  // The works on the A58 lie on the connector to the closed N57 (RWS01_SP465601, 28 Sep 2026).
+  const dampoort = ['Dampoort Aquaduct dicht. N57 in beide richtingen afgesloten.'];
+  const at = (road, texts, mainSide) => impactOf([WORK, reroute()], { cat: 'werk', roadType: road[0], road, texts, mainSide }).imp;
+  assert.equal(at('A58', dampoort, ['verbinding']), 'hinder');
+  assert.equal(at('A15', ['De A24 richting Hoek van Holland is afgesloten'], ['verbinding']), 'hinder');
+  assert.equal(at('N57', dampoort, ['verbinding']), 'dicht', 'its own number');
+  assert.equal(at('A58', dampoort, undefined), 'dicht', 'works on the main carriageway: the stricter reading');
+  // Words that name no other road stay about this one: the Velsertunnel is filed as a closed slip road.
+  for (const s of ['Verkeer richting het Zuiden wordt omgeleid via de A9 links Wijkertunnel', 'Velsertunnel afgesloten', 'De hoofdrijbaan is dicht', 'De tunnel is volledig afgesloten']) assert.notEqual(at('A22', [s], ['oprit']), 'hinder', s);
+});
+
+test('2026-12-24: what the own-road wording must not close', () => {
+  const at = (road, texts, recs = [reroute()]) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road[0], road, texts, delay: 'upToTenMinutes' }).imp;
+  // No word about a detour: "N35 HRR dicht" stood on a melding of four months of single nights.
+  assert.equal(at('N35', ['N35 HRR dicht'], []), 'hinder');
+  // Another road, a ramp, a connector, a parallel carriageway, one kind of traffic, "near".
+  assert.equal(at('A8', ['A7 tussen Zaandam en Wijdewormer dicht, omleiding via de A8 - N246 - N244']), 'hinder');
+  assert.equal(at('A2', ['A2 HRR afrit Echt (45) dicht, verkeer wordt omgeleid']), 'hinder');
+  assert.equal(at('A27', ['In knooppunt Almere is de verbinding van de A27 vanuit Utrecht naar de A6 richting Lelystad dicht. Verkeer wordt omgeleid.']), 'hinder');
+  assert.equal(at('A27', ['Parallelbaan A27 en Verbindingsweg richting A15 Rotterdam dicht, omleiding via af- en toerit Arkel']), 'hinder');
+  assert.equal(at('A27', ['A27 dicht voor vrachtverkeer. Er is een omleiding ingesteld.']), 'hinder');
+  assert.equal(at('N360', ['N360 dicht bij Bedum, verkeer wordt omgeleid']), 'hinder');
+  assert.equal(at('N272', ['N272 weekendafsluiting (A73 afrit Boxmeer)']), 'hinder');
+  assert.equal(at('A2', ['Nachtafsluiting A2 HRL afrit Echt, verkeer wordt omgeleid']), 'hinder');
+  assert.equal(at('A2', ['A2 HRL Deil-Everdingen twee rijstroken afgesloten in WBU']), 'hinder');
+  // The N2 runs beside the A2 at Eindhoven: a road of its own.
+  assert.equal(at('A2', ['De N2 is dicht. Er is een omleiding ingesteld.'], []), 'hinder');
+  // A clock time: the records know the hours better.
+  assert.equal(at('N201', ['N201 dicht van 21.00 tot 05.00 uur, verkeer wordt omgeleid']), 'hinder');
+  // The bridge is shut, the road goes on through the tunnel.
+  assert.equal(at('A15', ['De Botlekbrug richting Rotterdam is gestremd voor alle verkeer. Overig verkeer wordt omgeleid via de Botlektunnel.', 'A15 Re Botlekbrug nachtafsluiting(Contra)']), 'hinder');
+});
+
+test('2026-12-24: a tunnel whose name and "dicht" have the road or the tube in between', () => {
+  const work = (texts, recs = [reroute()]) => impactOf([WORK, ...recs], { cat: 'werk', roadType: 'A', road: 'A58', texts }).imp;
+  assert.equal(work(['Vlaketunnel (A58) dicht.', 'SLOT | Vlaketunnel HRL dicht']), 'rijbaan');
+  assert.equal(work(['Zeeburgertunnel Westbuis dicht, verkeer wordt omgeleid via de ring A10/Coentunnel']), 'rijbaan');
+  assert.equal(work(['Fietstunnel Westbuis dicht, fietsers worden omgeleid']), 'hinder');
+  assert.equal(work(['Vlaketunnel HRL dicht bij Kapelle']), 'hinder');
+});
+
+test('2026-12-24: a label over a whole calendar year does not say when the road is shut (s116 IJ-Tunnel)', () => {
+  // Amsterdam files one melding per tunnel and per year with "Weg dicht in beide richtingen" and the
+  // detour routes; the nights it is really shut come as meldingen of their own.
+  const label = { cat: 'werk', roadType: 'S', gevolg: 'weg dicht in beide richtingen' };
+  assert.deepEqual(impactOf([WORK, reroute()], label), { imp: 'dicht', by: 'gevolg' });
+  const year = { ...label, yearNotice: true };
+  assert.deepEqual(impactOf([WORK, reroute()], year), { imp: 'onbekend', by: 'jaar' });
+  // Unknown, never "Doorrijden mogelijk": the label did say the road is shut at some time.
+  assert.equal(impactOf([WORK, reroute(), lane('laneClosures', { lanesRestricted: 1 })], { ...year, lanes: { closed: 1 } }).imp, 'onbekend');
+  // A closure in the records or in the words is one, whatever the length of the melding.
+  assert.deepEqual(impactOf([lane('roadClosed'), reroute()], year), { imp: 'dicht' });
+  assert.deepEqual(impactOf([lane('carriagewayClosures'), reroute()], { ...year, roadType: 'N' }), { imp: 'dicht', by: 'gevolg' });
+  assert.equal(impactOf([WORK, reroute()], { ...year, roadType: 'N', road: 'N200', texts: ['De N200 is afgesloten'] }).imp, 'dicht');
+});

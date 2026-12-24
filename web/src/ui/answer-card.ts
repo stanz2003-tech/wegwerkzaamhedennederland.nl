@@ -108,7 +108,7 @@ export function cardHeadline(m: Pick<AnswerCardModel, 'answer' | 'total'>): stri
 export function answerAnnouncement(m: AnswerCardModel): string {
   const raw = m.bridge ?? m.road ?? m.subject ?? 'dit gebied';
   const subject = raw.charAt(0).toUpperCase() + raw.slice(1);
-  return `${subject}, ${MODE_LABEL[m.mode]}, ${whenText(m)}: ${cardHeadline(m).replace(/[.s]+$/, '')}.`;
+  return `${subject}, ${MODE_LABEL[m.mode]}, ${whenText(m)}: ${cardHeadline(m).replace(/[.\s]+$/, '')}.`;
 }
 
 /** "× Alle wegen" / "× Alle plaatsen": leaves road or place mode (the caller wires `[data-answer-exit]`). */

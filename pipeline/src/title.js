@@ -128,9 +128,9 @@ export const TYPE_LABELS = Object.freeze({
   vehicleObstruction: 'Voertuig op de weg',
   generalObstruction: 'Obstakel op de weg',
   bridgeSwingInOperation: 'Brug open',
-  resurfacingWork: 'Asfalteringswerkzaamheden',
+  resurfacingWork: 'Werkzaamheden aan het wegdek',
   maintenanceWork: 'Onderhoudswerkzaamheden',
-  overheadWorks: 'Werkzaamheden boven de weg',
+  overheadWorks: 'Bouw- of hijswerkzaamheden',
   treeAndVegetationCuttingWork: 'Snoeiwerkzaamheden',
   installationWork: 'Installatiewerkzaamheden',
   roadworks: 'Wegwerkzaamheden',
@@ -210,11 +210,27 @@ function vildText(input) {
   return input.from;
 }
 
-/** "Asterdkraag, Breda" — only when a street is known; a bare place is no title. */
-/** @param {{ street?: string, place?: string }} input */
+/**
+ * The geocoder's names for a numbered road: "A12", "Rijksweg A37", "Rijksweg-A58", "Autosnelweg A2",
+ * "Provincialeweg N215", "Rijksweg A73 Roermond". The web reads them by the same rule
+ * (web/src/data/street.ts `isRoadNumberName`).
+ */
+const ROAD_NUMBER_STREET_RE = /^(?:(?:rijksweg|autosnelweg|autoweg|provinciale ?weg)[\s-]+([AN]\d{1,3})\b.*|([AN]\d{1,3}))$/i;
+
+/** An opening, an incident and a queue are on the road itself, whoever reports them. */
+const ON_THE_ROAD = new Set(['brug', 'incident', 'file']);
+
+/**
+ * "Asterdkraag, Breda" — only when a street is known; a bare place is no title. A road number as
+ * the street of a report that is not on that road (roads.js: only Rijkswaterstaat closes a
+ * motorway) reads "Weg bij de A12": the bare number said the motorway itself was shut.
+ * @param {{ street?: string, place?: string, road?: string, cat?: string }} input
+ */
 function streetText(input) {
   if (!input.street) return undefined;
-  return input.place ? `${input.street}, ${input.place}` : input.street;
+  const beside = input.road || ON_THE_ROAD.has(input.cat ?? '') ? null : ROAD_NUMBER_STREET_RE.exec(input.street);
+  const street = beside ? `Weg bij de ${(beside[1] ?? beside[2]).toUpperCase()}` : input.street;
+  return input.place ? `${street}, ${input.place}` : street;
 }
 
 /**

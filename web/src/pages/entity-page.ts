@@ -6,7 +6,7 @@
 import type { AnswerSubject } from '../data/answer';
 import { featureFromIndexItem, splitForEntity } from '../data/entity';
 import { indexItemFromFeature, loadEntityFile } from '../data/entity-file';
-import type { ForecastItem } from '../data/forecast';
+import { aheadWindow, type ForecastItem } from '../data/forecast';
 import type { IndexItem } from '../data/index';
 import type { EntityItem, ItemDetail, ItemFeature, RoadType } from '../data/types';
 import { readStoredMode, setWhenParams, storeMode, type UrlState } from '../data/url-state';
@@ -99,22 +99,25 @@ function syncPageUrl(state: ForecastState): void {
 
 /**
  * The feature the entity map draws: the item plus its verdict level for the paint expressions.
- * Uses the same inputs as the list (timeline, and the day window when a day is picked), so the map
- * and the list next to it never disagree about the same item.
+ * Uses the same inputs as the list (timeline, the day window when a day is picked, a planned
+ * measure over its own run), so the map and the list next to it never disagree about the same item.
  */
 function judged(items: readonly ForecastItem[], mode: VehicleMode, at: number, window?: { from: number; to: number }): ItemFeature[] {
-  return items.map((it) => ({
-    ...it.f,
-    properties: {
-      ...it.f.properties,
-      v: verdictFor(it.f.properties, mode, {
-        periods: it.d?.periods ?? null,
-        ...(it.d?.tl ? { tl: it.d.tl } : {}),
-        ...(it.d?.tlTo ? { tlTo: it.d.tlTo } : {}),
-        ...(window ? { window } : { now: at }),
-      }).level,
-    } as ItemFeature['properties'],
-  }));
+  return items.map((it) => {
+    const asked = window ?? aheadWindow(it.f.properties, at, it.d?.tlTo);
+    return {
+      ...it.f,
+      properties: {
+        ...it.f.properties,
+        v: verdictFor(it.f.properties, mode, {
+          periods: it.d?.periods ?? null,
+          ...(it.d?.tl ? { tl: it.d.tl } : {}),
+          ...(it.d?.tlTo ? { tlTo: it.d.tlTo } : {}),
+          ...(asked ? { window: asked } : { now: at }),
+        }).level,
+      } as ItemFeature['properties'],
+    };
+  });
 }
 
 /**

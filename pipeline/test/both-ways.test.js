@@ -69,9 +69,13 @@ test('not a pair: same direction, another road, other times, another place, or a
 });
 
 test('a third closure in the same direction at the same place is raised along with its twin', () => {
-  const items = [item('A', 'positive'), item('B', 'negative'), item('C', 'positive')];
-  assert.equal(raiseBothWayPairs(items).raised, 3);
-  assert.deepEqual(items.map((i) => i.props.imp), ['dicht', 'dicht', 'dicht']);
+  // In either direction: the A2 listed Born-Urmond as shut both ways and as shut one way (9 January 2027).
+  for (const dirs of [['positive', 'negative', 'positive'], ['positive', 'negative', 'negative'], ['negative', 'positive', 'negative']]) {
+    const items = dirs.map((dir, i) => item('ABC'[i], dir));
+    assert.equal(raiseBothWayPairs(items).raised, 3, dirs.join());
+    assert.deepEqual(items.map((i) => i.props.imp), ['dicht', 'dicht', 'dicht']);
+    assert.ok(items.every((i) => i.qa.pair && i.qa.pair !== i.id), 'each names its counterpart');
+  }
 });
 
 test('a closed ramp that a related situation raised to "one direction" is never half of a pair', () => {

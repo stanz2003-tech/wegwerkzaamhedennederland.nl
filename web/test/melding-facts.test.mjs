@@ -155,7 +155,7 @@ describe('meldingFactsHtml: what, when, delay, detour and who, as text', () => {
   it('without a description the kind of work; without delay, detour or source those lines are left out', () => {
     const html = meldingFactsHtml([item({ title: 'Kerkstraat, Hattem', src: undefined }, { src: undefined, works: 'resurfacingWork' })], { mods, now: NOW, title: 'Wat er speelt in Hattem', asOf: 'x' });
     const t = text(html);
-    assert.match(t, /Wat Nieuw asfalt/);
+    assert.match(t, /Wat Werk aan het wegdek/);
     assert.doesNotMatch(t, /Vertraging|Omleiding|Gemeld door/);
   });
 

@@ -111,6 +111,15 @@ describe('recurring periods', () => {
     assert.equal(outside.detail, 'buiten werktijden (wo–vr 21:00–05:00)');
   });
 
+  it('a day that begins as a period ends is free of it', () => {
+    // 24 Dec 2026: the map drew 99 day parts red over two weeks without one closed minute in them.
+    const evening = [['2026-09-09T16:00:00Z', '2026-09-09T22:00:00Z']];
+    const midnight = Date.parse('2026-09-09T22:00:00Z');
+    const day = (from) => verdictFor(item({ imp: 'dicht', per: true }), 'auto', { periods: evening, window: { from, to: from + 86_400_000 - 1 } });
+    assert.equal(day(midnight).level, 'geen');
+    assert.equal(day(midnight - 1).level, 'dicht');
+  });
+
   it('without a moment the pattern is appended, never a false "geen"', () => {
     const v = verdictFor(item({ imp: 'rijbaan', per: true }), 'auto', { periods, to: 'Utrecht' });
     assert.equal(v.level, 'rijbaan');

@@ -8,12 +8,13 @@
 
 import { classify } from './classify.js';
 import { gevolgOf } from './consistency.js';
+import { chooseDetour } from './detour.js';
 import { buildGeometry, midpoint, orientAlong } from './geometry.js';
 import { impactOf, labelClosesRoad, sideSubOf } from './impact.js';
 import { mergeSituation } from './merge.js';
 import { detectRoad } from './roads.js';
 import { friendlySource, normalizeProvince } from './sources-friendly.js';
-import { toMinuteIso, windowState } from './time.js';
+import { isCalendarYear, toMinuteIso, windowState } from './time.js';
 import { activityUnion, buildTimeline } from './timeline.js';
 import { buildTitle, TITLE_MAX } from './title.js';
 
@@ -122,6 +123,7 @@ export function finalizeItem(item, geo, nowMs) {
   const texts = [merged.comment, merged.desc, merged.causeDesc];
   // Melvin's "gevolg voor het verkeer" drop-down: often the title comment, which `desc` leaves out.
   const gevolg = gevolgOf([merged.comment, merged.desc]);
+  const yearNotice = isYearNotice(merged);
   const impact = impactOf(merged.measures, {
     cat: cls.cat,
     roadType: road.roadType,
@@ -131,7 +133,9 @@ export function finalizeItem(item, geo, nowMs) {
     speed: merged.speed,
     texts,
     gevolg: gevolg?.key,
+    yearNotice,
     allRecords: merged.measures,
+    mainSide: merged.mainSide,
   });
   // Only a ramp, a connector or a parallel carriageway is closed: the sub type says which, the
   // item is no longer "a closed road", and the fallback title reads "Afrit afgesloten".
@@ -173,7 +177,9 @@ export function finalizeItem(item, geo, nowMs) {
       texts,
       // The label sits on the main record, like the delay band.
       gevolg: active.some((r) => r.isMain) ? gevolg?.key : undefined,
+      yearNotice,
       allRecords: merged.measures,
+      mainSide: merged.mainSide,
     });
     return v.veh ? { imp: v.imp, veh: v.veh } : { imp: v.imp };
   };
@@ -205,6 +211,7 @@ export function finalizeItem(item, geo, nowMs) {
   // heaviest stretch alone: a lighter phase for all traffic must keep the item visible to everyone.
   const verdict = timeline.heaviest ? { imp: timeline.heaviest.imp, veh: timeline.veh } : { imp: impact.imp, veh: impact.veh };
   const periods = timeline.periods;
+  const detour = chooseDetour(merged.detourRoutes ?? [], verdict.veh);
   item.props = compact({
     id: item.id,
     cat: cls.cat,
@@ -256,7 +263,8 @@ export function finalizeItem(item, geo, nowMs) {
     vehicles: merged.vehicles,
     works: merged.works,
     ms: merged.reported,
-    detourGeom: merged.detourGeom,
+    detourGeom: detour?.line,
+    detourVeh: detour?.veh,
     upd: toMinuteIso(merged.upd) ?? start,
   });
   // Working copy for the consistency check (src/consistency.js), which runs once the verdict is
@@ -265,6 +273,19 @@ export function finalizeItem(item, geo, nowMs) {
   item.qa = compact({ texts, gevolg, by: impact.by, imp: verdict.imp, overruled: impact.overruled, periode: timeline.filled });
   delete item.raw;
   return item;
+}
+
+/**
+ * One melding for a whole calendar year that carries detour routes and no working times. The city of
+ * Amsterdam files one per tunnel per year (IJ-Tunnel, Piet Heintunnel, Spaarndammertunnel, Arenatunnel)
+ * with the label "Weg dicht in beide richtingen", for "1 keer per 2 maanden … van 20.00 uur tot en met
+ * 05.00 uur"; the nights themselves come as meldingen of their own. Read as a closure, the IJ-tunnel would
+ * be shut for all of 2027 (seen 2026-12-24). In the feeds of September and December 2026 this
+ * picks those five and nothing else; the label of any other long melding counts as before.
+ * @param {import('./merge.js').Merged} merged
+ */
+function isYearNotice(merged) {
+  return !merged.periods && merged.measures.some((r) => r.type === 'ReroutingManagement') && isCalendarYear(merged.start, merged.end);
 }
 
 const CLOSURE_SUBS = new Set(['roadClosed', 'carriagewayClosures']);

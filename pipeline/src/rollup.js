@@ -18,13 +18,14 @@
  *     so a non-deterministic pass would churn thousands of objects per run;
  *   - carry the winning relative's vehicle restriction along. A closure that only bans lorries must
  *     not turn the parent into a full closure, and an unrestricted closure must clear a restriction
- *     the parent inherited from something narrower.
- *
- * `rel` is symmetric in the feed, so children point back at the parent. That is harmless: a child
- * already holds the strongest verdict of the family, so the snapshot rule leaves it untouched.
+ *     the parent inherited from something narrower;
+ *   - only within one road. `rel` is symmetric in the feed, so children point back at the parent, and
+ *     the family of a closure includes the works on the roads it joins: with 2 lanes closed and 2 open
+ *     the A59 read shut because "De A27 is afgesloten" (2026-12-24; 30 items of September 2026). The
+ *     closed road has its own item. An item without a road number still takes the family's verdict.
  */
 
-import { SIDE_SUBS } from './impact.js';
+import { isSameRoute, SIDE_SUBS } from './impact.js';
 
 /** Precedence, strongest first — the same order `impactOf()` documents. */
 const IMPACT_ORDER = ['dicht', 'rijbaan', 'hinder', 'geen', 'onbekend'];
@@ -39,7 +40,7 @@ function rank(imp) {
  * @typedef {object} RollupItem
  * @property {string} id
  * @property {string[]=} rel
- * @property {{ imp?: string, veh?: string[], sub?: string }} props
+ * @property {{ imp?: string, veh?: string[], sub?: string, road?: string }} props
  * @property {{ tl?: [string, string, string, string[]?][] }=} detail
  */
 
@@ -74,6 +75,7 @@ export function rollUpRelatedImpact(items) {
       if (!other) continue;
       const snapshot = before.get(id);
       if (!snapshot) continue;
+      if (item.props.road && other.props.road && !isSameRoute(item.props.road, other.props.road)) continue;
       if (rank(snapshot.imp) < rank(best.imp)) {
         best = snapshot;
         changed = true;

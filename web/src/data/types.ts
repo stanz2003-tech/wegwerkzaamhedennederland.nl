@@ -275,9 +275,15 @@ export interface ItemDetail {
    * Signed detour route (`sit:alternativeRoute` of the rerouting record) as a simplified
    * `[lon, lat]` polyline of at most 12 points, WGS84, 5 decimals. Used to draw the detour on
    * the map and to open it as a Google Maps route with waypoints. Absent when the wegbeheerder
-   * published no detour geometry.
+   * published no detour geometry. A route that cars may follow comes before one that is only for
+   * others (since 2026-12-24).
    */
   detourGeom?: [number, number][];
+  /**
+   * Whom the route in `detourGeom` is for, only present when cars may not follow it: the publisher
+   * filed no route for cars, but one for cyclists (`['bicycle']`) or lorries.
+   */
+  detourVeh?: Vehicle[];
   /** Last change of the situation, ISO 8601 UTC. */
   upd: string;
 }
@@ -286,7 +292,8 @@ export interface ItemDetail {
  * `gevolg-dicht` / `tekst-dicht`: the verdict comes from the publisher's label or sentence (`q`),
  * there is no closure record. `gevolg-auto`: the label "weg dicht" (`q`) made a closure count for
  * cars that its own vehicle list (`v`) left out. `gevolg-periode`: that label made the open-ended
- * period after a single working period read as the closure. `tekst-fietspad`: closed for cars while the text (`q`) only names a
+ * period after a single working period read as the closure. `jaarmelding`: that label over a whole
+ * calendar year, which is not read as a year of closure (`onbekend`). `tekst-fietspad`: closed for cars while the text (`q`) only names a
  * cycle or foot path. `gevolg-geen` / `gevolg-langzaam`: closed while the label (`q`) says "Geen
  * gevolgen voor verkeer" / "Beperking voor langzaam verkeer". `correctie`: Wegwerk corrected the
  * publisher's data by hand (pipeline/static/correcties.json), `q` = why.
@@ -301,6 +308,7 @@ export type ConsistencyCode =
   | 'gevolg-dicht'
   | 'gevolg-auto'
   | 'gevolg-periode'
+  | 'jaarmelding'
   | 'tekst-dicht'
   | 'tekst-beide'
   | 'paar-beide'

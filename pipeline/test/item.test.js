@@ -154,6 +154,28 @@ test('Melvin\'s "Weg dicht in beide richtingen" without a closure record closes 
   assert.equal(item.qa?.by, 'gevolg');
 });
 
+test('2026-12-24: the label on a melding for a whole calendar year with detour routes is no closure of a year (NDW03_663014, IJ-Tunnel)', async () => {
+  const year = { start: '2025-12-31T23:00:00Z', end: '2026-12-30T23:00:00Z' };
+  const built = async (window, withRoute = true) => {
+    const [situation] = await parseSnippet(fixture('afsl.xml'));
+    const [rec] = situation.recs;
+    situation.recs = [
+      { ...rec, ...window, periods: undefined, type: 'MaintenanceWorks', lane: undefined, comments: [{ type: 'warning', text: 'Weg dicht in beide richtingen' }] },
+      ...(withRoute ? [{ ...rec, ...window, id: `${rec.id}_R`, periods: undefined, type: 'ReroutingManagement', rerouteType: 'useIntersectionOrJunction', lane: undefined, comments: [{ type: 'other', text: 'Prins Hendrikkade - S101' }] }] : []),
+    ];
+    const { item } = buildItem(situation, 'planning', { vild: NO_VILD, nowMs: NOW_MS });
+    assert.ok(item);
+    return finalizeItem(item, GEO, NOW_MS);
+  };
+  const tunnel = await built(year);
+  assert.equal(tunnel.props.imp, 'onbekend');
+  assert.equal(tunnel.qa?.by, 'jaar');
+  assert.equal(tunnel.detail.gevolg, 'Weg dicht in beide richtingen', 'the publisher\'s own word stays readable');
+  // Without routes (Lopikerweg oost), or for any other run of a year and more, the label counts as before.
+  assert.equal((await built(year, false)).props.imp, 'dicht');
+  assert.equal((await built({ ...year, end: '2027-01-26T23:00:00Z' })).props.imp, 'dicht');
+});
+
 /**
  * Review 2026-10-16: a works record with Melvin's label, one working period and an umbrella over the
  * rest of the month, plus closure records built from the real Zwolle record (afsl.xml). NOW_MS
@@ -176,6 +198,42 @@ async function umbrellaSituation({ label = true, closures }) {
   assert.ok(built.item);
   return finalizeItem(built.item, GEO, NOW_MS);
 }
+
+/**
+ * A Rijkswaterstaat planning parent as they file it: works and a detour, the closure only in words.
+ * @param {{ road: string, start: string, end: string, carriageway?: string, comment: string, cause?: string }} o
+ */
+async function rwsInWords({ road, start, end, carriageway, comment, cause }) {
+  const [situation] = await parseSnippet(fixture('afsl.xml').replace('Gemeente Zwolle', 'ZN [RWS Zuid-Nederland]'));
+  const [first] = situation.recs;
+  const locs = first.locs.map((l) => ({ ...l, carriageway }));
+  const works = { ...first, type: 'MaintenanceWorks', lane: undefined, vehicles: undefined, periods: undefined, start, end, locs, comments: [{ type: 'warning', text: comment }], causeDesc: cause };
+  const detour = { id: 'detour', type: 'ReroutingManagement', roadNr: road, start, end, locs };
+  const built = buildItem({ ...situation, recs: [works, detour] }, 'planning', { vild: NO_VILD, nowMs: Date.parse(start) });
+  assert.ok(built.item, 'fixture builds an item');
+  return finalizeItem(built.item, undefined, Date.parse(start));
+}
+
+test('2026-12-24: works on the connector to a closed N57 leave the A58 open; on the main carriageway they do not', async () => {
+  // RWS01_SP465601_D2, the night of 28 September 2026: the A58 had two lanes open both ways.
+  const night = { road: 'A58', start: '2026-09-28T19:00:00Z', end: '2026-09-29T04:00:00Z', comment: 'Dampoort Aquaduct dicht. N57 in beide richtingen afgesloten.', cause: 'A58 verbindingsweg Middelburg' };
+  const item = await rwsInWords({ ...night, carriageway: 'connectingCarriageway' });
+  assert.equal(item.props.road, 'A58');
+  assert.equal(item.props.imp, 'hinder');
+  assert.equal((await rwsInWords({ ...night, carriageway: 'mainCarriageway' })).props.imp, 'dicht');
+});
+
+test('2026-12-24: a week of night closures in words is shut in the nights and not by day (RWS01_SP468734, A12)', async () => {
+  const item = await rwsInWords({ road: 'A12', start: '2027-01-18T20:00:00Z', end: '2027-01-22T04:00:00Z', comment: 'De A12 is dicht. Er is een omleiding ingesteld.', cause: 'Zoekvenster A12 HRR nachtelijke afsluitingen' });
+  assert.equal(item.props.imp, 'rijbaan');
+  assert.deepEqual(item.detail.periods, [
+    ['2027-01-18T20:00:00Z', '2027-01-19T04:00:00Z'],
+    ['2027-01-19T20:00:00Z', '2027-01-20T04:00:00Z'],
+    ['2027-01-20T20:00:00Z', '2027-01-21T04:00:00Z'],
+    ['2027-01-21T20:00:00Z', '2027-01-22T04:00:00Z'],
+  ]);
+  assert.equal(item.detail.tl, undefined, 'the same verdict in every night');
+});
 
 test('review 2026-10-16: "weg dicht" + one working period + umbrella reads dicht after that period (Voorweg), and says so', async () => {
   const periods = [
@@ -248,4 +306,42 @@ test('a melding that could not be geocoded carries no street', async () => {
 
   // Assert
   assert.equal(item.detail.street, undefined);
+});
+
+// 2026-12-24: the site opens the published route in Google Maps; it has to know when that route is
+// not one for cars (src/detour.js).
+test('the detail says whom the detour route is for, only when it is not for cars', async () => {
+  const [situation] = await parseSnippet(fixture('rijbaan_omleiding.xml'));
+  const nowMs = Date.parse('2026-10-15T12:00:00Z'); // days before this one starts
+  const detailFor = (vehicles) => {
+    const recs = situation.recs.map((r) => (r.type === 'ReroutingManagement' ? { ...r, vehicles } : r));
+    const { item } = buildItem({ ...situation, recs }, 'planning', { vild: NO_VILD, nowMs });
+    return finalizeItem(item, GEO, nowMs).detail;
+  };
+  assert.ok(detailFor(undefined).detourGeom);
+  assert.equal('detourVeh' in detailFor(undefined), false);
+  assert.equal('detourVeh' in detailFor(['car', 'lorry']), false);
+  assert.deepEqual(detailFor(['bicycle']).detourVeh, ['bicycle']);
+});
+
+// Found by the review of 2026-12-24: the cycle path at Almkerk (N322) got the car route.
+test('a cycle path that is shut gets the route for cyclists, not the one for cars before it', async () => {
+  const route = (id, vehicle, lat) => `<sit:situationRecord xsi:type="sit:ReroutingManagement" id="${id}">
+    ${vehicle ? `<sit:forVehiclesWithCharacteristicsOf><com:vehicleType>${vehicle}</com:vehicleType></sit:forVehiclesWithCharacteristicsOf>` : ''}
+    <sit:alternativeRoute xsi:type="loc:LinearLocation"><loc:gmlLineString><loc:posList>${lat} 5.0 ${lat} 5.1</loc:posList></loc:gmlLineString></sit:alternativeRoute></sit:situationRecord>`;
+  const closure = (vehicle) => `<sit:situation id="T"><sit:situationRecord xsi:type="sit:RoadOrCarriagewayOrLaneManagement" id="T_1">
+    <sit:validity><com:validityTimeSpecification><com:overallStartTime>2026-10-20T06:00:00Z</com:overallStartTime><com:overallEndTime>2026-11-20T15:00:00Z</com:overallEndTime></com:validityTimeSpecification></sit:validity>
+    <sit:locationReference xsi:type="loc:PointLocation"><loc:pointByCoordinates><loc:pointCoordinates><loc:latitude>51.8</loc:latitude><loc:longitude>4.96</loc:longitude></loc:pointCoordinates></loc:pointByCoordinates></sit:locationReference>
+    ${vehicle ? `<sit:forVehiclesWithCharacteristicsOf><com:vehicleType>${vehicle}</com:vehicleType></sit:forVehiclesWithCharacteristicsOf>` : ''}
+    <sit:roadOrCarriagewayOrLaneManagementType>roadClosed</sit:roadOrCarriagewayOrLaneManagementType></sit:situationRecord>
+    ${route('T_2', '', 51.7)}${route('T_3', 'bicycle', 51.9)}</sit:situation>`;
+  const nowMs = Date.parse('2026-10-15T12:00:00Z');
+  const detailFor = async (vehicle) => {
+    const [situation] = await parseSnippet(closure(vehicle));
+    const { item } = buildItem(situation, 'planning', { vild: NO_VILD, nowMs });
+    const { props, detail } = finalizeItem(item, GEO, nowMs);
+    return [props.imp, props.veh, detail.detourGeom, detail.detourVeh];
+  };
+  assert.deepEqual(await detailFor('bicycle'), ['dicht', ['bicycle'], [[5, 51.9], [5.1, 51.9]], ['bicycle']]);
+  assert.deepEqual(await detailFor(''), ['dicht', undefined, [[5, 51.7], [5.1, 51.7]], undefined], 'for all traffic: the route cars may follow');
 });

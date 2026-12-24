@@ -4,6 +4,7 @@
  * link to its place on our gemeente page. Pure, so it can be tested without a map.
  * Design: docs/superpowers/specs/2026-12-21-gemeente-kaartje-design.md.
  */
+import { closesLaterPhrase, phraseAt, runLeft } from '../data/time-phrase';
 import type { EntityItem, ItemFeature } from '../data/types';
 import { isRelevantFor, verdictFor, type VerdictLevel } from '../data/verdict';
 import { fmtDay, fmtDayTime, fmtTime } from '../ui/format';
@@ -23,9 +24,10 @@ export function slugFromQuery(search: string): string | null {
 
 /**
  * A melding as the widget draws it: verdict `v`, the label of that same verdict `vl` (so the
- * hover text never contradicts the colour), and `soon` for one that has not started.
+ * hover text never contradicts the colour), how long that holds, `when`, and `soon` for one that
+ * has not started.
  */
-export type WidgetFeature = ItemFeature & { properties: ItemFeature['properties'] & { v: VerdictLevel; vl: string; soon?: true } };
+export type WidgetFeature = ItemFeature & { properties: ItemFeature['properties'] & { v: VerdictLevel; vl: string; when: string; soon?: true } };
 
 function verdictAt(it: EntityItem, at: number) {
   return verdictFor(it.f.properties, 'auto', {
@@ -34,6 +36,17 @@ function verdictAt(it: EntityItem, at: number) {
     ...(it.d?.tlTo ? { tlTo: it.d.tlTo } : {}),
     now: at,
   });
+}
+
+/**
+ * When what is on now stops holding, never the end of the whole melding: "Geen hinder · tot vr 1
+ * jan" stood on a square that shut that same night (24 Dec 2026). A road that is still open says
+ * when it shuts.
+ */
+function whenNow(it: EntityItem, level: VerdictLevel, now: number): string {
+  const item = { f: it.f, d: it.d ?? null };
+  const run = level === 'dicht' || level === 'rijbaan' ? null : runLeft(item, now);
+  return (run && closesLaterPhrase(item, 'auto', run, now)) || phraseAt(item, 'auto', now);
 }
 
 /**
@@ -52,7 +65,8 @@ export function widgetItems(items: readonly EntityItem[], now: number): WidgetFe
     // What is coming is labelled with what it will be once it starts, and drawn faded.
     const verdict = verdictAt(it, soon ? start + 60_000 : now);
     const v = soon ? 'nvt' : verdict.level;
-    out.push({ ...it.f, properties: { ...p, v, vl: verdict.label, ...(soon ? { soon: true as const } : {}) } } as WidgetFeature);
+    const when = soon ? `vanaf ${fmtDay(start)}` : whenNow(it, verdict.level, now);
+    out.push({ ...it.f, properties: { ...p, v, vl: verdict.label, when, ...(soon ? { soon: true as const } : {}) } } as WidgetFeature);
   }
   return out;
 }
@@ -60,17 +74,13 @@ export function widgetItems(items: readonly EntityItem[], now: number): WidgetFe
 export interface WidgetLabel {
   /** "Weg dicht · Kerckelant, Werkendam" */
   head: string;
-  /** "tot ma 4 jan" or "vanaf do 24 dec"; empty when there is no end date. */
+  /** "tot ma 4 jan 16:00", "weg dicht vanaf vr 25 dec 01:00" or "vanaf do 24 dec"; empty when nothing true can be said. */
   when: string;
 }
 
-export function labelFor(f: WidgetFeature, now: number): WidgetLabel {
-  const p = f.properties;
-  const start = Date.parse(p.start);
-  const end = p.end ? Date.parse(p.end) : Number.NaN;
-  const head = `${p.vl} · ${p.title}`;
-  const when = p.soon ? `vanaf ${fmtDay(start)}` : Number.isFinite(end) ? `tot ${fmtDay(end)}` : '';
-  return { head, when };
+export function labelFor(f: WidgetFeature): WidgetLabel {
+  const { vl, title, when } = f.properties;
+  return { head: `${vl} · ${title}`, when };
 }
 
 /** Our gemeente page, opened at the melding (ui/melding-focus.ts reads `#melding=`). */

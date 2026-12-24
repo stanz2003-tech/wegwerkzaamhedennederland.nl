@@ -21,6 +21,8 @@
  * |                   |       | `v` = that list (impact.js `listLeavesOutCars`)                                 |
  * | `gevolg-periode`  | yes   | the label made the umbrella after a single working period read as the closure  |
  * |                   |       | (timeline.js `fillUmbrella`)                                                   |
+ * | `jaarmelding`     | yes   | the label says "weg dicht" over a whole calendar year: `onbekend`, not a       |
+ * |                   |       | closure (item.js `isYearNotice`)                                               |
  * | `tekst-dicht`     | yes   | the verdict comes from a sentence like "De A15 is afgesloten" plus a detour     |
  * | `tekst-beide`     | yes   | one carriageway in the records, "in beide richtingen afgesloten" in the text    |
  * | `paar-beide`      | yes   | both directions are published as separate situations for the same times;       |
@@ -33,9 +35,9 @@
  * | `snelheid`        | no    | the text names a speed limit the records do not publish (or another one)        |
  */
 
-import { bothWaysClosedSentence, closedByText, detouredOverAnotherRoad, sentencesOf } from './impact.js';
+import { bothWaysClosedSentence, closureSentence, sentencesOf } from './impact.js';
 
-/** @typedef {'correctie'|'gevolg-dicht'|'gevolg-auto'|'gevolg-periode'|'tekst-dicht'|'tekst-beide'|'paar-beide'|'tekst-fietspad'|'gevolg-geen'|'gevolg-langzaam'|'gevolg-fiets'|'hinderklasse'|'snelheid'} CheckCode */
+/** @typedef {'correctie'|'gevolg-dicht'|'gevolg-auto'|'gevolg-periode'|'jaarmelding'|'tekst-dicht'|'tekst-beide'|'paar-beide'|'tekst-fietspad'|'gevolg-geen'|'gevolg-langzaam'|'gevolg-fiets'|'hinderklasse'|'snelheid'} CheckCode */
 /** @typedef {{ c: CheckCode, q?: string, v?: string[] }} Check */
 /** @typedef {{ key: string, text: string }} Gevolg */
 
@@ -43,7 +45,7 @@ import { bothWaysClosedSentence, closedByText, detouredOverAnotherRoad, sentence
  * @typedef {object} CheckInput
  * @property {string} imp                       final verdict of the item
  * @property {string[]=} veh
- * @property {'gevolg'|'tekst'|'beide'=} by     what impactOf() read the verdict from, when not a record
+ * @property {'gevolg'|'tekst'|'beide'|'jaar'=} by     what impactOf() read the verdict from, when not a record
  * @property {string=} pair                      id of the situation that closes the other direction (both-ways.js)
  * @property {string=} quote                     the words `by: 'beide'` rests on, when they are not a sentence of the texts (dedup.js)
  * @property {string=} road                      the item's road number, to find the detour sentence a `tekst` verdict rests on
@@ -56,7 +58,7 @@ import { bothWaysClosedSentence, closedByText, detouredOverAnotherRoad, sentence
  */
 
 /** @type {ReadonlySet<CheckCode>} */
-export const VISIBLE_CHECKS = new Set(['correctie', 'gevolg-dicht', 'gevolg-auto', 'gevolg-periode', 'tekst-dicht', 'tekst-beide', 'paar-beide', 'tekst-fietspad', 'gevolg-geen', 'gevolg-langzaam']);
+export const VISIBLE_CHECKS = new Set(['correctie', 'gevolg-dicht', 'gevolg-auto', 'gevolg-periode', 'jaarmelding', 'tekst-dicht', 'tekst-beide', 'paar-beide', 'tekst-fietspad', 'gevolg-geen', 'gevolg-langzaam']);
 
 /** Melvin's six "gevolg voor het verkeer" labels, heaviest first (title.js demotes the same six). */
 const GEVOLG_LABELS = [
@@ -114,9 +116,10 @@ export function checkItem(input) {
   if (closed && by === 'gevolg' && gevolg && !overruled) out.push({ c: 'gevolg-dicht', q: gevolg.text });
   if (closed && forCars && overruled && gevolg) out.push({ c: 'gevolg-auto', q: gevolg.text, v: overruled });
   if (closed && periode && gevolg) out.push({ c: 'gevolg-periode', q: gevolg.text });
+  if (imp === 'onbekend' && by === 'jaar' && gevolg) out.push({ c: 'jaarmelding', q: gevolg.text });
   // Closed both ways because a sentence says so: quote that sentence, not the first one about a closure.
   if (closed && by === 'tekst') {
-    const sentence = (imp === 'dicht' ? bothWaysClosedSentence(text) : undefined) ?? closedByText(text) ?? bothWaysClosedSentence(text) ?? detouredOverAnotherRoad(text, road);
+    const sentence = (imp === 'dicht' ? bothWaysClosedSentence(text) : undefined) ?? closureSentence(text, road);
     out.push({ c: 'tekst-dicht', q: sentence });
   }
   if (imp === 'dicht' && by === 'beide') out.push({ c: 'tekst-beide', q: quote ?? bothWaysClosedSentence(text) });
@@ -152,7 +155,7 @@ export function annotateConsistency(items) {
   /** @type {Partial<Record<CheckCode, string[]>>} */
   const ids = {};
   for (const item of items) {
-    const qa = /** @type {{ texts: (string|undefined)[], gevolg?: Gevolg, by?: 'gevolg'|'tekst'|'beide', imp?: string, overruled?: string[], periode?: boolean, pair?: string, quote?: string } | undefined} */ (item.qa);
+    const qa = /** @type {{ texts: (string|undefined)[], gevolg?: Gevolg, by?: 'gevolg'|'tekst'|'beide'|'jaar', imp?: string, overruled?: string[], periode?: boolean, pair?: string, quote?: string } | undefined} */ (item.qa);
     if (!qa) continue;
     const p = item.props;
     const checks = item.correction ? [{ c: /** @type {CheckCode} */ ('correctie'), q: item.correction }] : [];

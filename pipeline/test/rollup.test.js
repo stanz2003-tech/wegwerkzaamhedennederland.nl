@@ -132,3 +132,30 @@ test('2026-11-12: an item whose own closure is a ramp or a connector keeps its o
   assert.equal(parent.props.imp, 'dicht');
   assert.equal(result.raised, 0);
 });
+
+test('2026-12-24: a closure of another road is not a closure of this one', () => {
+  // RWS01_SM1202414, the A59 at Oosterhout: 2 lanes closed and 2 open, in the family of "De A27 is
+  // afgesloten". The A59 read shut for a whole weekend in January. September had 30 of these.
+  const on = (id, road, imp, rel) => ({ id, rel, props: { imp, road } });
+  const a27 = on('SP468541', 'A27', 'rijbaan', ['SM1202414', 'SM1202415']);
+  const a59 = on('SM1202414', 'A59', 'hinder', ['SP468541']);
+  const ownChild = on('SM1202415', 'A27', 'hinder', ['SP468541']);
+  assert.equal(rollUpRelatedImpact([a27, a59, ownChild]).raised, 1);
+  assert.equal(a59.props.imp, 'hinder');
+  assert.equal(ownChild.props.imp, 'rijbaan');
+});
+
+test('2026-12-24: the A50 and the N50 are one route, the A2 and the N2 beside it are two; no number at all is no other road', () => {
+  const raisedTo = (road, parentRoad) => {
+    const child = { id: 'C', rel: ['P'], props: { imp: 'hinder', ...(road ? { road } : {}) } };
+    rollUpRelatedImpact([child, { id: 'P', props: { imp: 'rijbaan', ...(parentRoad ? { road: parentRoad } : {}) } }]);
+    return child.props.imp;
+  };
+  // "De N50 is dicht" (RWS01_SP467314) is filed on the A50, its children on the N50.
+  assert.equal(raisedTo('N50', 'A50'), 'rijbaan');
+  assert.equal(raisedTo('A2', 'N2'), 'hinder');
+  assert.equal(raisedTo('N33', 'N7'), 'hinder');
+  assert.equal(raisedTo('S100', 'A10'), 'hinder');
+  assert.equal(raisedTo(undefined, 'N2'), 'rijbaan');
+  assert.equal(raisedTo('N2', undefined), 'rijbaan');
+});

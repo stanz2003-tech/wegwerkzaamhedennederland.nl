@@ -285,6 +285,28 @@ Two things follow from that, measured on the feeds of 2026-10-12 17:15
    dicht 145, hinder → rijbaan 124, other 21), **none lighter**. The A15
    Gorinchem–Deil night closures and 483 Melvin items no longer say "doorrijden
    mogelijk".
+   Since 2026-12-24 the words are read more closely, in both directions. Many
+   Rijkswaterstaat night closures and some municipal ones have no closure record,
+   only a sentence and a detour record:
+   * the road by its own number counts ("De A10 is dicht", "A2 dicht tussen Urmond
+     en Born", "Nachtafsluiting A50HRL", `ownRoadClosed()`), and a street without a
+     number next to "Spoed afsluiting" or "Wegafsluiting" (`streetClosed()`);
+   * a sentence about a ramp, a junction, a connector, a parallel carriageway, a
+     lane or one kind of traffic does not close the road ("Afrit Urmond is dicht"
+     shut the A2 for five days), unless it names the road too or the stretch
+     between two of them; nor does a sentence about another numbered road when the
+     works lie on a connector to it;
+   * an A-road that is "volledig afgesloten" is shut in the direction of the
+     melding, not in both, unless the text says so;
+   * "nachtelijke afsluitingen" over a window of days closes the nights, not the
+     days (`src/nights.js`);
+   * a heavier verdict only passes from one melding to a related one on the same
+     road (`src/rollup.js`; A50 and N50 are one road, A2 and N2 are not).
+
+   Replay of the September 2026 feeds with a horizon of 120 days: 20 items heavier
+   (hinder → dicht 7, hinder → rijbaan 10, rijbaan → dicht 3), 71 lighter, of which
+   59 rijbaan → hinder: ramps, connectors, parallel carriageways and roads that were
+   shut because the road they cross was.
 2. **Everything else is explained, not changed.** Reading the text the other
    way (cycle path → not for cars) was removed on 2026-09-21 because it told
    drivers they could pass closed streets. Instead `annotateConsistency()` runs
@@ -296,6 +318,7 @@ Two things follow from that, measured on the feeds of 2026-10-12 17:15
 | `gevolg-dicht` | yes | 483 | verdict from the label, no closure record |
 | `gevolg-auto` | yes | 7 (2026-10-16) | label "weg dicht" over a closure whose vehicle list leaves out cars while it bans heavy traffic and bicycles/mopeds, or a detour sends all traffic round: the closure counts for everyone; `v` = the published list |
 | `gevolg-periode` | yes | 9 (2026-10-16) | label "weg dicht", one working period and an umbrella period: after that period the umbrella reads as the closure (only when that closure is for all traffic) |
+| `jaarmelding` | yes | 5 (2026-12-24) | label "weg dicht" over exactly one calendar year, with detour routes and without working times (the Amsterdam tunnels): the verdict is `onbekend`, the nights that are really shut are meldingen of their own |
 | `tekst-dicht` | yes | 137 | verdict from "… is dicht / is afgesloten" plus a detour |
 | `tekst-fietspad` | yes | 34 | closed for cars, the text only names a cycle/foot path |
 | `gevolg-geen` | yes | 61 | closed, label "Geen gevolgen voor verkeer" |
@@ -323,10 +346,17 @@ as the description (`src/merge.js`).
 
 `sit:alternativeRoute` of a `ReroutingManagement` record is still never an
 item's location (`src/parse.js` keeps it apart as `detourLine`), but the first
-rerouting record with a usable route becomes `ItemDetail.detourGeom`: the
-itinerary parts concatenated, lat-first `posList` turned into `[lon, lat]`,
-clipped to the NL bbox, rounded to 5 decimals, and reduced to at most 12
-points — Douglas–Peucker with a doubling tolerance first, uniform thinning if
+rerouting record with a usable route becomes `ItemDetail.detourGeom`. A route
+that cars may follow (no vehicle list, or one with `car`) goes before one that
+is only for others; when there is no such route, `ItemDetail.detourVeh` says
+whom the published one is for (`['bicycle']`). On 24 December 2026 that was
+the case for 109 of the 1,839 closures for cars with a route. A measure that
+leaves cars alone (`ItemProps.veh`, a cycle path) takes the route for its own
+traffic first.
+
+The itinerary parts are concatenated, the lat-first `posList` is turned into
+`[lon, lat]`, and the line is clipped to the NL bbox, rounded to 5 decimals and
+reduced to at most 12 points — Douglas–Peucker with a doubling tolerance first, uniform thinning if
 a zigzag still does not fit; first and last point always survive. 5,337 of the
 13,713 items carry one (5,644 have detour text), 1,070 of them at the 12-point
 cap; the shards grow by 0.97 MB raw / 0.37 MB gzip (+20 % / +37 %). `PARSER_VERSION` in `src/pipeline.js` is bumped with this

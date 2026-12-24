@@ -228,6 +228,25 @@ test('the survivor absorbs what only the planning item knew, and nothing else', 
   assert.equal(absorb(actual, planning), false);
 });
 
+// 2026-12-24: whom a detour route is for belongs to that route. On its own on the survivor it would
+// call the survivor's car route one for cyclists.
+test('absorb: a detour route and whom it is for come over together or not at all', () => {
+  const route = [[5.4, 53.09], [5.41, 53.1]];
+  const planning = () => {
+    const it = item({ id: 'RWS01_SM3_D2', role: 'planning' });
+    Object.assign(it.detail, { detourGeom: route, detourVeh: ['bicycle'] });
+    return it;
+  };
+  const without = item({ id: 'RWS01_SM3_D2_WWA', role: 'live' });
+  assert.equal(absorb(without, planning()), true);
+  assert.deepEqual([without.detail.detourGeom, without.detail.detourVeh], [route, ['bicycle']]);
+
+  const own = item({ id: 'RWS01_SM3_D2_WWA', role: 'live' });
+  own.detail.detourGeom = [[5.5, 53.2], [5.6, 53.3]];
+  assert.equal(absorb(own, planning()), false);
+  assert.equal(own.detail.detourVeh, undefined, 'its own route is for cars');
+});
+
 test('absorb: only an "onbekend" survivor takes the verdict of the planning object', () => {
   const unknown = item({ id: 'RWS01_SM2_D2_WWA', role: 'live' });
   unknown.props.imp = 'onbekend';

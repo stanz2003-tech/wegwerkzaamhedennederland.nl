@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { fixtureFiles, readJson } from './helpers/fixtures.mjs';
-import { entityFile, entityList, listItem, verdict } from './helpers/src.mjs';
+import { entityFile, entityList, verdict } from './helpers/src.mjs';
 
 const { VERDICT_SEVERITY } = verdict;
 const NOW = Date.parse(readJson('meta.json').generated);
@@ -32,16 +32,8 @@ describe('rowVerdict is the pill the row shows', () => {
         for (const mode of ['auto', 'fiets']) {
           const o = { ...opts, mode, details };
           for (const it of rows) {
-            const d = details.get(it.id);
-            const html = listItem.renderListItem(listItem.modelFromIndexItem(it), NOW, {
-              mode,
-              ...opts,
-              ...(d?.periods ? { periods: d.periods } : {}),
-              ...(d?.tl ? { tl: d.tl } : {}),
-              ...(d?.tlTo ? { tlTo: d.tlTo } : {}),
-              ...(d?.to ? { to: d.to } : {}),
-              ...(d?.from ? { from: d.from } : {}),
-            });
+            // The row as the page prints it (a planned row is judged over its own run).
+            const { html } = entityList.renderSectionsHtml([{ items: [it] }], NOW, o);
             const shown = /data-verdict="([a-z]+)"/.exec(html)?.[1];
             assert.equal(entityList.rowVerdict(it, NOW, o).level, shown, `${file} ${it.id}`);
           }

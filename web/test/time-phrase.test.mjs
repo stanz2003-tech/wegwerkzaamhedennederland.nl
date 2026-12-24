@@ -90,6 +90,34 @@ describe('phraseAt: the run around the moment', () => {
   });
 });
 
+describe('a minute between two stretches is no reopening', () => {
+  // Published as "until 23:59" and "from 00:00" (Boerderijenboulevard, Amersfoort, 2026-12-24).
+  const minute = [['2026-10-02T20:00Z', '2026-10-03T21:59Z', 'dicht'], ['2026-10-03T22:00Z', '2026-10-05T03:00Z', 'dicht']];
+
+  it('with a timeline: the end of the second one', () => {
+    assert.equal(phraseAt(item(minute), 'auto', ms('2026-10-03T10:00:00Z')), 'tot ma 5 okt 05:00');
+  });
+
+  it('with v3 periods: the end of the second one', () => {
+    const periods = minute.map(([from, to]) => [from, to]);
+    const it3 = item(minute, { tl: undefined, periods });
+    assert.equal(phraseAt(it3, 'auto', ms('2026-10-03T10:00:00Z')), 'tot ma 5 okt 05:00');
+  });
+
+  it('inside a window they are one stretch', () => {
+    assert.equal(phraseIn(item(minute), 'auto', ms('2026-10-02T22:00:00Z'), ms('2026-10-04T22:00:00Z')), 'het hele weekend');
+  });
+
+  it('nor is a minute in which only lighter work is left', () => {
+    // The same boulevard: "tot wo 20 jan 23:59, daarna doorrijden mogelijk", shut again at 00:00.
+    const lighter = item([minute[0], ['2026-10-03T21:59Z', '2026-10-03T22:00Z', 'hinder'], minute[1]]);
+    assert.equal(phraseAt(lighter, 'auto', ms('2026-10-03T10:00:00Z')), 'tot ma 5 okt 05:00');
+    // A real quarter of an hour is one.
+    const quarter = item([['2026-10-02T20:00Z', '2026-10-03T21:45Z', 'dicht'], ['2026-10-03T21:45Z', '2026-10-03T22:00Z', 'hinder'], minute[1]]);
+    assert.equal(phraseAt(quarter, 'auto', ms('2026-10-03T10:00:00Z')), 'tot za 3 okt 23:45, daarna doorrijden mogelijk');
+  });
+});
+
 describe('phraseAt: tlTo is a hard stop', () => {
   // tlTo = vr 9 okt 22:00: past it the working times are not known.
   const TL_TO = '2026-10-09T20:00:00Z';
@@ -108,6 +136,12 @@ describe('phraseAt: tlTo is a hard stop', () => {
   it('a moment past tlTo gets no phrase at all (the verdict says "nog niet bekend")', () => {
     const x = item([[FRI_22, TL_TO, 'dicht']], { tlTo: TL_TO });
     assert.equal(phraseAt(x, 'auto', ms(TL_TO) + HOUR), '');
+  });
+
+  it('times that stop a minute before tlTo stop because the list does, not because the road opens', () => {
+    // Van der Weidenstraat, Helmond (23 Sep 2026): "tot vr 23 okt 23:59" for work until 19 November.
+    const x = item([[FRI_22, '2026-10-09T19:59:00Z', 'dicht']], { tlTo: TL_TO });
+    assert.equal(phraseAt(x, 'auto', ms(SAT_10)), 'tot minstens vr 9 okt 22:00, daarna nog niet bekend');
   });
 
   it('an open last stretch with a tlTo: the open end is reported, never a date past tlTo', () => {
@@ -131,6 +165,20 @@ describe('phraseAt without a timeline', () => {
     const x = plain({ start: FRI_22, end: '2026-10-04T04:00:00Z', per: true }, { periods });
     assert.equal(phraseAt(x, 'auto', ms(FRI_22) + HOUR), 'tot za 3 okt 06:00');
     assert.equal(phraseAt(x, 'auto', ms(SAT_14)), 'begint za 3 okt 22:00');
+  });
+});
+
+describe('what ends as a window starts is not in that window (2026-12-24)', () => {
+  const plain = (props, d = null) => ({ f: { type: 'Feature', geometry: { type: 'Point', coordinates: [5, 52] }, properties: { id: 'p', cat: 'werk', sev: 2, title: 'x', src: 's', imp: 'dicht', ...props } }, d });
+
+  it('without and with working times', () => {
+    const until = plain({ start: FRI_22, end: SAT_06 });
+    const nights = plain({ start: FRI_22, end: '2026-10-30T04:00:00Z', per: true }, { periods: [[FRI_22, SAT_06]] });
+    for (const x of [until, nights]) {
+      assert.equal(phraseIn(x, 'auto', ms(SAT_06), ms(SAT_10)), '');
+      assert.deepEqual(timePhrase.closedStretches(x, 'auto', ms(SAT_06), ms(SAT_06) + 60_000), []);
+      assert.equal(timePhrase.closedStretches(x, 'auto', ms(SAT_06) - 60_000, ms(SAT_10)).length, 1);
+    }
   });
 });
 

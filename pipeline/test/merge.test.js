@@ -30,7 +30,7 @@ test('RWS planning: parent supplies period/source/status, children supply lanes/
     { type: 'RoadOrCarriagewayOrLaneManagement', lane: 'laneClosures', lanesRestricted: 0 },
     { type: 'RoadOrCarriagewayOrLaneManagement', lane: 'lanesDeviated' },
   ]);
-  assert.equal(m.detourGeom, undefined);
+  assert.equal(m.detourRoutes, undefined);
 });
 
 test('Melvin: warning comment → title input, other comments → desc, urls, detours, hindrance', async () => {
@@ -232,4 +232,22 @@ test('measures: a closure record remembers when all its locations lie on a ramp,
   assert.equal(side(rec('carriagewayClosures', [undefined])), undefined);
   // Only closures: a lane closure on a ramp is a lane closure.
   assert.equal(side(rec('laneClosures', ['entrySlipRoad'])), undefined);
+});
+
+test('2026-12-24: a week of "nachtelijke afsluitingen" without working times gets its nights, unless a record closes the road itself', () => {
+  const words = [{ type: 'warning', text: 'De A12 is dicht. Er is een omleiding ingesteld.' }];
+  const main = { id: 'S_1', type: 'MaintenanceWorks', start: '2027-01-18T20:00:00Z', end: '2027-01-22T04:00:00Z', comments: words, causeDesc: 'Zoekvenster A12 HRR nachtelijke afsluitingen', locs: [] };
+  const detour = { id: 'S_2', type: 'ReroutingManagement', start: main.start, end: main.end, locs: [] };
+  const m = mergeSituation({ id: 'S', recs: [main, detour] });
+  assert.equal(m.periods.length, 4);
+  assert.deepEqual(m.timed.map((r) => r.periods?.length), [4, undefined], 'the timeline gives the detour the blocks of the main record');
+  const closure = { id: 'S_3', type: 'RoadOrCarriagewayOrLaneManagement', lane: 'carriagewayClosures', start: main.start, end: main.end, locs: [] };
+  assert.equal(mergeSituation({ id: 'S', recs: [main, closure] }).periods, undefined, 'its own closure record states the time');
+});
+
+test('2026-12-24: the merge remembers when the works themselves lie on a ramp or a connector only', () => {
+  const sideOf = (carriageways) => mergeSituation({ id: 'S', recs: [{ id: 'S_1', type: 'MaintenanceWorks', locs: carriageways.map((carriageway) => ({ kind: 'point', point: [5, 52], carriageway })) }] }).mainSide;
+  assert.deepEqual(sideOf(['connectingCarriageway']), ['verbinding']);
+  assert.equal(sideOf(['connectingCarriageway', 'mainCarriageway']), undefined);
+  assert.equal(sideOf([]), undefined);
 });

@@ -5,7 +5,7 @@
  * app panel.
  */
 import type { IndexItem } from '../data/index';
-import { closedBothWays } from '../data/forecast';
+import { aheadWindow, closedBothWays } from '../data/forecast';
 import type { ItemDetail } from '../data/types';
 import { VERDICT_SEVERITY, type Verdict, type VehicleMode } from '../data/verdict';
 import { esc, formatCount, plural } from './format';
@@ -62,12 +62,15 @@ export function itemHref(id: string, opts: Pick<EntityListOptions, 'mapQuery' | 
 }
 
 /** The list-item options of one row: mode, moment or window, and the detail when the page has it. */
-function rowOptions(it: IndexItem, opts: EntityListOptions): ListItemOptions {
+function rowOptions(it: IndexItem, now: number, opts: EntityListOptions): ListItemOptions {
   const d = opts.details?.get(it.id);
+  // A picked day or moment asks about that day; without one a planned row is about its own run.
+  const judge = opts.window ? null : aheadWindow(it, opts.at ?? now, d?.tlTo);
   return {
     mode: opts.mode ?? 'auto',
     ...(opts.at !== undefined ? { at: opts.at } : {}),
     ...(opts.window ? { window: opts.window } : {}),
+    ...(judge ? { judge } : {}),
     ...(d?.periods ? { periods: d.periods } : {}),
     ...(d?.tl ? { tl: d.tl } : {}),
     ...(d?.tlTo ? { tlTo: d.tlTo } : {}),
@@ -79,7 +82,7 @@ function rowOptions(it: IndexItem, opts: EntityListOptions): ListItemOptions {
 
 /** The verdict the row's pill shows for these options (same inputs as renderBatch). */
 export function rowVerdict(it: IndexItem, now: number, opts: EntityListOptions = {}): Verdict {
-  return listItemVerdict(modelFromIndexItem(it), now, rowOptions(it, opts));
+  return listItemVerdict(modelFromIndexItem(it), now, rowOptions(it, now, opts));
 }
 
 /**
@@ -140,7 +143,7 @@ function batchHtml(groups: readonly ListGroup<IndexItem>[], from: number, count:
         renderListItem(modelFromIndexItem(it), now, {
           href: itemHref(it.id, opts),
           index: from === 0 ? i : 99,
-          ...rowOptions(it, opts),
+          ...rowOptions(it, now, opts),
           ...extra,
         }),
       ),

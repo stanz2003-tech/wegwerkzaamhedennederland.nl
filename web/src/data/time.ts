@@ -72,10 +72,13 @@ export function isActiveAt(p: TimeSpan, now: number): boolean {
   return start <= now && end >= now;
 }
 
-/** True when the item overlaps the window [from, to]. */
+/**
+ * True when the item overlaps the window [from, to]. What ends the moment the window starts is
+ * over: a closure until 00:00 coloured the whole next day red (2026-12-24).
+ */
 export function overlapsWindow(p: TimeSpan, from: number, to: number): boolean {
   const { start, end } = itemInterval(p);
-  return start <= to && end >= from;
+  return start <= to && end > from;
 }
 
 /** Start when it lies at/after `now`, else null. */

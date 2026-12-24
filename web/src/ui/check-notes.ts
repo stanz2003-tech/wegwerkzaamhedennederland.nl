@@ -61,6 +61,12 @@ function noteOf(check: ConsistencyCheck, veh: readonly Vehicle[] | null | undefi
         title: 'Waarom dicht tot het einde?',
         text: `De wegbeheerder geeft maar één werkperiode op en meldt als gevolg ${quote(check.q)}. We gaan ervan uit dat de weg daarna dicht blijft tot het einde van de melding. ${ON_SITE}`,
       };
+    case 'jaarmelding':
+      return {
+        kind: 'reason',
+        title: 'Waarom onduidelijk?',
+        text: `De wegbeheerder meldt als gevolg ${quote(check.q)} voor het hele jaar, maar zegt er niet op welke dagen of nachten dat geldt. Daarom tellen we deze melding niet als afsluiting. Afsluitingen met een datum staan er als aparte melding bij.`,
+      };
     case 'tekst-dicht':
       return {
         kind: 'reason',
