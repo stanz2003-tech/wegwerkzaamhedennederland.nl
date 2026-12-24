@@ -217,7 +217,7 @@ function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions, verdict: 
   const run = runAhead(m, now, opts);
   const hours = hoursOutsideOf(verdict.detail);
   const later = run ? closesLaterPhrase(forecastItemOf(m, opts), mode, run, run.from, hours) : '';
-  // The closure and its hours come first: a phone cuts this line off after some forty signs.
+  // The closure and its hours come first: they are what the reader is after.
   if (hours !== null && later.endsWith(hours)) return { text: `${later} · ${whenLabel(span, at)}`, ref: at, later: true, saysHours: true };
   if (later) return { text: `${whenLabel(span, at)}, ${later}`, ref: at, later: true };
   if (Math.abs(at - now) < SAME_MOMENT_MS) return { text: whenLabel(span, now), ref: now };
@@ -276,7 +276,7 @@ export function renderListItem(m: ListItemModel, now: number, opts: ListItemOpti
   return `<${tag} class="item${opts.selected ? ' is-selected' : ''}" data-id="${esc(m.id)}" data-cat="${m.cat}" data-verdict="${verdict.level}" ${attrs}${style}>
     <span class="item__body">
       <span class="item__where">${renderVerdictPill(verdict, { size: 'sm' })}${badge}<span class="item__title" title="${esc(whereText)}">${esc(whereText)}</span></span>
-      <span class="item__meta"><span class="item__cat" title="${esc(cat)}">${meta.icon}<span class="sr-only">${esc(cat)}</span></span><span class="item__facts">${line2.join(sep)}</span></span>
+      <span class="item__meta"><span class="item__cat" title="${esc(cat)}">${meta.icon}<span class="sr-only">${esc(cat)}</span></span><span class="item__facts${when.later ? ' item__facts--wrap' : ''}">${line2.join(sep)}</span></span>
     </span>
     <span class="item__chevron" aria-hidden="true"></span>
   </${tag}>`;

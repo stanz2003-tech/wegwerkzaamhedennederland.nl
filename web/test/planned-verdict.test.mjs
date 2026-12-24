@@ -77,6 +77,17 @@ describe('a planned measure is judged over its own run', () => {
     assert.doesNotMatch(listItem.renderListItem(model, NOW, { periods: weekends.d.periods }).replace(/<[^>]+>/g, ' '), /dicht vanaf/);
   });
 
+  it('the line that names a closure to come is never cut off', () => {
+    // On a phone it ended in "begint 11 januari 2027, weg dicht vana…" (24 Dec 2026).
+    const html = (it) => entityList.renderSectionsHtml([{ title: 'Nu actief', items: [row(it)] }], NOW, opts(it)).html;
+    const later = item({ start: '2026-10-12T05:00:00Z', end: '2027-03-19T15:00:00Z' }, { periods: [['2027-01-18T06:00:00Z', '2027-03-19T15:00:00Z']] });
+    assert.match(html(later), /class="item__facts item__facts--wrap"/);
+    const shutNow = item({ start: '2026-10-12T05:00:00Z', end: '2027-03-19T15:00:00Z' });
+    assert.match(html(shutNow), /class="item__facts"/, 'every other row keeps to one line');
+    const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
+    assert.match(css, /\.item__facts--wrap \{[^}]*white-space: normal/);
+  });
+
   it('a closure with fixed hours is named with them, first on the line', () => {
     // The second line of a row is cut off on a phone after some forty signs: "tot en met ma 26 okt,
     // weg dicht vanaf …" lost the closure in 29 of 41 rows, and its hours in all of them (24 Dec 2026).

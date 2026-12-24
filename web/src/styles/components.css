@@ -1054,6 +1054,10 @@
   text-overflow: ellipsis;
 }
 
+/* A closure to come ("begint 11 januari 2027, weg dicht vanaf vr 22 jan 09:00") is never cut off. */
+.item__facts--wrap { white-space: normal; overflow: visible; }
+.item__meta:has(> .item__facts--wrap) > .item__cat { align-self: flex-start; margin-top: 2px; }
+
 .item__note { font-weight: 600; color: var(--text); }
 
 /* ------------------------------------------------------------------ folded rows */
