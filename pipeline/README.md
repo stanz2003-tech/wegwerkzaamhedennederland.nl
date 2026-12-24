@@ -323,10 +323,15 @@ as the description (`src/merge.js`).
 
 `sit:alternativeRoute` of a `ReroutingManagement` record is still never an
 item's location (`src/parse.js` keeps it apart as `detourLine`), but the first
-rerouting record with a usable route becomes `ItemDetail.detourGeom`: the
-itinerary parts concatenated, lat-first `posList` turned into `[lon, lat]`,
-clipped to the NL bbox, rounded to 5 decimals, and reduced to at most 12
-points — Douglas–Peucker with a doubling tolerance first, uniform thinning if
+rerouting record with a usable route becomes `ItemDetail.detourGeom`. A route
+that cars may follow (no vehicle list, or one with `car`) goes before one that
+is only for others; when there is no such route, `ItemDetail.detourVeh` says
+whom the published one is for (`['bicycle']`). On 24 December 2026 that was
+the case for 109 of the 1,839 closures for cars with a route.
+
+The itinerary parts are concatenated, the lat-first `posList` is turned into
+`[lon, lat]`, and the line is clipped to the NL bbox, rounded to 5 decimals and
+reduced to at most 12 points — Douglas–Peucker with a doubling tolerance first, uniform thinning if
 a zigzag still does not fit; first and last point always survive. 5,337 of the
 13,713 items carry one (5,644 have detour text), 1,070 of them at the 12-point
 cap; the shards grow by 0.97 MB raw / 0.37 MB gzip (+20 % / +37 %). `PARSER_VERSION` in `src/pipeline.js` is bumped with this

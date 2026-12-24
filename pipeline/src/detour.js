@@ -5,25 +5,48 @@
  * route on the map and to open it as a Google Maps route with waypoints.
  *
  * The first rerouting record (in publication order) that carries a route with
- * at least two usable points wins; RWS marks its routes `signedRerouting`,
+ * at least two usable points wins, a route that cars may follow before one that
+ * is only for others (`detourOf`); RWS marks its routes `signedRerouting`,
  * Melvin does not, so the flag is not a criterion.
  */
 
 import { inNl, roundCoord } from './geometry.js';
+import { vehicleGroupsOf } from './impact.js';
 
 export const DETOUR_MAX_POINTS = 12;
 
 /**
- * @param {{ type: string, detourLine?: [number, number][] }[]} recs
- * @returns {[number, number][] | undefined}
+ * @typedef {{ type: string, detourLine?: [number, number][], vehicles?: string[] }} ReroutingRecord
  */
-export function detourGeomOf(recs) {
+
+/**
+ * The route to publish and, when cars may not follow it, whom it is for. One situation often has
+ * a route per kind of traffic: until 2026-12-24 the first one won, and for 109 of the 1,839
+ * closures for cars with a route that was the one for cyclists, lorries or buses only.
+ * A record without a vehicle list is for all traffic, cars included.
+ * @param {ReroutingRecord[]} recs
+ * @returns {{ line: [number, number][], veh?: import('./impact.js').Vehicle[] } | undefined}
+ */
+export function detourOf(recs) {
+  /** @type {{ line: [number, number][], veh?: import('./impact.js').Vehicle[] } | undefined} */
+  let forOthers;
   for (const r of recs) {
     if (r.type !== 'ReroutingManagement' || !r.detourLine) continue;
     const line = simplifyDetour(r.detourLine);
-    if (line.length >= 2) return line;
+    if (line.length < 2) continue;
+    const veh = vehicleGroupsOf(r.vehicles ?? []);
+    if (veh.length === 0 || veh.includes('car')) return { line };
+    forOthers ??= { line, veh };
   }
-  return undefined;
+  return forOthers;
+}
+
+/**
+ * @param {ReroutingRecord[]} recs
+ * @returns {[number, number][] | undefined}
+ */
+export function detourGeomOf(recs) {
+  return detourOf(recs)?.line;
 }
 
 /**

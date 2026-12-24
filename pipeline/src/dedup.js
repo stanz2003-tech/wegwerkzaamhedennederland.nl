@@ -286,6 +286,7 @@ const TIME_GROUP = Object.freeze(['periods', 'tl', 'tlTo']);
 export function absorb(survivor, dropped) {
   let filled = false;
   const hadLabel = survivor.detail.gevolg !== undefined;
+  const hadRoute = survivor.detail.detourGeom !== undefined;
   // `imp` is always set; only an actual measure that says nothing ("onbekend")
   // takes the verdict of the planning object it replaces.
   if (survivor.props.imp === 'onbekend' && dropped.props.imp !== undefined && dropped.props.imp !== 'onbekend') {
@@ -303,6 +304,10 @@ export function absorb(survivor, dropped) {
       survivor.detail[key] = dropped.detail[key];
       filled = true;
     }
+  }
+  // Whom the detour route is for belongs to that route: only with the route it came over with.
+  if (!hadRoute && dropped.detail.detourGeom !== undefined && dropped.detail.detourVeh !== undefined) {
+    survivor.detail.detourVeh = dropped.detail.detourVeh;
   }
   // Melvin's label lives on the planning twin; the live measure only has its carriageway record.
   // Measured 2026-11-12: 17 live N-road closures read "one direction" under the label "Weg dicht in

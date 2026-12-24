@@ -257,6 +257,7 @@ export function finalizeItem(item, geo, nowMs) {
     works: merged.works,
     ms: merged.reported,
     detourGeom: merged.detourGeom,
+    detourVeh: merged.detourVeh,
     upd: toMinuteIso(merged.upd) ?? start,
   });
   // Working copy for the consistency check (src/consistency.js), which runs once the verdict is

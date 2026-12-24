@@ -275,9 +275,15 @@ export interface ItemDetail {
    * Signed detour route (`sit:alternativeRoute` of the rerouting record) as a simplified
    * `[lon, lat]` polyline of at most 12 points, WGS84, 5 decimals. Used to draw the detour on
    * the map and to open it as a Google Maps route with waypoints. Absent when the wegbeheerder
-   * published no detour geometry.
+   * published no detour geometry. A route that cars may follow comes before one that is only for
+   * others (since 2026-12-24).
    */
   detourGeom?: [number, number][];
+  /**
+   * Whom the route in `detourGeom` is for, only present when cars may not follow it: the publisher
+   * filed no route for cars, but one for cyclists (`['bicycle']`) or lorries.
+   */
+  detourVeh?: Vehicle[];
   /** Last change of the situation, ISO 8601 UTC. */
   upd: string;
 }

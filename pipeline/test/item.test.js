@@ -249,3 +249,19 @@ test('a melding that could not be geocoded carries no street', async () => {
   // Assert
   assert.equal(item.detail.street, undefined);
 });
+
+// 2026-12-24: the site opens the published route in Google Maps; it has to know when that route is
+// not one for cars (src/detour.js).
+test('the detail says whom the detour route is for, only when it is not for cars', async () => {
+  const [situation] = await parseSnippet(fixture('rijbaan_omleiding.xml'));
+  const nowMs = Date.parse('2026-10-15T12:00:00Z'); // days before this one starts
+  const detailFor = (vehicles) => {
+    const recs = situation.recs.map((r) => (r.type === 'ReroutingManagement' ? { ...r, vehicles } : r));
+    const { item } = buildItem({ ...situation, recs }, 'planning', { vild: NO_VILD, nowMs });
+    return finalizeItem(item, GEO, nowMs).detail;
+  };
+  assert.ok(detailFor(undefined).detourGeom);
+  assert.equal('detourVeh' in detailFor(undefined), false);
+  assert.equal('detourVeh' in detailFor(['car', 'lorry']), false);
+  assert.deepEqual(detailFor(['bicycle']).detourVeh, ['bicycle']);
+});

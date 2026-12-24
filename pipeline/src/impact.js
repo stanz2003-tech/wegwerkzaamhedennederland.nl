@@ -545,8 +545,16 @@ function listLeavesOutCars(listed, recs) {
 
 /** @param {ImpactRecord[]} recs @returns {Vehicle[]} */
 function unionOf(recs) {
-  const set = new Set();
-  for (const r of recs) for (const v of r.vehicles ?? []) set.add(vehicleGroup(v));
+  return vehicleGroupsOf(recs.flatMap((r) => r.vehicles ?? []));
+}
+
+/**
+ * The groups of a list of DATEX vehicle types, once each and always in the same order.
+ * @param {string[]} vehicleTypes
+ * @returns {Vehicle[]}
+ */
+export function vehicleGroupsOf(vehicleTypes) {
+  const set = new Set(vehicleTypes.map(vehicleGroup));
   return VEHICLE_ORDER.filter((v) => set.has(v));
 }
 
