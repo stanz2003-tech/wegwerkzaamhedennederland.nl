@@ -200,9 +200,12 @@ const AFGESLOTEN_RE = new RegExp(
 /**
  * Rijkswaterstaat's title style has no verb: "Schipholtunnel afgesloten van Amsterdam richting Den
  * Haag", "Dampoort Aquaduct dicht", "Velsertunnel Vierkantafsluiting" (every lane of the
- * carriageway). Only a tunnel or an aqueduct: there is no way around the closure inside one.
+ * carriageway). Only a tunnel or an aqueduct: there is no way around the closure inside one. The
+ * road number, the carriageway or the tube may stand in between ("Vlaketunnel (A58) dicht",
+ * "Zeeburgertunnel Westbuis dicht"; eight night closures of September 2026 read as passable).
  */
-const STRUCTURE_CLOSED_RE = /\b(?:vierkant|totaal)afsluiting\b|\b[\wà-ÿ]*(?:tunnel|aquaduct)\s+(?:(?:volledig|geheel)\s+)?(?:afgesloten|dicht|gestremd)\b/i;
+const STRUCTURE_CLOSED_RE =
+  /\b(?:vierkant|totaal)afsluiting\b|\b[\wà-ÿ]*(?:tunnel|aquaduct)\s+(?:(?:\([AN]\d{1,3}\)|HRL|HRR|(?:noord|oost|zuid|west)buis|volledig|geheel)\s+)*(?:afgesloten|dicht|gestremd)\b/i;
 /** "Volledig afgesloten" without a direction: nobody gets through, whichever way they drive. */
 const FULLY_CLOSED_RE = /\b(?:volledig|geheel|helemaal|compleet)\s+(?:afgesloten|dicht)\b/i;
 const ONE_DIRECTION_RE = /\brichting\b/i;
@@ -298,7 +301,7 @@ export function impactOf(recs, ctx) {
     imp = bothWays ? 'dicht' : 'rijbaan';
     winning = carriagewayRecs;
     if (bothWays) by = 'beide';
-  } else if (rerouteRecs.length > 0 && (sentence = closedByText(textOf(ctx)) ?? bothWaysClosedSentence(textOf(ctx)) ?? detouredOverAnotherRoad(textOf(ctx), ctx.road))) {
+  } else if ((sentence = closedInWords(textOf(ctx), ctx.road, rerouteRecs.length > 0))) {
     // Same reading as `carriagewayClosures`: on a road with two carriageways "de A6 is dicht"
     // means this carriageway, and the other direction stays open — unless the text says "in
     // beide richtingen" or "volledig afgesloten". The detour's vehicle list says who the detour is
@@ -346,6 +349,21 @@ export function impactOf(recs, ctx) {
   if (ctx.speed !== undefined && ctx.speed > 0) out.spd = ctx.speed;
   if (ctx.lanes?.closed !== undefined && ctx.lanes.closed > 0) out.lc = ctx.lanes.closed;
   return out;
+}
+
+/**
+ * The sentence that says the road is closed, when there is a detour as well: prose alone is not
+ * enough. A detour record backs every wording below; a detour that is only in the words backs the
+ * strictest one, the road shut by its own number.
+ * @param {string} text
+ * @param {string | undefined} road  the item's own road number
+ * @param {boolean} hasDetourRecord
+ * @returns {string | undefined} the sentence
+ */
+function closedInWords(text, road, hasDetourRecord) {
+  const backed = hasDetourRecord ? (closedByText(text) ?? bothWaysClosedSentence(text) ?? detouredOverAnotherRoad(text, road)) : undefined;
+  if (backed) return backed;
+  return hasDetourRecord || DETOUR_WORD_RE.test(text) ? ownRoadClosed(text, road) : undefined;
 }
 
 /** @param {ImpactContext} ctx */
@@ -405,6 +423,43 @@ export function detouredOverAnotherRoad(text, road) {
     if (m === null || NOT_THE_ROAD_RE.test(s.slice(0, m.index))) return false;
     const named = (m[1].toUpperCase().match(/[AN]\d{1,3}/g) ?? []);
     return named.length > 0 && !named.includes(own);
+  });
+}
+
+/** "Er is een omleiding ingesteld", "Verkeer wordt omgeleid": a detour without a record of its own. */
+const DETOUR_WORD_RE = /\b(?:omleiding\w*|omgeleid)\b/i;
+const CARRIAGEWAY_TAG = String.raw`(?:\s*(?:HRL|HRR|Li|Re|links|rechts)\b)`;
+/** An A-road and an N-road with one number are one route ("De N7 is dicht" on the A7), but the N2 runs beside the A2. */
+const NUMBERS_OF_TWO_ROADS = new Set(['2']);
+
+/**
+ * The sentence in which this road, by its own number, is shut: "De A10 is dicht", "A2 dicht tussen
+ * Urmond en Born", "A2 richting Eindhoven dicht tussen …", "Nachtafsluiting A50HRL", or "De
+ * hoofdrijbaan is dicht". Rijkswaterstaat writes many night closures only this way, and they read
+ * "Doorrijden mogelijk" under a title with the opposite (2026-12-24: the A10, the A12 and four
+ * nights on the A2). Of the 156 numbered-road items of September 2026 with such a sentence, 143
+ * were closed by their records too. Never a ramp, a lane, another road, one kind of traffic or
+ * "dicht bij", and not with a clock time: the records know the hours better.
+ * @param {string} text
+ * @param {string | undefined} road  the item's own road number
+ * @returns {string | undefined}
+ */
+export function ownRoadClosed(text, road) {
+  const [, letter, number] = /^([AN])\s*(\d{1,3})$/i.exec(road ?? '') ?? [];
+  if (!number) return undefined;
+  const name = `${NUMBERS_OF_TWO_ROADS.has(number) ? letter : '[AN]'}\\s?${number}`;
+  const shut = String.raw`(?:is\s+)?${ADVERB}(?:dicht|afgesloten|gestremd)\b(?!\s*(?:op\s+de|langs|naast|verkeer)\b)`;
+  const patterns = [
+    String.raw`^(?:de\s+)?(?:rijksweg\s+)?${name}(?!\d)${CARRIAGEWAY_TAG}?(?:\s+(?:richting|vanuit)\s+[^,.;:]{2,40}?)?\s+${shut}`,
+    String.raw`^de\s+hoofdrijbaan\s+${shut}`,
+    String.raw`^(?:vierkante?\s+)?(?:nacht|weekend)afsluiting\s+${name}${CARRIAGEWAY_TAG}`,
+  ].map((source) => new RegExp(source, 'i'));
+  return sentencesOf(text).find((s) => {
+    const m = patterns.map((re) => re.exec(s)).find((hit) => hit !== null);
+    if (!m || CLOCK_TIME_RE.test(s)) return false;
+    // "Nachtafsluiting A2 HRL afrit Echt" names the ramp after the match, "A2 HRR afrit Echt dicht" inside it.
+    const subject = /afsluiting/i.test(m[0]) ? s : m[0];
+    return !NOT_THE_ROAD_RE.test(subject) && !NOT_FOR_EVERYONE_RE.test(s.slice(m.index + m[0].length));
   });
 }
 
