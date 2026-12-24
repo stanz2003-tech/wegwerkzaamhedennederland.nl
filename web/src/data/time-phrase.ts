@@ -250,17 +250,38 @@ export function closedStretches(item: ForecastItem, mode: VehicleMode, from: num
   return mergeStretches(windowStretches(item, mode, from, to, level));
 }
 
+/** How far ahead a melding that lets traffic through now is searched for the hour the road shuts. */
+const SHUTS_LATER_MS = 90 * DAY_MS;
+
+/** What is left at `at` of a melding that runs then, as far as its times are known; null when nothing is. */
+export function runLeft(item: ForecastItem, at: number): { from: number; to: number } | null {
+  const ends = [toMs(item.f.properties.end ?? null), toMs(item.d?.tlTo ?? null) - 1, at + SHUTS_LATER_MS].filter(Number.isFinite);
+  const to = Math.min(...ends);
+  return to > at ? { from: at, to } : null;
+}
+
 /**
  * "weg dicht vanaf ma 18 jan 07:00" for a planned measure that shuts the road later than it starts
  * (`startsAt`): its verdict is that of its whole run (forecast.ts `aheadWindow`), and next to
  * "begint ma 4 jan 07:00" it read as two weeks of closure too many (13 meldingen on 2026-12-24).
  * '' when it shuts the road from the start, or not at all.
+ *
+ * With `hours` ("ma–vr 09:00–16:00", the pattern of its working hours) the closure is named with
+ * them: "weg dicht ma–vr 09:00–16:00", and with its first day when that comes later than the
+ * rhythm of the closures: "weg dicht vanaf ma 19 okt, ma–vr 09:00–16:00".
  */
-export function closesLaterPhrase(item: ForecastItem, mode: VehicleMode, run: { from: number; to: number }, startsAt: number): string {
+export function closesLaterPhrase(item: ForecastItem, mode: VehicleMode, run: { from: number; to: number }, startsAt: number, hours: string | null = null): string {
   const { level, label } = itemVerdict(item, mode, undefined, run);
   if (level !== 'dicht' && level !== 'rijbaan') return '';
-  const [first] = closedStretches(item, mode, run.from, run.to, level);
-  return first && first.start > startsAt + TOUCH_MS ? `${label.toLowerCase()} vanaf ${dayTimeLabel(first.start)}` : '';
+  const shut = closedStretches(item, mode, run.from, run.to, level);
+  const [first] = shut;
+  if (!first || first.start <= startsAt + TOUCH_MS) return '';
+  const what = label.toLowerCase();
+  // Hours that also cover lighter work say nothing about the closure alone.
+  const isEveryHour = shut.length > 1 && mergeStretches(windowStretches(item, mode, run.from, run.to, 'hinder')).length === shut.length;
+  if (hours === null || !isEveryHour) return `${what} vanaf ${dayTimeLabel(first.start)}`;
+  const gaps = shut.slice(1).map((s, i) => s.start - (shut[i] as ClosedStretch).end);
+  return first.start - startsAt <= Math.min(...gaps) ? `${what} ${hours}` : `${what} vanaf ${dayLabel(first.start)}, ${hours}`;
 }
 
 /* ------------------------ one street, several meldingen ----------------------- */

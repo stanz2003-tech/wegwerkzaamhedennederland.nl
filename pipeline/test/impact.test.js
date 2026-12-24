@@ -491,6 +491,41 @@ test('2026-12-24: a sentence about a ramp, a connector, a parallel carriageway o
   for (const s of ['N201 dicht op 3 november', 'N201 afgesloten tot 3 november', 'N201 richting Hilversum dicht, toerit Loenen ook']) assert.equal(words('N201', s), 'rijbaan', s);
 });
 
+test('review 2026-12-24: a ramp, connector or junction in any wording closes no motorway, the road between two of them does', () => {
+  const at = (road, s, recs = [reroute()]) => impactOf([WORK, ...recs], { cat: 'werk', roadType: road[0], road, texts: [`${s}. Er is een omleiding ingesteld.`] }).imp;
+  const passable = [
+    ['A73', 'De verbindingsweg A73 vanuit Nijmegen naar de A2 richting Maastricht is dicht'], // RWS01_SP462262, September 2026
+    ['A2', 'De toeritten Urmond zijn dicht'],
+    ['A2', 'De toeritten Urmond zijn afgesloten'],
+    ['A2', 'De verbindingswegen zijn dicht'],
+    ['A17', 'Aansluiting 25 Zevenbergen is afgesloten, verkeer wordt omgeleid via de A16'],
+    ['A15', 'De parallelrijbaan van de A15 van knooppunt Ridderkerk tot knooppunt Vaanplein is dicht'],
+    ['A15', 'A15 richting Nijmegen toeritten dicht'],
+    ['A15', 'A15 vanuit Gorinchem naar de A27 dicht'],
+    ['A2', 'A2 richting Utrecht aansluiting 29 dicht'],
+    ['A2', 'A2 richting Utrecht is niet meer dicht'],
+    ['A2', 'A2 dicht, 1 rijstrook beschikbaar'],
+    ['A2', 'A2 dicht, verkeer over 1 rijstrook'],
+    ['A4', 'Nachtafsluiting A4 H-boog Badhoevedorp - Amstelveen'],
+    ['A2', 'Nachtafsluiting A2 afrit Echt - Born'],
+    ['A15', 'Nachtafsluiting A15 Botlekbrug'],
+  ];
+  for (const [road, s] of passable) assert.equal(at(road, s), 'hinder', s);
+  // Never "Doorrijden mogelijk" for these: the ramp or junction is only where the closure begins or ends.
+  const shut = [
+    ['A2', 'Aansluiting Urmond tot aansluiting Born is dicht'],
+    ['A2', 'De A2 afrit 45 tot en met 47 is dicht'],
+    ['A2', 'De A2 is tussen afrit 45 en afrit 47 afgesloten'],
+    ['A2', 'A2 van aansluiting Urmond tot aansluiting Born afgesloten'],
+    ['A2', 'A2 ter hoogte van afrit Echt dicht'],
+    ['A2', 'De A2 richting Maastricht vanaf aansluiting Urmond dicht'],
+    ['A2', 'Nachtafsluiting A2 Urmond - Born'],
+    ['A2', 'A2 richting Eindhoven volledig afgesloten, voor vrachtverkeer geldt een aparte route'],
+    ['A27', 'A27 HRR dicht, 2 van de 2 rijstroken dicht'],
+  ];
+  for (const [road, s] of shut) assert.equal(at(road, s), 'rijbaan', s);
+});
+
 test('2026-12-24: a tube that takes the traffic of both directions is no closed tunnel', () => {
   const work = (texts) => impactOf([WORK, reroute()], { cat: 'werk', roadType: 'A', road: 'A10', texts }).imp;
   assert.equal(work(['Zeeburgertunnel Westbuis dicht. Tegenverkeer in de Oostbuis.']), 'hinder');

@@ -93,10 +93,13 @@ describe('labelFor', () => {
     const hour = 3_600_000;
     const days = (first) => [0, 1, 2].map((i) => [iso(NOW + first * hour + i * DAY), iso(NOW + (first + 9) * hour + i * DAY)]);
     const labelOf = (first) => labelFor(widgetItems([{ ...item('Markt', NOW - DAY, NOW + 20 * DAY, { per: true }), d: { periods: days(first) } }], NOW)[0]);
-    assert.deepEqual(labelOf(6), { head: 'Geen hinder · Markt, Werkendam', when: 'begint di 22 dec 02:00' });
+    assert.deepEqual(labelOf(6), { head: 'Geen hinder · Markt, Werkendam', when: 'weg dicht vanaf di 22 dec 02:00' });
     assert.deepEqual(labelOf(-3), { head: 'Weg dicht · Markt, Werkendam', when: 'tot di 22 dec 02:00' });
     const lighterFirst = { ...item('Brailleweg', NOW - DAY, NOW + 20 * DAY, { per: true }), d: { tl: [[iso(NOW - DAY), iso(NOW + DAY), 'hinder'], [iso(NOW + DAY), iso(NOW + 20 * DAY), 'dicht']] } };
-    assert.deepEqual(labelFor(widgetItems([lighterFirst], NOW)[0]), { head: 'Doorrijden mogelijk · Brailleweg, Werkendam', when: 'tot di 22 dec 20:00, daarna weg dicht' });
+    assert.deepEqual(labelFor(widgetItems([lighterFirst], NOW)[0]), { head: 'Doorrijden mogelijk · Brailleweg, Werkendam', when: 'weg dicht vanaf di 22 dec 20:00' });
+    // Lighter work that never shuts the road keeps the time of what is on now.
+    const light = { ...item('Dorpsstraat', NOW - DAY, NOW + 20 * DAY, { per: true, imp: 'hinder' }), d: { periods: days(-3) } };
+    assert.deepEqual(labelFor(widgetItems([light], NOW)[0]), { head: 'Doorrijden mogelijk · Dorpsstraat, Werkendam', when: 'tot di 22 dec 02:00' });
   });
 
   it('says from when for what is coming', () => {

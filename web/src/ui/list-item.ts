@@ -12,9 +12,9 @@ import type { ForecastItem } from '../data/forecast';
 import type { IndexItem } from '../data/index';
 import { midpointOf } from '../data/filter';
 import { MS, toMs } from '../data/time';
-import { closesLaterPhrase, phraseAt, phraseIn } from '../data/time-phrase';
+import { closesLaterPhrase, phraseAt, phraseIn, runLeft } from '../data/time-phrase';
 import type { Category, Hindrance, Impact, ItemDetail, ItemFeature, ItemProperties, RoadType, Vehicle } from '../data/types';
-import { cleanVehicles, isImpact, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
+import { cleanVehicles, hoursOutsideOf, isImpact, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
 import { roadBadge } from './badge';
 import { CATEGORY_META } from './categories';
 import { esc, kindLabel, statusLine, whenLabel } from './format';
@@ -183,9 +183,6 @@ function forecastItemOf(m: ListItemModel, opts: ListItemOptions): ForecastItem {
 /** Within a minute of now counts as now (the panel passes `at = now` for "Nu"). */
 const SAME_MOMENT_MS = 60_000;
 
-/** How far ahead a row that lets traffic through now looks for the hour the road shuts. */
-const SHUTS_LATER_DAYS = 90;
-
 /**
  * The stretch in which the row's road may still shut: the whole run of a planned measure
  * (`judge`), or what is left of one that runs already and lets traffic through now. Null when it
@@ -198,18 +195,17 @@ function runAhead(m: ListItemModel, now: number, opts: ListItemOptions): { from:
   if (Math.abs(at - now) >= SAME_MOMENT_MS || !(toMs(m.start) <= at)) return null;
   const { level } = listItemVerdict(m, now, opts);
   if (level === 'dicht' || level === 'rijbaan') return null;
-  const ends = [toMs(m.end), toMs(opts.tlTo ?? null) - 1, at + SHUTS_LATER_DAYS * MS.day].filter(Number.isFinite);
-  const to = Math.min(...ends);
-  return to > at ? { from: at, to } : null;
+  return runLeft(forecastItemOf(m, opts), at);
 }
 
 /**
  * The row's "when" (vooruit-3, taal-3): with a day picked, the stretches of that day ("wo 30 sep
  * 20:00–05:00", "hele dag"); at a chosen moment, how long what applies then lasts ("tot za 3 okt
  * 10:00"); otherwise the clock-time label from now. Falls back to the span label from the chosen
- * moment when the phrase has nothing to say.
+ * moment when the phrase has nothing to say. `later`: it names a closure to come; `saysHours`: with
+ * the hours the pill's detail is about.
  */
-function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions): { text: string; ref: number } {
+function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions, verdict: Verdict): { text: string; ref: number; later?: boolean; saysHours?: boolean } {
   const span = { start: m.start, end: m.end };
   const mode = opts.mode ?? 'auto';
   if (opts.window) {
@@ -219,8 +215,11 @@ function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions): { text: 
   const at = opts.at ?? now;
   if (opts.whenText !== undefined) return { text: opts.whenText, ref: at };
   const run = runAhead(m, now, opts);
-  const later = run ? closesLaterPhrase(forecastItemOf(m, opts), mode, run, run.from) : '';
-  if (later) return { text: `${whenLabel(span, at)}, ${later}`, ref: at };
+  const hours = hoursOutsideOf(verdict.detail);
+  const later = run ? closesLaterPhrase(forecastItemOf(m, opts), mode, run, run.from, hours) : '';
+  // The closure and its hours come first: a phone cuts this line off after some forty signs.
+  if (hours !== null && later.endsWith(hours)) return { text: `${later} · ${whenLabel(span, at)}`, ref: at, later: true, saysHours: true };
+  if (later) return { text: `${whenLabel(span, at)}, ${later}`, ref: at, later: true };
   if (Math.abs(at - now) < SAME_MOMENT_MS) return { text: whenLabel(span, now), ref: now };
   return { text: phraseAt(forecastItemOf(m, opts), mode, at) || whenLabel(span, at), ref: at };
 }
@@ -245,9 +244,9 @@ function directionText(verdict: Verdict, opts: ListItemOptions): string | null {
 export function renderListItem(m: ListItemModel, now: number, opts: ListItemOptions = {}): string {
   const meta = CATEGORY_META[m.cat];
   const span = { start: m.start, end: m.end };
-  const when = rowWhen(m, now, opts);
-  const status = statusLine(span, when.ref);
   const verdict = listItemVerdict(m, now, opts);
+  const when = rowWhen(m, now, opts, verdict);
+  const status = statusLine(span, when.ref);
 
   const where: string[] = [];
   if (opts.from && opts.to) where.push(`${opts.from} → ${opts.to}`);
@@ -260,7 +259,9 @@ export function renderListItem(m: ListItemModel, now: number, opts: ListItemOpti
   const line2: string[] = [`<span class="item__when item__when--${status.kind}">${esc(when.text)}</span>`];
   const dir = directionText(verdict, opts);
   if (dir) line2.push(`<span>${esc(dir)}</span>`);
-  if (verdict.detail) line2.push(`<span class="item__verdict-detail">${esc(verdict.detail)}</span>`);
+  // "weg dicht vanaf za 23 jan · alleen voor fietsers" would make the closure one for cyclists only.
+  const detail = when.later && verdict.level === 'nvt' && verdict.detail ? `nu ${verdict.detail}` : verdict.detail;
+  if (detail && !when.saysHours) line2.push(`<span class="item__verdict-detail">${esc(detail)}</span>`);
   if (opts.note) line2.push(`<span class="item__note">${esc(opts.note)}</span>`);
   const cat = categoryName(m);
 

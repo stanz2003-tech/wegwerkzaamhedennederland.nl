@@ -59,6 +59,15 @@ describe('overlapsWindow / nextStartAfter', () => {
     assert.equal(overlapsWindow(item, WED, Date.parse('2026-09-19T23:59:00Z')), false);
   });
 
+  it('what ends the moment the window starts is over', () => {
+    // On 31 December 2026 the map drew five closures red for the whole day that ended at 00:00 that night.
+    const midnight = Date.parse('2026-12-30T23:00:00Z');
+    const item = { start: '2026-12-28T07:00:00Z', end: '2026-12-30T23:00:00Z' };
+    assert.equal(overlapsWindow(item, midnight, midnight + 86_400_000 - 1), false);
+    assert.equal(overlapsWindow(item, midnight - 1, midnight), true);
+    assert.equal(overlapsWindow({ start: item.start, end: null }, midnight, midnight + 1), true);
+  });
+
   it('returns the start only when it lies in the future', () => {
     assert.equal(nextStartAfter({ start: '2026-09-20T00:00:00Z' }, WED), Date.parse('2026-09-20T00:00:00Z'));
     assert.equal(nextStartAfter({ start: '2026-09-01T00:00:00Z' }, WED), null);

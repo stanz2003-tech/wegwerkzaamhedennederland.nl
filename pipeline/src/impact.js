@@ -216,15 +216,24 @@ const STRUCTURE_CLOSED_RE =
 const FULLY_CLOSED_RE = /\b(?:volledig|geheel|helemaal|compleet)\s+(?:afgesloten|dicht)\b/i;
 const ONE_DIRECTION_RE = /\brichting\b/i;
 const NOT_THE_ROAD_RE =
-  /\b(?:rijstro(?:ok|ken)|op-?\s*en\s*afrit|oprit(?:ten)?|afrit(?:ten)?|toerit|verbindingsweg(?:en)?|verbindingsbo(?:og|gen)|parallel(?:rij)?ba(?:an|nen)|fiets\w*|voet\w*|trottoir|stoep|parkeer\w*|carpool\w*|verzorgingsplaats|vluchtstrook|spitsstrook|plusstrook|wisselbaan|busbaan)\b/i;
+  /\b(?:rijstro(?:ok|ken)|op-?\s*en\s*afrit|(?:op|af|toe)rit(?:ten)?|verbindingsweg(?:en)?|verbindingsbo(?:og|gen)|parallel(?:rij)?ba(?:an|nen)|fiets\w*|voet\w*|trottoir|stoep|parkeer\w*|carpool\w*|verzorgingsplaats|vluchtstrook|spitsstrook|plusstrook|wisselbaan|busbaan)\b/i;
 
+/** "Aansluiting Urmond tot aansluiting Born", "afrit 45 tot en met 47 is dicht": the road between the two. */
+const UP_TO_THE_NEXT = String.raw`(?:tot|t/m)\s+(?:en\s+met\s+)?(?:de\s+)?(?:aansluiting|(?:op|af|toe)rit|knooppunt|\d{1,2}\s+(?:is|zijn|wordt|worden)\b)`;
+/** "Afrit Barnveld en de A30 is dicht": the road itself is named next to its ramp. */
+const THE_ROAD_TOO = String.raw`(?:\ben|,)\s+(?:(?:ook|de)\s+){0,2}(?:[AN]\s?\d|(?:hoofd)?rijbaan\b|tunnel)`;
 /**
  * A sentence that opens with a ramp, a connector, a parallel carriageway, a path or a car park is
  * about that: "Afrit Urmond is dicht" shut the A2 for five days while 3 of 3 lanes were open
- * (5 October 2026). Unless the road itself is named next to it: "Afrit Barnveld en de A30 is dicht".
+ * (5 October 2026).
  */
-const PART_SUBJECT_RE =
-  /^\s*(?:(?:de|het)\s+)?(?:[AN]\d{1,3}\s+)?(?:HR[LR]\s+)?(?:afrit|toerit|oprit|op-?\s*en\s*afrit|toe-?\s*en\s*afrit|aansluiting|verbindingsboog|parallel\w*|fiets\w*|voet\w*|parkeer\w*|verzorgingsplaats)\b(?!.*(?:\ben|,)\s+(?:(?:ook|de)\s+){0,2}(?:[AN]\s?\d|(?:hoofd)?rijbaan\b|tunnel))/i;
+const PART_SUBJECT_RE = new RegExp(
+  String.raw`^\s*(?:(?:de|het)\s+)?(?:[AN]\d{1,3}\s+)?(?:HR[LR]\s+)?(?:` +
+    String.raw`(?:(?:(?:op|toe)-?\s*en\s*)?(?:op|af|toe)rit(?:ten)?|aansluiting(?:en)?)\b(?!.*\b${UP_TO_THE_NEXT})` +
+    String.raw`|verbindingsweg(?:en)?|verbindingsbo(?:og|gen)|parallel\w*|fiets\w*|voet\w*|parkeer\w*|verzorgingsplaats` +
+    String.raw`)\b(?!.*${THE_ROAD_TOO})`,
+  'i',
+);
 /** One tube takes the traffic of both directions while the other is shut: nobody is turned away. */
 const TWO_WAY_TUBE_RE = /\btegenverkeer\b|\b(?:beide|twee)\s+richtingen\s+(?:door|via|in)\s+de\s+(?:\w+buis|andere)/i;
 /** "N57 in beide richtingen afgesloten", "De A24 richting Hoek van Holland is afgesloten". */
@@ -479,7 +488,7 @@ export function detouredOverAnotherRoad(text, road) {
   if (!/^[AN]\d/.test(own)) return undefined;
   return sentencesOf(text).find((s) => {
     const m = DETOUR_VIA_RE.exec(s);
-    if (m === null || NOT_THE_ROAD_RE.test(s.slice(0, m.index))) return false;
+    if (m === null || PART_SUBJECT_RE.test(s) || NOT_THE_ROAD_RE.test(s.slice(0, m.index))) return false;
     const named = (m[1].toUpperCase().match(/[AN]\d{1,3}/g) ?? []);
     return named.length > 0 && !named.includes(own);
   });
@@ -514,11 +523,15 @@ function roadNamePattern(road) {
   return number ? `${NUMBERS_OF_TWO_ROADS.has(number) ? letter : '[AN]'}\\s?${number}(?!\\d)` : undefined;
 }
 
-/** Between the road's number and "dicht": a part of the road, or only half of it. */
+/** Between the road's number and "dicht": a part of the road, only half of it, the way to another road, or "niet meer". */
 const PART_OF_ROAD_RE =
-  /\b(?:verbinding|afslag(?:en)?|\w*stro(?:ok|ken)|(?:weef|uitrij|invoeg|voorsorteer)vak(?:ken)?|parallel\w*|kruising|linksaf|rechtsaf|tankstation|rustplaats|deels|gedeeltelijk)\b/i;
-/** Further on in the sentence than `NOT_FOR_EVERYONE_RE` looks: "afgesloten tussen de Randweg en de Dorpsstraat voor fietsers". */
+  /\b(?:verbinding|aansluiting|afslag(?:en)?|\w*stro(?:ok|ken)|(?:weef|uitrij|invoeg|voorsorteer)vak(?:ken)?|parallel\w*|boog|lus|[a-z]-baan|kruising|linksaf|rechtsaf|tankstation|rustplaats|deels|gedeeltelijk|niet)\b|\bnaar\s+(?:de\s+)?[AN]\s?\d/i;
+/** A ramp or a junction that only says where: "tussen afrit 45 en afrit 47", "vanaf aansluiting Urmond". */
+const LANDMARK_RE = /\b(?:tussen|en|van|vanaf|tot(?:\s+en\s+met)?|t\/m|richting|bij|na|voor)\s+(?:de\s+)?(?:(?:op|af|toe)rit|aansluiting)\b/gi;
+/** Further on in the same clause than `NOT_FOR_EVERYONE_RE` looks: "afgesloten tussen de Randweg en de Dorpsstraat voor fietsers". */
 const ONE_KIND_OF_TRAFFIC_RE = /\bvoor\s+(?:(?:brom)?fiets\w*|voetgangers|vracht\w*|landbouw\w*|bussen)\b/i;
+/** "A2 dicht, 1 rijstrook beschikbaar". */
+const LANE_LEFT_RE = /\brijstro(?:ok|ken)\s+(?:(?:is|zijn|blijft|blijven)\s+)?(?:beschikbaar|open|vrij)\b|\bover\s+(?:één|een|1)\s+rijstrook\b/i;
 
 /**
  * The sentence in which this road, by its own number, is shut: "De A10 is dicht", "A2 dicht tussen
@@ -537,22 +550,25 @@ export function ownRoadClosed(text, road) {
   if (!name) return undefined;
   const shut = String.raw`(?:(?:is|wordt)\s+)?(?:in\s+beide\s+richtingen\s+)?${ADVERB}(?:dicht|afgesloten|gestremd)\b(?!\s*(?:op\s+de|langs|naast|verkeer)\b)`;
   const patterns = [
-    // "A2 richting Eindhoven dicht", "A9 tussen Haarlem en Beverwijk dicht", "De A27 is ter hoogte van knooppunt Hooipolder afgesloten"
-    String.raw`^(?:de\s+)?(?:rijksweg\s+)?${name}${CARRIAGEWAY_TAG}?(?:\s+(?:richting|vanuit)\s+[^,.;:]{2,40}?)?(?:\s+(?:is\s+|wordt\s+)?(?:tussen|ter\s+hoogte\s+van)\s+[^.;:]{3,70}?)?\s+${shut}`,
+    // "A2 richting Eindhoven dicht", "A9 tussen Haarlem en Beverwijk dicht", "De A27 is ter hoogte van knooppunt Hooipolder afgesloten",
+    // "De A58 is van knooppunt de Stok tot knooppunt Princeville afgesloten"
+    String.raw`^(?:de\s+)?(?:rijksweg\s+)?${name}${CARRIAGEWAY_TAG}?(?:\s+(?:richting|vanuit)\s+[^,.;:]{2,40}?)?(?:\s+(?:is\s+|wordt\s+)?(?:tussen|ter\s+hoogte\s+van|van(?:af)?)\s+[^.;:]{3,70}?)?\s+${shut}`,
     // "Voor deze werkzaamheden dient de rijbaan geheel afgesloten te zijn"
     String.raw`\bdient\s+de\s+(?:${name}|(?:hoofd)?rijbaan)[^.;]*?\s(?:te\s+worden\s+afgesloten|afgesloten\s+te\s+(?:worden|zijn))\b`,
     String.raw`^de\s+hoofdrijbaan\s+${shut}`,
     // "Nachtafsluiting A50HRL", "Weekendafsluiting N2 kp de Hogt - kp Leenderheide", "Verlengde weekendafsluiting N294"
-    String.raw`^(?:(?:vierkante?|verlengde)\s+)?(?:nacht|weekend)afsluiting\s+${name}(?:${CARRIAGEWAY_TAG}|\s+(?:kp|knp|knooppunt|tussen)\b|\s*$)`,
+    String.raw`^(?:(?:vierkante?|verlengde)\s+)?(?:nacht|weekend)afsluiting\s+${name}(?:${CARRIAGEWAY_TAG}|\s+(?:kp|knp|knooppunt|tussen)\b|\s+[^-–]{2,40}\s[-–]\s|\s*$)`,
     String.raw`^${name}\s+(?:nacht|weekend)afsluiting${CARRIAGEWAY_TAG}`,
   ].map((source) => new RegExp(source, 'i'));
   return sentencesOf(text).find((s) => {
     const m = patterns.map((re) => re.exec(s)).find((hit) => hit !== null);
     if (!m || CLOCK_TIME_RE.test(s)) return false;
     // "Nachtafsluiting A2 HRL afrit Echt" names the ramp after the match, "A2 HRR afrit Echt dicht" inside it.
-    const subject = /afsluiting/i.test(m[0]) ? s : m[0];
+    const subject = (/afsluiting/i.test(m[0]) ? s : m[0]).replace(LANDMARK_RE, '');
     if (NOT_THE_ROAD_RE.test(subject) || PART_OF_ROAD_RE.test(subject)) return false;
-    return !ONE_KIND_OF_TRAFFIC_RE.test(s) && !NOT_FOR_EVERYONE_RE.test(s.slice(m.index + m[0].length));
+    const rest = s.slice(m.index + m[0].length);
+    const [sameClause = ''] = rest.split(/[,;:]/, 1);
+    return ![m[0], sameClause].some((part) => ONE_KIND_OF_TRAFFIC_RE.test(part)) && !NOT_FOR_EVERYONE_RE.test(rest) && !LANE_LEFT_RE.test(rest);
   });
 }
 

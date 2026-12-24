@@ -65,10 +65,10 @@ export function isActiveAtMoment(span: TimeSpan, periods: readonly Period[], at:
  * Touches the window [from, to]: overlaps it and, when periods are known, one period does too —
  * or the window reaches past `knownUntil`, where the item may still apply and the verdict will
  * say "nog niet bekend" rather than the item silently dropping out. What ends the moment the
- * window starts is over: a closure until 00:00 coloured the whole next day red (2026-12-24).
+ * window starts is over (`overlapsWindow`).
  */
 export function touchesWindow(span: TimeSpan, periods: readonly Period[], from: number, to: number, knownUntilMs = Number.NaN): boolean {
-  if (!overlapsWindow(span, from, to) || toMs(span.end) <= from) return false;
+  if (!overlapsWindow(span, from, to)) return false;
   if (periods.length === 0) return true;
   if (Number.isFinite(knownUntilMs) && to > knownUntilMs) return true;
   return periods.some((p) => p.start <= to && p.end > from);

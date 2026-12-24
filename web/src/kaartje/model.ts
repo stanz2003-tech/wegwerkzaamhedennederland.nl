@@ -4,7 +4,7 @@
  * link to its place on our gemeente page. Pure, so it can be tested without a map.
  * Design: docs/superpowers/specs/2026-12-21-gemeente-kaartje-design.md.
  */
-import { phraseAt } from '../data/time-phrase';
+import { closesLaterPhrase, phraseAt, runLeft } from '../data/time-phrase';
 import type { EntityItem, ItemFeature } from '../data/types';
 import { isRelevantFor, verdictFor, type VerdictLevel } from '../data/verdict';
 import { fmtDay, fmtDayTime, fmtTime } from '../ui/format';
@@ -39,6 +39,17 @@ function verdictAt(it: EntityItem, at: number) {
 }
 
 /**
+ * When what is on now stops holding, never the end of the whole melding: "Geen hinder · tot vr 1
+ * jan" stood on a square that shut that same night (24 Dec 2026). A road that is still open says
+ * when it shuts.
+ */
+function whenNow(it: EntityItem, level: VerdictLevel, now: number): string {
+  const item = { f: it.f, d: it.d ?? null };
+  const run = level === 'dicht' || level === 'rijbaan' ? null : runLeft(item, now);
+  return (run && closesLaterPhrase(item, 'auto', run, now)) || phraseAt(item, 'auto', now);
+}
+
+/**
  * Meldingen on now, plus those starting within `SOON_DAYS` (verdict `nvt`: drawn faded). What
  * only concerns other traffic is left out, as the gemeente page folds it away (ui/entity-sections).
  */
@@ -54,9 +65,7 @@ export function widgetItems(items: readonly EntityItem[], now: number): WidgetFe
     // What is coming is labelled with what it will be once it starts, and drawn faded.
     const verdict = verdictAt(it, soon ? start + 60_000 : now);
     const v = soon ? 'nvt' : verdict.level;
-    // The end of what is on now, never of the whole melding: "Geen hinder · tot vr 1 jan" stood
-    // on a square that shut that same night (24 Dec 2026).
-    const when = soon ? `vanaf ${fmtDay(start)}` : phraseAt({ f: it.f, d: it.d ?? null }, 'auto', now);
+    const when = soon ? `vanaf ${fmtDay(start)}` : whenNow(it, verdict.level, now);
     out.push({ ...it.f, properties: { ...p, v, vl: verdict.label, when, ...(soon ? { soon: true as const } : {}) } } as WidgetFeature);
   }
   return out;
@@ -65,7 +74,7 @@ export function widgetItems(items: readonly EntityItem[], now: number): WidgetFe
 export interface WidgetLabel {
   /** "Weg dicht · Kerckelant, Werkendam" */
   head: string;
-  /** "tot ma 4 jan 16:00", "begint vr 25 dec 01:00" or "vanaf do 24 dec"; empty when nothing true can be said. */
+  /** "tot ma 4 jan 16:00", "weg dicht vanaf vr 25 dec 01:00" or "vanaf do 24 dec"; empty when nothing true can be said. */
   when: string;
 }
 

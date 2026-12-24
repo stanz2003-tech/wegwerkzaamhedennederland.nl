@@ -199,10 +199,32 @@ describe('a street with several meldingen', () => {
     assert.deepEqual(answerFor([marktplein], 'auto', saturday, gemeente, NOW).specifics, ['Marktplein: weg dicht · hele dag']);
   });
 
+  it('never "niet de hele tijd" next to a closure that lasts as long as the times are known', () => {
+    // Floraweg, Roelofarendsveen (24 Dec 2026): shut without a break up to the last known moment,
+    // and no list of times in the detail to point at.
+    const floraweg = closure('q2', 'Floraweg, Gorinchem', '2028-02-15T16:00:00Z', { per: true }, { tlTo: '2027-01-23T23:00:00Z' });
+    assert.deepEqual(answerFor([floraweg], 'auto', nu, gemeente, NOW).specifics, ['Floraweg: weg dicht · tot minstens zo 24 jan 00:00, daarna nog niet bekend']);
+    // Shut again after the printed end: the hint is true, and needed.
+    const zandvoort = closure('q3', 'Zeeweg, Gorinchem', '2027-01-08T16:00:00Z', { per: true }, { periods: [['2026-12-24T06:00:00Z', '2027-01-05T16:00:00Z'], ['2027-01-06T06:00:00Z', '2027-01-08T16:00:00Z']] });
+    assert.match(answerFor([zandvoort], 'auto', nu, gemeente, NOW).specifics[0], /niet de hele tijd.* · tot di 5 jan 17:00$/);
+  });
+
   it('a street page: its meldingen are about that one street, whatever they are called', () => {
     const first = closure('p1', 'Tunneltje, Gorinchem', '2027-01-11T15:00:00Z');
     const second = closure('p2', 'Vervangen riolering, Gorinchem', '2027-02-15T06:00:00Z', { start: '2027-01-11T06:00:00Z' });
     assert.equal(answerFor([first, second], 'auto', nu, { kind: 'straat', name: 'Banneweg' }, NOW).timePhrase, 'een deel tot ma 15 feb 07:00');
+  });
+
+  it('a line about another street on a street page keeps the times of that street', () => {
+    // Drunen, 2 October 2026: the page of the Spoorlaan gave its own end to the Statenlaan as well.
+    const own = closure('r1', 'Spoorlaan, Gorinchem', '2027-01-19T06:00:00Z');
+    const other = closure('r2', 'Statenlaan, Gorinchem', '2027-01-08T16:00:00Z');
+    const page = { kind: 'straat', name: 'Spoorlaan' };
+    assert.deepEqual(answerFor([own, other], 'auto', nu, page, NOW).specifics, ['Spoorlaan: weg dicht · tot di 19 jan 07:00', 'Statenlaan: weg dicht · tot vr 8 jan 17:00']);
+    // Without a line of its own the melding is what shuts this street, and the next one goes on with it
+    // (Morssingel in Leiden, shut under the name of the Schipholweg).
+    const next = closure('r3', 'Werkzaamheden, Gorinchem', '2027-02-15T06:00:00Z', { start: '2027-01-08T16:00:00Z' });
+    assert.deepEqual(answerFor([other, next], 'auto', nu, page, NOW).specifics, ['Statenlaan: weg dicht · een deel tot ma 15 feb 07:00']);
   });
 
   it('a day with both: the headline gives the hours of the full closure', () => {

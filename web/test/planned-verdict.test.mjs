@@ -67,7 +67,8 @@ describe('a planned measure is judged over its own run', () => {
     // Every night: "Geen hinder · buiten werktijden (21:00–05:00)" never said what happens in those hours.
     const nights = Array.from({ length: 60 }, (_, i) => [new Date(Date.parse('2026-12-01T20:00:00Z') + i * 24 * HOUR).toISOString(), new Date(Date.parse('2026-12-02T04:00:00Z') + i * 24 * HOUR).toISOString()]);
     const nightly = item({ start: '2026-12-01T20:00:00Z', end: nights.at(-1)[1] }, { periods: nights });
-    assert.match(text(nightly), /weg dicht vanaf do 24 dec 21:00/);
+    assert.match(text(nightly), /weg dicht elke nacht 21:00–05:00 +· +tot en met/);
+    assert.doesNotMatch(text(nightly), /buiten werktijden/, 'its hours are said once');
     // Emerparklaan, Breda: hours of lighter work in the pill, and a day on which the road is shut.
     const lighter = item({ start: '2026-12-21T08:00:00Z', end: '2027-01-08T15:00:00Z' }, { tl: [['2026-12-21T08:00Z', '2026-12-21T15:00Z', 'hinder'], ['2026-12-28T08:00Z', '2026-12-28T15:00Z', 'hinder'], ['2027-01-08T08:00Z', '2027-01-08T15:00Z', 'dicht']] });
     assert.match(text(lighter), /weg dicht vanaf vr 8 jan 09:00/);
@@ -76,12 +77,31 @@ describe('a planned measure is judged over its own run', () => {
     assert.doesNotMatch(listItem.renderListItem(model, NOW, { periods: weekends.d.periods }).replace(/<[^>]+>/g, ' '), /dicht vanaf/);
   });
 
+  it('a closure with fixed hours is named with them, first on the line', () => {
+    // The second line of a row is cut off on a phone after some forty signs: "tot en met ma 26 okt,
+    // weg dicht vanaf …" lost the closure in 29 of 41 rows, and its hours in all of them (24 Dec 2026).
+    const text = (it) => entityList.renderSectionsHtml([{ title: 'Nu actief', items: [row(it)] }], NOW, opts(it)).html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const every = (first, hours, days) => days.map((n) => [new Date(Date.parse(first) + n * 24 * HOUR).toISOString(), new Date(Date.parse(first) + n * 24 * HOUR + hours * HOUR).toISOString()]);
+    // Visserijkade, Vlissingen: on Thursdays from 8 to 10, for years.
+    const thursdays = every('2026-12-31T07:00:00Z', 2, Array.from({ length: 12 }, (_, i) => i * 7));
+    const weekly = item({ start: '2025-01-02T07:00:00Z', end: '2034-12-28T09:00:00Z' }, { periods: thursdays });
+    assert.match(text(weekly), /weg dicht do 08:00–10:00 · langdurig · tot 28 december 2034/);
+    // Vestdijk, Eindhoven: the first working day is still to come, later than the rhythm of the days.
+    const workdays = every('2027-01-04T08:00:00Z', 7, [0, 1, 2, 3, 4, 7, 8]);
+    const later = item({ start: '2026-12-14T08:00:00Z', end: '2027-01-12T15:00:00Z' }, { periods: workdays });
+    assert.match(text(later), /weg dicht vanaf ma 4 jan, ma–vr 09:00–16:00 · tot en met/);
+    // Hours that also cover lighter work say nothing about the closure alone.
+    const mixed = item({ start: '2026-12-14T08:00:00Z', end: '2027-01-12T15:00:00Z' }, { periods: workdays, tl: workdays.map(([s, e], i) => [s, e, i < 3 ? 'hinder' : 'dicht']) });
+    assert.match(text(mixed), /weg dicht vanaf do 7 jan 09:00/);
+  });
+
   it('one that is about cyclists now and shuts the road for everyone later says from when', () => {
     // Lunetstraat, Breda: "Geldt niet voor auto's · tot 25 mei 2029", while the road shuts on 23 January.
     const path = item({ start: '2026-12-01T06:00:00Z', end: '2029-05-25T15:00:00Z', imp: 'dicht', per: undefined }, { tl: [['2026-12-01T06:00Z', '2027-01-23T06:00Z', 'dicht', ['bicycle']], ['2027-01-23T06:00Z', '2027-02-01T06:00Z', 'dicht'], ['2027-02-01T06:00Z', '2029-05-25T15:00Z', 'dicht', ['bicycle']]] });
     const text = (it) => entityList.renderSectionsHtml([{ title: 'Nu actief', items: [row(it)] }], NOW, opts(it)).html.replace(/<[^>]+>/g, ' ');
     assert.match(text(path), /Geldt niet voor auto/);
-    assert.match(text(path), /weg dicht vanaf za 23 jan 07:00/);
+    // "weg dicht vanaf za 23 jan 07:00 · alleen voor fietsers" read as a closure for cyclists only.
+    assert.match(text(path).replace(/\s+/g, ' '), /weg dicht vanaf za 23 jan 07:00 · nu alleen voor /);
     const never = item({ start: '2026-12-01T06:00:00Z', end: '2029-05-25T15:00:00Z', veh: ['bicycle'], per: undefined }, { tl: [['2026-12-01T06:00Z', '2029-05-25T15:00Z', 'dicht', ['bicycle']]] });
     assert.doesNotMatch(text(never), /dicht vanaf/);
   });

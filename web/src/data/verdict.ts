@@ -265,9 +265,23 @@ function periodPattern(periods: VerdictDetail['periods'], now: number | undefine
 export function periodHint(periods: VerdictDetail['periods'], now: number | undefined): string {
   const pattern = periodPattern(periods, now);
   if (!pattern) return PERIOD_HINT;
-  const daily = /^dagelijks (\d\d:\d\d)–(\d\d:\d\d)$/.exec(pattern);
-  if (daily) return `${(daily[1] ?? '') > (daily[2] ?? '') ? 'elke nacht' : 'elke dag'} ${daily[1]}–${daily[2]}`;
-  return `alleen ${pattern}`;
+  return dailyInWords(pattern) ?? `alleen ${pattern}`;
+}
+
+/** "dagelijks 22:00–05:00" as "elke nacht 22:00–05:00"; null for a pattern of certain days. */
+function dailyInWords(pattern: string): string | null {
+  const [, from = '', to = ''] = /^dagelijks (\d\d:\d\d)–(\d\d:\d\d)$/.exec(pattern) ?? [];
+  if (from === '') return null;
+  return `${from > to ? 'elke nacht' : 'elke dag'} ${from}–${to}`;
+}
+
+/**
+ * The hours in a detail that says it is outside them, as they read after "weg dicht": "elke nacht
+ * 21:00–05:00", "ma–vr 09:00–16:00". Null when the detail names none.
+ */
+export function hoursOutsideOf(detail: string | undefined): string | null {
+  const [, pattern] = /^buiten werktijden \((.+)\)$/.exec(detail ?? '') ?? [];
+  return pattern === undefined ? null : (dailyInWords(pattern) ?? pattern);
 }
 
 /** "buiten werktijden (ma–vr 22:00–05:00)", or without the brackets when no pattern is known. */
@@ -280,8 +294,9 @@ function insidePeriod(periods: readonly Period[], now: number): boolean {
   return periods.some((p) => p.start <= now && now <= p.end);
 }
 
+/** Like time.ts `overlapsWindow`: a period that ends the moment the window starts is over. */
 function touchesPeriod(periods: readonly Period[], from: number, to: number): boolean {
-  return periods.some((p) => p.start <= to && p.end >= from);
+  return periods.some((p) => p.start <= to && p.end > from);
 }
 
 /** Wording for a question past the end of what the timeline knows. */

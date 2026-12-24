@@ -11,6 +11,7 @@
  */
 import { compareByImpact } from './filter';
 import { closedBothWays, selectWhen, type AnsweredItem, type ForecastItem, type When } from './forecast';
+import { streetKey } from './street';
 import { toMs } from './time';
 import { phraseInAny, streetPhraseAt } from './time-phrase';
 import { PERIOD_HINT, VERDICT_META, VERDICT_SEVERITY, countLevels, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
@@ -343,8 +344,8 @@ function answerLines(ordered: readonly AnsweredItem[], subject: AnswerSubject, c
   return uniqueLines([...groupBy(ordered, keyOf).values()].map(lineOf).filter((line) => line !== ''));
 }
 
-/** A phrase about more than the hours of one melding: the end of another part, or the whole day asked for. */
-const COVERS_MORE_RE = /^(?:een deel|hele dag|het hele weekend|de hele periode)/;
+/** A phrase about more than the hours of one melding: the end of another part, the whole day asked for, or all that is known. */
+const COVERS_MORE_RE = /^(?:een deel|hele dag|het hele weekend|de hele periode|tot minstens)/;
 
 /** The detail of a closure without its own hours ("elke nacht 20:00–05:00", "niet de hele tijd; …"); which way it is shut stays. */
 function withoutHours(detail: string | undefined): string {
@@ -364,6 +365,30 @@ function closureTimer(items: readonly ForecastItem[], closed: readonly AnsweredI
   const shut = new Set(closed.map((x) => streetOf(x.item)));
   const streets = groupBy(items.filter((item) => shut.has(streetOf(item))), streetOf);
   return (x) => streetPhraseAt(x.item, streets.get(streetOf(x.item) ?? x.item) ?? [x.item], mode, when.at);
+}
+
+/**
+ * How a line is timed. On a street page a line that names another street gets the times of that
+ * street, as long as the page's own street has a line too. Without one, the melding under the other
+ * name is what shuts this street.
+ */
+function lineClosureTimer(
+  items: readonly ForecastItem[],
+  closed: readonly AnsweredItem[],
+  mode: VehicleMode,
+  when: When,
+  subject: AnswerSubject,
+  ofPage: (x: AnsweredItem) => string,
+): (x: AnsweredItem) => string {
+  if (subject.kind !== 'straat') return ofPage;
+  const own = streetKey(subject.name);
+  const namesOther = (x: AnsweredItem): boolean => {
+    const place = itemPlaceName(x.item);
+    return place !== null && !streetKey(place).includes(own);
+  };
+  if (closed.every(namesOther)) return ofPage;
+  const ofOther = closureTimer(items, closed, mode, when, { ...subject, kind: 'gebied' });
+  return (x) => (namesOther(x) ? ofOther(x) : ofPage(x));
 }
 
 /** Both directions of one closure produce the same line; say it once. */
@@ -409,7 +434,8 @@ export function answerFor(
   // keeps its level and headline; `beyondHorizon` lets the card add that more may follow.
   const unknown = sel.items.length === 0 && beyondHorizon;
   const timer = lazy(() => closureTimer(items, closed, mode, when, subject));
-  const lines = lazy(() => answerLines(ordered, subject, (x) => timer()(x)));
+  const lineTimer = lazy(() => lineClosureTimer(items, closed, mode, when, subject, timer()));
+  const lines = lazy(() => answerLines(ordered, subject, (x) => lineTimer()(x)));
   const headline = lazy(() => (unknown ? BEYOND_HORIZON_HEADLINE : headlineFor(ordered, sel.worst, subject)));
   const top = ordered[0];
 
