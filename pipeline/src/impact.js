@@ -27,7 +27,8 @@
  *     with "in beide richtingen"), `dicht` elsewhere — `by: 'tekst'` (`closedInWords()`; for a
  *     street without a number also "Spoed afsluiting" and "Wegafsluiting", `streetClosed()`);
  *   - Melvin's label "Weg dicht in beide richtingen" → at least `dicht`, "Weg dicht in een
- *     richting" → at least `rijbaan`, unless the closure records restrict vehicles — `by: 'gevolg'`;
+ *     richting" → at least `rijbaan` — `by: 'gevolg'`, or `'beide'` when a record closes one
+ *     carriageway; the vehicle list of such a closure stays;
  *   - that label over a closure whose vehicle list leaves out cars, when the list is not credible
  *     (`listLeavesOutCars`): the closure counts for everyone — `overruled` keeps the list.
  *   - a carriageway closure under a sentence that says the road is shut "in beide richtingen":
@@ -368,10 +369,15 @@ export function impactOf(recs, ctx) {
     imp = 'onbekend';
     winning = [];
     by = 'jaar';
-  } else if ((byLabel && WEAKER_THAN_RIJBAAN.has(imp)) || (byLabel === 'dicht' && imp === 'rijbaan' && unrestricted)) {
+  } else if (byLabel && WEAKER_THAN_RIJBAAN.has(imp)) {
     imp = byLabel;
     winning = [];
     by = 'gevolg';
+  } else if (byLabel === 'dicht' && imp === 'rijbaan') {
+    // One closed carriageway is with this label both of them; one for lorries stays one for lorries.
+    imp = 'dicht';
+    if (unrestricted) winning = [];
+    by = carriagewayRecs.length > 0 ? 'beide' : 'gevolg';
   } else if (by === 'tekst' && byLabel === imp) {
     // Same verdict, clearer reason: the site quotes the label instead of a sentence.
     by = 'gevolg';

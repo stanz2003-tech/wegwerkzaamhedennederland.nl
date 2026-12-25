@@ -35,6 +35,8 @@ bin/run.js                CLI: flags → runPipeline(), one summary line, exit c
     ├── src/slug.js            slugify(), identical to the frontend implementation
     ├── src/bridges.js         bridge registry lookup, naming rules, VILD merge, openings, seen ids
     ├── src/dedup.js           folds the RWS/Melvin double publication into one item
+    ├── src/long-closures.js   carriageways filed as closed for weeks while the traffic is led past them
+    ├── src/contact.js         names, phone numbers and addresses out of every published text
     ├── src/consistency.js     verdict vs the publisher's own words → detail.chk, meta.qa
     └── src/log.js             timestamped structured logging on stderr
 bin/check-direction.js    checks the AlertC from → to direction on real feed files (see "Direction")
@@ -57,7 +59,9 @@ bin/check-teksten.js      Dutch report of the consistency check on published dat
    window (items that ended or start beyond 30 days are dropped here) →
    geometry (`gml:posList` lines win over points; AlertC + VILD is the last
    resort) → publisher name → provisional item. Duplicate situation ids across
-   sources are dropped (first one wins: planning before actueel).
+   sources are dropped (first one wins: planning before actueel). Once every
+   source has been read, `src/long-closures.js` drops the closure records of
+   works the traffic is led past (see "Closed for weeks, yet open").
 5. **Reverse geocode** (`src/geocode.js`), live items first, then active, then
    planned, until the per-run cap is reached. Every item is then finalised into
    the exact `ItemProperties` / `ItemDetail` shapes; the impact verdict
@@ -189,7 +193,7 @@ First match wins, per situation (`src/classify.js`, see `docs/onderzoek.md` §2.
 
 | # | Category | Condition | `sub` |
 |---|----------|-----------|-------|
-| 1 | `file` | an `AbnormalTraffic` record **and** the situation comes from `actueel_beeld` | `abnormalTrafficType` (`stationaryTraffic`, `slowTraffic` …) |
+| 1 | `file` | an `AbnormalTraffic` record **and** the situation comes from `actueel_beeld`, and none of its measures is caused by roadworks | `abnormalTrafficType` (`stationaryTraffic`, `slowTraffic` …) |
 | 2 | `incident` | `Accident`, `VehicleObstruction`, `GeneralObstruction` or `EnvironmentalObstruction` | the specific type, or the record type when it is `other` |
 | 3 | `brug` | `generalNetworkManagementType = bridgeSwingInOperation` | `bridgeSwingInOperation` |
 | 4 | `evenement` | main record is `PublicEvent`, or any record has `causeType = publicEvent` | `publicEventType` |
@@ -199,6 +203,9 @@ First match wins, per situation (`src/classify.js`, see `docs/onderzoek.md` §2.
 
 * In the **planning** feed an `AbnormalTraffic` record is the *expected*
   hindrance of a roadwork, not a traffic jam — hence the feed condition on rule 1.
+  `actueel_beeld` repeats such works as well: on 25 December 2026 seven of them stood
+  on the site as "stilstaand verkeer", two on the A44 until the end of November 2028.
+  A real jam is a situation with nothing but the `AbnormalTraffic` record.
 * `closed` is set as a flag on every item that closes a road or carriageway, so
   a closure caused by an event or roadworks is still recognisable.
 * `sev` comes from DATEX `overallSeverity` (`none|lowest` → 0 … `highest` → 4).
@@ -278,7 +285,9 @@ Two things follow from that, measured on the feeds of 2026-10-12 17:15
 1. **The label and "is afgesloten" make a verdict heavier, never lighter**
    (`src/impact.js`). "Weg dicht in beide richtingen" → at least `dicht`, "weg
    dicht in een richting" → at least `rijbaan`, unless the closure records
-   restrict vehicles (then "weg" is the cycle path). "<weg> is afgesloten" plus a
+   restrict vehicles (then "weg" is the cycle path; since 2026-12-25 one closed
+   carriageway with a vehicle list is then `dicht` for those vehicles: lorry drivers
+   read "dicht in één richting" on the N296, which is shut for them both ways). "<weg> is afgesloten" plus a
    detour reads like "is dicht", except after a lane, ramp, path or car park or
    in "afgesloten voor vrachtverkeer"; "in beide richtingen" makes it `dicht`
    on an A/N road too. Result: 529 items heavier (hinder → dicht 239, rijbaan →
@@ -315,11 +324,15 @@ Two things follow from that, measured on the feeds of 2026-10-12 17:15
 
 | Code | Shown | Count 2026-10-12 | When |
 |---|---|---|---|
+| `langs-werk` | yes | 4 (2026-12-25) | Rijkswaterstaat files the carriageway as closed for weeks while the traffic is led past the works: not shown as closed, see below |
+| `langs-werk-project` | yes | 2 (2026-12-25) | the project such a measure belongs to (`src/rollup.js`), when it is on the same road and not shut itself |
 | `gevolg-dicht` | yes | 483 | verdict from the label, no closure record |
-| `gevolg-auto` | yes | 7 (2026-10-16) | label "weg dicht" over a closure whose vehicle list leaves out cars while it bans heavy traffic and bicycles/mopeds, or a detour sends all traffic round: the closure counts for everyone; `v` = the published list |
+| `gevolg-auto` | yes | 7 (2026-10-16) | label "weg dicht" over a closure whose vehicle list leaves out cars while it bans heavy traffic and bicycles/mopeds, or a detour sends all traffic round: the closure counts for everyone, on its live twin as well (`src/dedup.js`); `v` = the published list |
 | `gevolg-periode` | yes | 9 (2026-10-16) | label "weg dicht", one working period and an umbrella period: after that period the umbrella reads as the closure (only when that closure is for all traffic) |
 | `jaarmelding` | yes | 5 (2026-12-24) | label "weg dicht" over exactly one calendar year, with detour routes and without working times (the Amsterdam tunnels): the verdict is `onbekend`, the nights that are really shut are meldingen of their own |
 | `tekst-dicht` | yes | 137 | verdict from "… is dicht / is afgesloten" plus a detour |
+| `tekst-beide` | yes | 41 (2026-12-25) | a carriageway in the records, "in beide richtingen" in the label or the text; in September 2026 161 of the 173 had two closures in opposite directions |
+| `paar-beide` | yes | 16 (2026-12-25) | each direction is a melding of its own, same place and times (`src/both-ways.js`) |
 | `tekst-fietspad` | yes | 34 | closed for cars, the text only names a cycle/foot path |
 | `gevolg-geen` | yes | 61 | closed, label "Geen gevolgen voor verkeer" |
 | `gevolg-langzaam` | yes | 76 | closed for cars, label "Beperking voor langzaam verkeer" |
@@ -334,10 +347,58 @@ melding whose own text and data plainly disagree in a way that matters to
 drivers, a correction rewrites the vehicle list of its closure records
 (`van` → `naar`) before `buildItem()`. It is pinned to the situation `id`
 and version (`ver`) and to the exact `van` list; when either changes it does
-nothing and is counted as `correctie-verlopen`. Applied ones get the visible
-check `correctie` with the reason. First use: the Merwedebrug cycle path
+nothing, is counted as `correctie-verlopen` and its id is in
+`meta.expiredCorrections`, which `check-teksten.js` lists. Applied ones get the
+visible check `correctie` with the reason, and `detail.ms` and `detail.gevolg`
+keep what the authority filed. First use: the Merwedebrug cycle path
 (AND01_C1020D9C…, `car` → `bicycle`); on the 2026-10-12 replay it changed that
-one item and nothing else.
+one item and nothing else. Since 2026-12-25 a correction may also say `open:
+true`: the closure records and the closing label are left out. That needs a
+public source (`bron`, an https address), because it is the one kind that says a
+road is open. `voor` names the vehicles it is open for; what is left of the
+melding then speaks for those alone. First use: two meldingen at the Steekterbrug
+(N207), one labelled "Weg dicht in beide richtingen" until the end of 2027, one
+with two closure records until 1 February 2027, while one lane per direction is
+open for cars, lorries and buses. The cycle path and the footpath over the bridge
+are shut.
+
+**Closed for weeks, yet open** (`src/long-closures.js`, 2026-12-25). When the lanes
+are shifted to the hard shoulder or the other carriageway, Rijkswaterstaat often
+files the carriageway under repair as `roadClosed` or `carriagewayClosures`, for
+weeks. The site showed the A7 over the Afsluitdijk as shut for ten weeks. The
+closure of a measure (`RWS…_SM…`) is left out when it lasts ten days or more
+without a break, for all traffic; when the same measure regulates passing traffic
+all that time (shifted lanes, a lane left open, a speed limit); when it was planned
+and has been in force for two days; when the measure, its other publication and
+every situation it is linked to are in the feed, and none of them has a detour or
+one of the usual words for a shut road or another way round; and when the traffic centre
+(`NLRWS_…`) has not kept a closure of its own up at that spot for a day. Or,
+whatever the detour, when the measure has records for the lanes the traffic uses
+as long as the closure lasts and the project says "Het verkeer wordt over de andere rijbaan geleid", without
+such a word next to it.
+Old against new on all items: 25 December 2026 (6,416) A7, A15 and A67, 6 items;
+23 September 2026 (12,972) A1 Muiden, A6, A15 and A32, 10 items; no time line
+changed, and the Papendrechtsebrug (N3, eight detours) stays shut. Run at 22
+moments, 20 days back to 30 days ahead, it opened at most 12 publications in
+September and 18 in December (a measure usually has two). What it cannot see is a
+short full closure that nobody files (the A6 towards Joure, 25 to 27 September
+2026); the note on the site says so.
+
+**Contact details** (`src/contact.js`, 2026-12-25). Names, phone numbers and e-mail
+addresses in the comments are left out of the title, the description, the detour
+and the quotes in `chk` (`q` is then absent). The verdict still reads the original
+words, and of "De weg is dicht, bel 06-…" the statement up to the comma stays. On
+23 September 2026 this concerned 2,063 of 6,092 descriptions, on 25 December 349
+of 2,974. Whoever stands on a contact line goes from the rest of the text as well.
+A name with nothing around it that gives it away cannot be told from a
+place, an event or a company and stays: of the descriptions with a first name of the
+filter's own list (`src/first-names.js`) and a capitalised word behind it 15 of 954
+were left in September, 6 of 84 in December, places and companies included.
+
+The closing labels ("Weg dicht in beide richtingen", "Weg dicht in een richting")
+also count at the end of a line of the publisher's own, or at its start with a comma
+behind it (`gevolgOf()`), not only on a line of their own: 8 items of September
+2026, all heavier.
 
 Melvin's bare record labels ("Omleiding 1", "Beperking 2") no longer end up
 as the description (`src/merge.js`).

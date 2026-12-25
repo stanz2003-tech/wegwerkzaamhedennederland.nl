@@ -18,7 +18,8 @@
  *     so a non-deterministic pass would churn thousands of objects per run;
  *   - carry the winning relative's vehicle restriction along. A closure that only bans lorries must
  *     not turn the parent into a full closure, and an unrestricted closure must clear a restriction
- *     the parent inherited from something narrower;
+ *     the parent inherited from something narrower. A closure that holds for others too keeps its
+ *     place (`opensFor`);
  *   - only within one road. `rel` is symmetric in the feed, so children point back at the parent, and
  *     the family of a closure includes the works on the roads it joins: with 2 lanes closed and 2 open
  *     the A59 read shut because "De A27 is afgesloten" (2026-12-24; 30 items of September 2026). The
@@ -36,12 +37,38 @@ function rank(imp) {
   return i < 0 ? IMPACT_ORDER.length : i;
 }
 
+/** @typedef {{ imp?: string, veh?: string[] }} Verdict */
+
+/** The heaviest verdict; of two that weigh the same the first. */
+const heaviest = (/** @type {Verdict[]} */ verdicts) => verdicts.reduce((best, v) => (rank(v.imp) < rank(best.imp) ? v : best));
+
+/**
+ * `own` shuts the road for somebody whom the list of `linked` leaves out: with that one in its place
+ * a carriageway shut for everybody would read "Geldt niet voor auto's". Made-up meldingen showed it;
+ * in the feeds of September and December 2026 it does not happen.
+ * @param {Verdict} own @param {Verdict} linked
+ */
+function opensFor(own, linked) {
+  if (!linked.veh || (own.imp !== 'dicht' && own.imp !== 'rijbaan')) return false;
+  return !own.veh || own.veh.some((v) => !linked.veh?.includes(v));
+}
+
+/**
+ * What an item reads next to its family: first the closures that hold for everybody, then those for some vehicles.
+ * @param {Verdict} own @param {Verdict[]} family @returns {Verdict} `own` itself when nothing is heavier
+ */
+function familyVerdict(own, family) {
+  const base = heaviest([own, ...family.filter((v) => !v.veh)]);
+  return heaviest([base, ...family.filter((v) => v.veh && !opensFor(base, v))]);
+}
+
 /**
  * @typedef {object} RollupItem
  * @property {string} id
  * @property {string[]=} rel
  * @property {{ imp?: string, veh?: string[], sub?: string, road?: string }} props
  * @property {{ tl?: [string, string, string, string[]?][] }=} detail
+ * @property {{ ledPast?: object, ledPastRelative?: true }=} qa   working copy for src/consistency.js
  */
 
 /**
@@ -49,39 +76,30 @@ function rank(imp) {
  * @returns {{ raised: number, byImpact: Record<string, number> }}
  */
 export function rollUpRelatedImpact(items) {
-  const byId = new Map();
-  for (const item of items) byId.set(item.id, item);
-
+  const byId = new Map(items.map((item) => [item.id, item]));
   // Snapshot before mutating: see the determinism rule above.
-  const before = new Map();
-  for (const item of items) before.set(item.id, { imp: item.props.imp, veh: item.props.veh });
+  /** @type {Map<string, Verdict>} */
+  const before = new Map(items.map((item) => [item.id, { imp: item.props.imp, veh: item.props.veh }]));
 
   let raised = 0;
   /** @type {Record<string, number>} */
   const byImpact = {};
 
   for (const item of items) {
-    const rel = item.rel;
-    if (!rel || rel.length === 0) continue;
     // An item whose own records close a ramp or a connector says exactly what is closed. Taking the
     // family's "weg dicht" painted the A58 shut at Arnemuiden, where only the ramp to the closed
     // N57 was (2026-11-12). The closure of the road itself has its own item.
     if (SIDE_SUBS.has(/** @type {string} */ (item.props.sub))) continue;
 
-    let best = before.get(item.id) ?? { imp: item.props.imp, veh: item.props.veh };
-    let changed = false;
-    for (const id of rel) {
-      const other = byId.get(id);
-      if (!other) continue;
-      const snapshot = before.get(id);
-      if (!snapshot) continue;
-      if (item.props.road && other.props.road && !isSameRoute(item.props.road, other.props.road)) continue;
-      if (rank(snapshot.imp) < rank(best.imp)) {
-        best = snapshot;
-        changed = true;
-      }
-    }
-    if (!changed) continue;
+    const family = (item.rel ?? [])
+      .flatMap((id) => byId.get(id) ?? [])
+      .filter((other) => !item.props.road || !other.props.road || isSameRoute(item.props.road, other.props.road));
+    // Its measure was filed as shut for weeks and is not (long-closures.js): the reader of this one has to know too.
+    if (item.qa && !item.qa.ledPast && family.some((other) => other.qa?.ledPast)) item.qa.ledPastRelative = true;
+
+    const own = /** @type {Verdict} */ (before.get(item.id));
+    const best = familyVerdict(own, family.map((other) => /** @type {Verdict} */ (before.get(other.id))));
+    if (best === own || best.imp === undefined) continue;
 
     item.props.imp = best.imp;
     if (best.veh) item.props.veh = [...best.veh];
@@ -99,7 +117,7 @@ export function rollUpRelatedImpact(items) {
 
 /**
  * Lifts every segment lighter than `to` up to it, carrying its vehicle restriction. Segments that
- * are already as heavy or heavier keep their own verdict.
+ * are already as heavy or heavier keep their own verdict, and so does one that `to` would open.
  * @param {[string, string, string, string[]?][] | undefined} tl
  * @param {{ imp?: string, veh?: string[] }} to
  */
@@ -107,7 +125,7 @@ function raiseTimeline(tl, to) {
   if (!tl || to.imp === undefined) return;
   for (let i = 0; i < tl.length; i++) {
     const seg = tl[i];
-    if (rank(seg[2]) <= rank(to.imp)) continue;
+    if (rank(seg[2]) <= rank(to.imp) || opensFor({ imp: seg[2], veh: seg[3] }, to)) continue;
     tl[i] = to.veh ? [seg[0], seg[1], to.imp, [...to.veh]] : [seg[0], seg[1], to.imp];
   }
 }

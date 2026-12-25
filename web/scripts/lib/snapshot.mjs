@@ -92,7 +92,7 @@ export async function loadEntityFiles({ dataBase, roads, gemeenten, fetchImpl = 
 
 /** The TypeScript modules the snapshots are computed with. */
 export async function loadSnapshotModules() {
-  const [snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail] = await Promise.all([
+  const [snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail, checkNotes] = await Promise.all([
     importSrc('ui/entity-snapshot.ts'),
     importSrc('ui/road-questions.ts'),
     importSrc('data/entity.ts'),
@@ -109,8 +109,9 @@ export async function loadSnapshotModules() {
     importSrc('data/street.ts'),
     importSrc('data/forecast.ts'),
     importSrc('ui/detail.ts'),
+    importSrc('ui/check-notes.ts'),
   ]);
-  return { snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail };
+  return { snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail, checkNotes };
 }
 
 /** The list pages with a snapshot; /files/ has none: a traffic jam of 06:41 says nothing later. */

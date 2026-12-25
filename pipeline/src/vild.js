@@ -41,6 +41,19 @@ export const DEFAULT_VILD_PATH = fileURLToPath(new URL('../static/vild.json', im
 const MAX_HOPS = 6;
 
 /**
+ * Where a road ends on another one, VILD names the point after that road's junction: "A18: Varsseveld" on
+ * the N18. In a title or a sentence the place goes first: "Varsseveld (A18)". A point named after the road
+ * itself is just the place, for the road is in front of the title: "N276 · Sittard".
+ * @param {string | undefined} name
+ * @param {string | undefined} ownRoad
+ */
+function pointName(name, ownRoad) {
+  const m = /^([A-Za-z]\d{1,3}[A-Za-z]?)\s*:\s*(\S.*)$/.exec(name ?? '');
+  if (!m) return name;
+  return m[1] === ownRoad ? m[2] : `${m[2]} (${m[1]})`;
+}
+
+/**
  * @param {Record<string, unknown[]>} loc  raw `loc` object from vild.json
  */
 export function createVild(loc) {
@@ -129,8 +142,8 @@ export function createVild(loc) {
     if (road) info.road = road;
     const roadName = base?.roadName || route?.roadName;
     if (roadName) info.roadName = roadName;
-    const head = primary?.name1;
-    const tail = secondary?.name1;
+    const head = pointName(primary?.name1, road);
+    const tail = pointName(secondary?.name1, road);
     if (head && tail && tail !== head) {
       info.from = tail;
       info.to = head;

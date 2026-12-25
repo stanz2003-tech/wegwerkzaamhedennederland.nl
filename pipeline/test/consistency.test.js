@@ -18,6 +18,22 @@ test('gevolgOf finds the Melvin label among the comments, verbatim, the heaviest
   assert.equal(gevolgOf(['Let op: weg dicht in beide richtingen tot vrijdag']), undefined);
 });
 
+test('the label at the end of a line counts too: some publishers put their own text in front of it', () => {
+  // Raadhuisplein, Krimpen aan den IJssel (NDW03_133511, September 2026): shut, and shown as passable.
+  const own = 'Raadhuisplein Krimpen aan den IJssel Herinrichting / onderhoud van Weg Centrum-Zuid (133511),Weg dicht in beide richtingen';
+  assert.deepEqual(gevolgOf([own]), { key: 'weg dicht in beide richtingen', text: 'Weg dicht in beide richtingen' });
+  assert.equal(gevolgOf(['Er wordt een keerlus gemaakt.,Weg dicht in een richting'])?.key, 'weg dicht in een richting');
+  assert.equal(gevolgOf(['Fase 2\n- Weg dicht in beide richtingen.'])?.key, 'weg dicht in beide richtingen');
+  // The other way round, with the publisher's text behind it (Odulphusstraat, Delft: NDW03_547922, September 2026).
+  assert.equal(gevolgOf(['Weg dicht in beide richtingen,Voetgangers kunnen de weg oversteken, er geldt parkeerverbod.'])?.key, 'weg dicht in beide richtingen');
+  assert.equal(gevolgOf(['Weg dicht in beide richtingen tussen 9 en 12, daarna open']), undefined);
+  // More text behind it may take it back: "Overdag is de weg open. Nachtelijke sluitingen." (Kraagbrug, NDW03_530718).
+  assert.equal(gevolgOf(['Kraagbrug Terneuzen,Weg dicht in beide richtingen,Overdag is de weg open.']), undefined);
+  // The lighter labels are ordinary words; only as a whole line are they the label.
+  assert.equal(gevolgOf(['Om en om regeling, snelheidsbeperking']), undefined);
+  assert.equal(gevolgOf(['Alleen op zondag, nooit weg dicht in beide richtingen']), undefined);
+});
+
 test('the Merwedebrug: a cycle-path text under "dicht voor auto\'s" gets a visible note, the verdict stays', () => {
   const checks = checkItem({ imp: 'dicht', veh: ['car'], texts: [MERWEDEBRUG, 'Omleiding 1'] });
   assert.deepEqual(checks, [{ c: 'tekst-fietspad', q: MERWEDEBRUG.replace(/\.$/, '') }]);
@@ -94,9 +110,11 @@ test('review 2026-10-16: a vehicle list the label overruled is explained on the 
   const overruled = ['lorry', 'bicycle', 'moped', 'bus', 'agricultural'];
   assert.deepEqual(checkItem({ imp: 'dicht', overruled, gevolg: dicht, texts: [] }), [{ c: 'gevolg-auto', q: 'Weg dicht in beide richtingen', v: overruled }]);
   // On a dual carriageway the label also raised `rijbaan` to `dicht`; there IS a closure record, so no "gevolg-dicht".
-  assert.deepEqual(checkItem({ imp: 'dicht', by: 'gevolg', overruled: ['bicycle'], gevolg: dicht, texts: [] }), [
+  assert.deepEqual(checkItem({ imp: 'dicht', by: 'beide', overruled: ['bicycle'], gevolg: dicht, texts: [] }), [
     { c: 'gevolg-auto', q: 'Weg dicht in beide richtingen', v: ['bicycle'] },
   ]);
+  // Without a list the label is what made one closed carriageway two (2026-12-25: the note said that there was no closure in the data).
+  assert.deepEqual(checkItem({ imp: 'dicht', by: 'beide', gevolg: dicht, texts: [] }), [{ c: 'tekst-beide', q: 'Weg dicht in beide richtingen' }]);
   assert.equal(VISIBLE_CHECKS.has('gevolg-auto'), true);
 
   const item = { id: 'f', props: { id: 'f', imp: 'dicht' }, detail: { id: 'f' }, qa: { texts: [], gevolg: dicht, imp: 'dicht', overruled: ['bicycle'] } };
@@ -127,10 +145,48 @@ test('a hand-corrected item says so first, and its old conflict is gone', () => 
   assert.equal(report.counts.correctie, 1);
 });
 
+test('a project whose measure is led past says so, unless it is shut itself', () => {
+  const chkOf = (imp) => {
+    const item = { id: 'p', props: { id: 'p', imp }, detail: { id: 'p' }, qa: { texts: ['Groot onderhoud'], imp, ledPastRelative: true } };
+    annotateConsistency([item]);
+    return item.detail.chk;
+  };
+  assert.deepEqual(chkOf('hinder'), [{ c: 'langs-werk-project' }]);
+  assert.equal(chkOf('dicht'), undefined);
+  assert.ok(VISIBLE_CHECKS.has('langs-werk-project'));
+});
+
+test('nor does a measure that is led past, once it is shut after all', () => {
+  const chkOf = (imp) => {
+    const item = { id: 'm', props: { id: 'm', imp }, detail: { id: 'm' }, qa: { texts: ['Groot onderhoud'], imp, ledPast: {} } };
+    annotateConsistency([item]);
+    return item.detail.chk;
+  };
+  assert.deepEqual(chkOf('hinder'), [{ c: 'langs-werk' }]);
+  assert.equal(chkOf('rijbaan'), undefined);
+  assert.equal(chkOf('dicht'), undefined);
+});
+
+test('"de weg is niet dicht" is no note next to a verdict that says it is', () => {
+  // The correction took out the closure record, and the publisher's own words still shut the road.
+  const reden = 'De brug is niet dicht: het verkeer rijdt over de nieuwe helft.';
+  const chkOf = (imp) => {
+    const item = { id: 'o', props: { id: 'o', imp }, detail: { id: 'o' }, correction: reden, opened: true, qa: { texts: ['De N207 is afgesloten.'], by: 'tekst', imp: 'rijbaan' } };
+    annotateConsistency([item]);
+    return item.detail.chk;
+  };
+  assert.deepEqual(chkOf('rijbaan'), [{ c: 'tekst-dicht', q: 'De N207 is afgesloten' }]);
+  assert.deepEqual(chkOf('hinder'), [{ c: 'correctie', q: reden }]);
+});
+
 test('2026-11-12: "in beide richtingen afgesloten" over one carriageway, and twins, are explained', () => {
   const texts = ['Dampoort Aquaduct dicht. N57 in beide richtingen afgesloten. Het verkeer wordt lokaal omgeleid'];
   assert.deepEqual(checkItem({ imp: 'dicht', by: 'beide', texts }), [{ c: 'tekst-beide', q: 'N57 in beide richtingen afgesloten' }]);
   assert.deepEqual(checkItem({ imp: 'dicht', pair: 'RWS01_B', texts: [] }), [{ c: 'paar-beide', q: 'RWS01_B' }]);
+  // The id of a twin is ours to publish, whatever its digits look like.
+  const twin = { id: 'NLRWS_0612345679', props: { id: 'NLRWS_0612345679', imp: 'dicht' }, detail: {}, qa: { texts: [], imp: 'dicht', pair: 'NLRWS_0612345678' } };
+  annotateConsistency([twin]);
+  assert.deepEqual(twin.detail.chk, [{ c: 'paar-beide', q: 'NLRWS_0612345678' }]);
   // A twin that a later step made lighter again is not explained as closed.
   assert.deepEqual(checkItem({ imp: 'rijbaan', pair: 'RWS01_B', texts: [] }), []);
 });

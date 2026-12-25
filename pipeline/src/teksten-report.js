@@ -15,11 +15,15 @@ const SHOWN_PER_KIND = 10;
 export const KINDS = Object.freeze({
   correctie: 'Door ons gecorrigeerd (pipeline/static/correcties.json)',
   'correctie-verlopen': 'Correctie vervallen: de wegbeheerder heeft de melding aangepast — haal hem uit correcties.json',
+  'langs-werk': 'Niet dicht, al zet Rijkswaterstaat de rijbaan wekenlang op afgesloten: er is geen omleiding, of de tekst zegt dat het verkeer over de andere rijbaan gaat',
+  'langs-werk-project': 'Niet dicht: het project waar zo\'n melding bij hoort',
   'gevolg-dicht': 'Dicht omdat de wegbeheerder "weg dicht" kiest, zonder afsluiting in de gegevens',
   'gevolg-auto': 'Dicht voor auto\'s omdat de wegbeheerder "weg dicht" kiest, terwijl de afsluiting auto\'s niet noemt',
   'gevolg-periode': 'Dicht tot het einde van de melding: maar één werkperiode opgegeven, en de wegbeheerder kiest "weg dicht"',
   jaarmelding: 'Gevolgen onduidelijk: "weg dicht" voor een heel kalenderjaar, zonder dagen of nachten',
   'tekst-dicht': 'Dicht omdat de tekst het zegt ("De A15 is afgesloten"), zonder afsluiting in de gegevens',
+  'tekst-beide': 'Dicht in beide richtingen omdat de wegbeheerder dat schrijft of als gevolg kiest',
+  'paar-beide': 'Dicht in beide richtingen: elke richting is als eigen melding ingediend',
   'tekst-fietspad': 'Dicht voor auto\'s, maar de tekst noemt alleen een fiets- of voetpad',
   'gevolg-geen': 'Dicht, maar de wegbeheerder kiest "Geen gevolgen voor verkeer"',
   'gevolg-langzaam': 'Dicht voor auto\'s, maar de wegbeheerder kiest "Beperking voor langzaam verkeer"',
@@ -29,14 +33,14 @@ export const KINDS = Object.freeze({
 });
 
 /**
- * @param {{ meta: { generated?: string, qa?: Record<string, number> }, rows: unknown[][], details: Record<string, { chk?: { c: string, q?: string }[] }> }} data
+ * @param {{ meta: { generated?: string, qa?: Record<string, number>, expiredCorrections?: string[] }, rows: unknown[][], details: Record<string, { chk?: { c: string, q?: string }[] }> }} data
  * @param {{ all?: boolean }} [opts]
  * @returns {string}
  */
 export function formatReport(data, opts = {}) {
   const titles = new Map(data.rows.map((r) => [String(r[0]), { title: String(r[4]), imp: String(r[17] ?? '') }]));
   /** @type {Record<string, { id: string, q?: string }[]>} */
-  const shown = {};
+  const shown = { 'correctie-verlopen': (data.meta.expiredCorrections ?? []).map((id) => ({ id })) };
   for (const [id, d] of Object.entries(data.details)) for (const c of d.chk ?? []) (shown[c.c] ??= []).push({ id, q: c.q });
   const counts = data.meta.qa ?? {};
   const total = data.rows.length;

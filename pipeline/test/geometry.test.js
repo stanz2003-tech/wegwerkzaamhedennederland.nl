@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bboxOf, buildGeometry, inNl, midpoint, NL_BBOX, parsePosList, round5, roundCoord } from '../src/geometry.js';
+import { bboxOf, buildGeometry, inNl, metersApart, midpoint, NL_BBOX, parsePosList, round5, roundCoord } from '../src/geometry.js';
 import { createVild } from '../src/vild.js';
 import { VILD_SAMPLE } from './helpers.js';
 
@@ -131,4 +131,14 @@ test('2026-11-13: orientAlong turns a line that runs against the stretch, and no
   const point = { type: 'Point', coordinates: [4.95, 51.83] };
   assert.equal(orientAlong(point, from, to), point);
   assert.equal(orientAlong(null, from, to), null);
+});
+
+test('metersApart measures to the line, not to its vertices', () => {
+  const road = /** @type {const} */ ({ type: 'LineString', coordinates: [[5, 52], [5, 53]] });
+  const m = (geometry) => Math.round(metersApart(road, geometry));
+  assert.equal(m({ type: 'Point', coordinates: [5, 52.4] }), 0, 'halfway a line of two vertices');
+  assert.ok(Math.abs(m({ type: 'Point', coordinates: [5.01, 52.5] }) - 678) < 5);
+  assert.equal(m({ type: 'MultiLineString', coordinates: [[[6, 52], [6.1, 52]], [[5, 52.9], [5.1, 52.9]]] }), 0, 'the nearest part counts');
+  assert.equal(Math.round(metersApart({ type: 'Point', coordinates: [5, 52.4] }, road)), 0, 'either way round');
+  assert.equal(m({ type: 'LineString', coordinates: [[4.9, 53.001], [5, 53.001]] }), 111, 'beyond the end');
 });

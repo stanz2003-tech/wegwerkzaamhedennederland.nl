@@ -62,6 +62,20 @@ describe('checkNotes', () => {
     assert.match(note.text, /^Wij hebben de afsluiting op fietsers gezet. Past de wegbeheerder de melding aan, dan vervalt deze correctie vanzelf.$/);
   });
 
+  it('explains at the project too why works with a carriageway on "closed" are not shown as closed (2026-12-25)', () => {
+    const [note] = checkNotes.checkNotes([{ c: 'langs-werk-project' }], null);
+    assert.equal(note.kind, 'reason');
+    assert.equal(note.title, 'Waarom niet dicht?');
+    assert.match(note.text, /^Rijkswaterstaat zet voor dit werk een rijbaan in de gegevens op afgesloten, maar geeft daar ook regels voor het verkeer dat erlangs rijdt\./);
+    assert.match(note.text, /niet elke korte afsluiting staat in de gegevens\. Let ter plaatse op de borden\.$/);
+  });
+
+  it('knows which notes belong wherever the verdict stands: the ones of a road we show lighter than it was filed', () => {
+    const chk = ['correctie', 'langs-werk', 'langs-werk-project', 'gevolg-dicht', 'gevolg-geen'].map((c) => ({ c, q: 'x' }));
+    assert.deepEqual(checkNotes.lighterNotes(chk, null).map((n) => n.title), ['Door Wegwerk gecorrigeerd', 'Waarom niet dicht?', 'Waarom niet dicht?']);
+    assert.deepEqual(checkNotes.lighterNotes(undefined, null), []);
+  });
+
   it('notes the contradicting labels and skips unknown codes and missing input', () => {
     const notes = checkNotes.checkNotes(
       [
@@ -102,6 +116,13 @@ describe('detail with consistency notes', () => {
     assert.match(render({ ...props, imp: 'hinder' }, { ...detail, chk: undefined }), /nauwelijks hinder/);
   });
 
+  it('lists the vehicles the authority filed, never those of our correction (the Steekterbrug, 25 December 2026)', () => {
+    const ours = { ...props, veh: ['car', 'lorry', 'bus'] };
+    const corrected = { ...detail, chk: [{ c: 'correctie', q: 'De brug is niet dicht.' }] };
+    assert.doesNotMatch(render(ours, corrected), /Geldt voor/);
+    assert.match(render(ours, { ...corrected, vehicles: ['bicycle'] }), /Geldt voor<\/dt><dd>fietsers</);
+  });
+
   it('shows Melvin\'s gevolg label as the publisher\'s own words', () => {
     const html = render({ ...props, title: 'Banneweg, Gorinchem' }, { ...detail, chk: undefined, gevolg: 'Weg dicht in beide richtingen' });
     assert.match(html, /Volgens wegbeheerder<\/dt><dd>Weg dicht in beide richtingen</);
@@ -113,16 +134,61 @@ describe('2026-11-12: why "weg dicht" when the records close one direction', () 
   it('quotes the text that says both directions are closed', () => {
     const [note] = checkNotes.checkNotes([{ c: 'tekst-beide', q: 'N57 in beide richtingen afgesloten' }], null);
     assert.equal(note.kind, 'reason');
-    assert.equal(note.title, 'Waarom weg dicht?');
+    assert.equal(note.title, 'Waarom in beide richtingen?');
     assert.match(note.text, /‘N57 in beide richtingen afgesloten’/);
     assert.match(note.text, /de afsluiting geldt in beide richtingen/);
+  });
+
+  it('does not say that the records shut one direction: most of these shut both (the N214, 25 December 2026)', () => {
+    const [note] = checkNotes.checkNotes([{ c: 'tekst-beide', q: 'Weg dicht in beide richtingen' }], null);
+    assert.equal(note.title, 'Waarom in beide richtingen?');
+    assert.match(note.text, /^De wegbeheerder meldt in de gegevens een afsluiting voor al het verkeer en schrijft ‘Weg dicht in beide richtingen’\./);
+    assert.doesNotMatch(note.text, /één rijrichting/);
+  });
+
+  it('says for whom, when that is not you', () => {
+    // Under "Geldt niet voor auto's (alleen voor het fietspad)" stood "Waarom weg dicht?" (the A2, 25 December 2026).
+    const [bikes] = checkNotes.checkNotes([{ c: 'tekst-beide', q: 'Weg dicht in beide richtingen' }], ['bicycle', 'moped']);
+    assert.equal(bikes.title, 'Waarom in beide richtingen?');
+    assert.match(bikes.text, /een afsluiting voor fietsers en brommers en schrijft/);
   });
 
   it('explains that each direction was reported on its own', () => {
     const [note] = checkNotes.checkNotes([{ c: 'paar-beide', q: 'RWS01_SP465615_D2' }], null);
     assert.equal(note.kind, 'reason');
+    assert.equal(note.title, 'Waarom in beide richtingen?');
     assert.match(note.text, /elke rijrichting apart/);
     assert.match(note.text, /in beide richtingen dicht/);
     assert.doesNotMatch(note.text, /RWS01_/, 'a feed id means nothing to a reader');
+  });
+});
+
+describe('2026-12-25: why not "dicht" when Rijkswaterstaat files the carriageway as closed', () => {
+  it('names what the melding lacks and what it does regulate', () => {
+    const [note] = checkNotes.checkNotes([{ c: 'langs-werk' }], null);
+    assert.equal(note.kind, 'reason');
+    assert.equal(note.title, 'Waarom niet dicht?');
+    assert.match(note.text, /geen omleiding/);
+    assert.match(note.text, /regels voor het verkeer dat erlangs rijdt/);
+    assert.match(note.text, /Daarom tonen we de rijbaan zelf niet als dicht\./, 'a ramp next to it may well be');
+    assert.match(note.text, /Een nacht of een weekend kan de weg wel helemaal dicht zijn/, 'the A6 towards Joure, 25–27 September 2026');
+    assert.match(note.text, /Let ter plaatse op de borden\.$/);
+  });
+
+  it('quotes the sentence when there is one', () => {
+    const [note] = checkNotes.checkNotes([{ c: 'langs-werk', q: 'Het verkeer wordt over de andere rijbaan geleid.' }], null);
+    assert.match(note.text, /‘Het verkeer wordt over de andere rijbaan geleid’\. Daarom tonen we/, 'one full stop, not two');
+    assert.doesNotMatch(note.text, /geen omleiding/, 'there may be one, for the closed ramps');
+  });
+});
+
+describe('2026-12-25: a sentence with a phone number in it is not quoted', () => {
+  it('still says where the verdict comes from', () => {
+    const [text] = checkNotes.checkNotes([{ c: 'tekst-dicht' }], null);
+    assert.match(text.text, /^De wegbeheerder schrijft dat de weg dicht is, maar zet geen afsluiting in de gegevens\./);
+    const [both] = checkNotes.checkNotes([{ c: 'tekst-beide' }], null);
+    assert.match(both.text, /en schrijft dat de weg in beide richtingen dicht is\./);
+    const [path] = checkNotes.checkNotes([{ c: 'tekst-fietspad' }], null);
+    assert.match(path.text, /^De wegbeheerder schrijft over een fiets- of voetpad, maar meldt de afsluiting in de gegevens voor al het verkeer\./);
   });
 });

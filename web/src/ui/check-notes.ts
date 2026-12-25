@@ -16,6 +16,8 @@ export interface CheckNote {
 }
 
 const ON_SITE = 'Let ter plaatse op de borden.';
+/** The A6 towards Joure was shut from Friday 25 September 2026 to Sunday; the feed only had the two nights. */
+const SHORT_CLOSURES = 'Een nacht of een weekend kan de weg wel helemaal dicht zijn; niet elke korte afsluiting staat in de gegevens.';
 
 /** "voor auto’s", "voor auto’s en bussen", "voor al het verkeer". */
 function audience(veh: readonly Vehicle[] | null | undefined): string {
@@ -33,7 +35,8 @@ function audience(veh: readonly Vehicle[] | null | undefined): string {
   return `voor ${list.length > 1 ? `${list.slice(0, -1).join(', ')} en ${list[list.length - 1]}` : list[0]}`;
 }
 
-const quote = (q: string | undefined): string => (q ? `‘${q}’` : 'iets anders');
+/** The publisher's words; the pipeline leaves them out when they hold somebody's phone number. */
+const quote = (q: string | undefined, instead = 'iets anders'): string => (q ? `‘${q.replace(/\.$/, '')}’` : instead);
 
 function noteOf(check: ConsistencyCheck, veh: readonly Vehicle[] | null | undefined): CheckNote | null {
   switch (check.c) {
@@ -42,6 +45,22 @@ function noteOf(check: ConsistencyCheck, veh: readonly Vehicle[] | null | undefi
         kind: 'reason',
         title: 'Door Wegwerk gecorrigeerd',
         text: `${check.q ?? ''} Past de wegbeheerder de melding aan, dan vervalt deze correctie vanzelf.`.trim(),
+      };
+    case 'langs-werk':
+      return {
+        kind: 'reason',
+        title: 'Waarom niet dicht?',
+        text: `Rijkswaterstaat zet deze rijbaan in de gegevens op afgesloten, maar ${
+          check.q
+            ? `schrijft ${quote(check.q)}`
+            : 'meldt geen omleiding en geeft in dezelfde melding regels voor het verkeer dat erlangs rijdt, zoals een maximumsnelheid of verschoven rijstroken'
+        }. Daarom tonen we de rijbaan zelf niet als dicht. ${SHORT_CLOSURES} ${ON_SITE}`,
+      };
+    case 'langs-werk-project':
+      return {
+        kind: 'reason',
+        title: 'Waarom niet dicht?',
+        text: `Rijkswaterstaat zet voor dit werk een rijbaan in de gegevens op afgesloten, maar geeft daar ook regels voor het verkeer dat erlangs rijdt. Daarom tonen we het werk niet als dicht. ${SHORT_CLOSURES} ${ON_SITE}`,
       };
     case 'gevolg-dicht':
       return {
@@ -71,18 +90,19 @@ function noteOf(check: ConsistencyCheck, veh: readonly Vehicle[] | null | undefi
       return {
         kind: 'reason',
         title: 'Waarom dicht?',
-        text: `De wegbeheerder schrijft ${quote(check.q)}, maar zet geen afsluiting in de gegevens. We gaan uit van die tekst.`,
+        text: `De wegbeheerder schrijft ${quote(check.q, 'dat de weg dicht is')}, maar zet geen afsluiting in de gegevens. We gaan uit van die tekst.`,
       };
     case 'tekst-beide':
       return {
         kind: 'reason',
-        title: 'Waarom weg dicht?',
-        text: `De wegbeheerder zet in de gegevens één rijrichting dicht, maar schrijft ${quote(check.q)}. We gaan uit van die tekst: de afsluiting geldt in beide richtingen.`,
+        title: 'Waarom in beide richtingen?',
+        // Not "één rijrichting": most of these have a record for each direction (the N214, 25 December 2026).
+        text: `De wegbeheerder meldt in de gegevens een afsluiting ${audience(veh)} en schrijft ${quote(check.q, 'dat de weg in beide richtingen dicht is')}. We gaan uit van die tekst: de afsluiting geldt in beide richtingen.`,
       };
     case 'paar-beide':
       return {
         kind: 'reason',
-        title: 'Waarom weg dicht?',
+        title: 'Waarom in beide richtingen?',
         // The id of the other melding (`check.q`) is for the run report, not for a reader.
         text: 'De wegbeheerder meldt elke rijrichting apart als afgesloten, op dezelfde plek en voor dezelfde tijden. Samen is de weg dus in beide richtingen dicht.',
       };
@@ -90,7 +110,7 @@ function noteOf(check: ConsistencyCheck, veh: readonly Vehicle[] | null | undefi
       return {
         kind: 'conflict',
         title: 'Melding spreekt zichzelf tegen',
-        text: `De wegbeheerder schrijft ${quote(check.q)}, maar meldt de afsluiting in de gegevens ${audience(veh)}. Mogelijk is alleen het fiets- of voetpad dicht. Tot de wegbeheerder dit rechtzet, tonen we wat de gegevens zeggen. ${ON_SITE}`,
+        text: `De wegbeheerder schrijft ${quote(check.q, 'over een fiets- of voetpad')}, maar meldt de afsluiting in de gegevens ${audience(veh)}. Mogelijk is alleen het fiets- of voetpad dicht. Tot de wegbeheerder dit rechtzet, tonen we wat de gegevens zeggen. ${ON_SITE}`,
       };
     case 'gevolg-geen':
       return {
@@ -112,4 +132,12 @@ function noteOf(check: ConsistencyCheck, veh: readonly Vehicle[] | null | undefi
 /** The notes for an item's checks, in the order the pipeline wrote them; unknown codes are skipped. */
 export function checkNotes(chk: readonly ConsistencyCheck[] | undefined, veh: readonly Vehicle[] | null | undefined): CheckNote[] {
   return (chk ?? []).map((c) => noteOf(c, veh)).filter((n): n is CheckNote => n !== null);
+}
+
+/** The checks behind a verdict that is lighter than what the road authority filed. */
+const LIGHTER: ReadonlySet<ConsistencyCheck['c']> = new Set(['correctie', 'langs-werk', 'langs-werk-project']);
+
+/** Only the notes a reader has to see wherever the verdict stands: we say less than the road authority did. */
+export function lighterNotes(chk: readonly ConsistencyCheck[] | undefined, veh: readonly Vehicle[] | null | undefined): CheckNote[] {
+  return checkNotes((chk ?? []).filter((c) => LIGHTER.has(c.c)), veh);
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -18,10 +18,11 @@ const LIVE_FIXTURES = ['abnormal.xml', 'accident.xml', 'srti.xml', 'bridge.xml',
  * A feed file built from committed situation fixtures, repeated with unique ids
  * so the validation floors of the real sources are met.
  * @param {string} dir @param {string} name @param {string[]} names @param {number} copies
+ * @param {string=} extra   situations of the test itself
  */
-function writeFeed(dir, name, names, copies) {
+function writeFeed(dir, name, names, copies, extra = '') {
   const inner = names.map(fixture).join('');
-  let xml = '';
+  let xml = extra;
   for (let i = 0; i < copies; i++) xml += i === 0 ? inner : inner.replace(/id="/g, `id="c${i}-`);
   const path = join(dir, name);
   writeFileSync(path, wrapFixture(xml));
@@ -377,6 +378,81 @@ test('a failing download falls back to the cached parse of the previous run', as
   // one cached situation is below the floor, so publishing is refused — but the cache was read
   assert.equal(result.exitCode, 2, result.summary);
   assert.match(result.summary, /planning=1<1000/);
+});
+
+test('a carriageway Rijkswaterstaat files as closed for weeks while its lanes run past the works is not published as closed', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wegwerk-langs-'));
+  // The real measure on the A7 (three weeks, speed limit, shifted lanes), moved to the main carriageway
+  // and given the closure record the Afsluitdijk had. It names its twin in the planning feed, which this
+  // test leaves out; a relative nobody has seen keeps a road closed.
+  const measure = fixture('rws_live.xml')
+    .replaceAll('parallelCarriageway', 'mainCarriageway')
+    .replace(/<sit:relatedSituation>.*?<\/sit:relatedSituation>/, '');
+  const lastRecord = measure.slice(measure.lastIndexOf('<sit:situationRecord '), measure.indexOf('</sit:situationRecord>', measure.lastIndexOf('<sit:situationRecord ')) + '</sit:situationRecord>'.length);
+  const closure = lastRecord.replace('lanesDeviated', 'roadClosed').replace(/ id="([^"]+)"/, ' id="$1_DICHT"');
+  assert.ok(closure.includes('roadClosed'));
+  const others = LIVE_FIXTURES.filter((name) => name !== 'rws_live.xml');
+  const feed = writeFeed(dir, 'actueel.xml', others, 15, measure.replace(lastRecord, lastRecord + closure));
+
+  const { exitCode, summary, meta } = await runPipeline({
+    outDir: join(dir, 'out'),
+    cacheDir: join(dir, 'cache'),
+    sources: 'actueel',
+    fromFile: { actueel: feed },
+    now: NOW,
+    geocode: false,
+    ...writeStatics(dir),
+  });
+  assert.equal(exitCode, 0, summary);
+  const [published] = readJson(join(dir, 'out', 'werk-actueel.geojson')).features;
+  assert.equal(published.id, 'RWS01_SM1172098_D2_WWA');
+  assert.equal(published.properties.imp, 'hinder');
+  assert.equal(published.properties.cat, 'werk');
+  assert.equal(meta.qa['langs-werk'], 1, 'counted, so the run report shows it');
+});
+
+test('a correction that opens a road is explained, unless the words of the melding still shut it', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wegwerk-open-'));
+  // Middachterbrug (N348, October 2026, here from September on): a closed carriageway, the label for it and a detour.
+  const melding = (id, words) => fixture('rijbaan_omleiding.xml').replaceAll('NDW03_615867', id).replaceAll('2026-10-19', '2026-09-09').replace('Onderhoud aan de oplegrollen', `${words}Onderhoud aan de oplegrollen`);
+  const ver = '2026-09-07T13:19:04.432070Z';
+  const correctionsPath = join(dir, 'correcties.json');
+  const reden = 'De brug is niet dicht: het verkeer rijdt over de andere helft.';
+  const correction = (id, at = ver) => ({ id, ver: at, open: true, bron: 'https://example.nl/brug', reden });
+  writeFileSync(correctionsPath, JSON.stringify({ correcties: [{ ...correction('OPEN_1'), voor: ['car', 'lorry', 'bus'] }, correction('OPEN_2'), correction('OPEN_3', '2026-09-01T08:00:00Z')] }));
+  const { exitCode, summary, meta } = await runPipeline({
+    outDir: join(dir, 'out'),
+    cacheDir: join(dir, 'cache'),
+    sources: 'actueel',
+    fromFile: { actueel: writeFeed(dir, 'actueel.xml', LIVE_FIXTURES, 12, melding('OPEN_1', '') + melding('OPEN_2', 'De N348 is afgesloten. ') + melding('OPEN_3', '')) },
+    now: NOW,
+    geocode: false,
+    correctionsPath,
+    ...writeStatics(dir),
+  });
+  assert.equal(exitCode, 0, summary);
+  const { features } = readJson(join(dir, 'out', 'werk-actueel.geojson'));
+  const impOf = (id) => features.find((f) => f.id === id).properties.imp;
+  const details = readdirSync(join(dir, 'out', 'detail')).flatMap((name) => Object.values(readJson(join(dir, 'out', 'detail', name))));
+  const checksOf = (id) => (details.find((d) => d.id === id).chk ?? []).map((c) => c.c);
+  assert.equal(impOf('OPEN_1'), 'hinder');
+  assert.deepEqual(checksOf('OPEN_1'), ['correctie']);
+  assert.notEqual(impOf('OPEN_2'), 'hinder');
+  assert.deepEqual(checksOf('OPEN_2'), ['tekst-dicht']);
+
+  // "Zo meldt de wegbeheerder het": what was filed, so a reader can check us.
+  const [corrected, filed] = ['OPEN_1', 'OPEN_3'].map((id) => details.find((d) => d.id === id));
+  assert.ok(filed.ms.some((m) => m.t === 'carriagewayClosures'));
+  assert.deepEqual(corrected.ms, filed.ms);
+  assert.match(filed.gevolg, /^Weg dicht/);
+  assert.equal(corrected.gevolg, filed.gevolg);
+  assert.equal(corrected.vehicles, undefined, 'the list is ours: no record had one');
+  assert.equal(filed.vehicles, undefined);
+
+  // The third one was made for an older version of its melding: the report has to say which.
+  assert.notEqual(impOf('OPEN_3'), 'hinder');
+  assert.equal(meta.qa['correctie-verlopen'], 1);
+  assert.deepEqual(meta.expiredCorrections, ['OPEN_3']);
 });
 
 test('--sources selects a subset', async () => {

@@ -7,7 +7,7 @@ heading: Zo lees je een melding
 kicker: Uitleg
 lead: Achter elke streep op de kaart zit een melding van een wegbeheerder, vaak met tientallen velden. Wegwerk maakt daar één oordeel van — weg dicht, dicht in één richting, doorrijden mogelijk — zodat je in een paar seconden weet of je erdoor kunt. Hier lees je wat die oordelen betekenen en hoe ze tot stand komen.
 published: 2026-10-25
-updated: 2026-11-12
+updated: 2026-12-25
 ---
 
 ## Eén oordeel per melding
@@ -38,10 +38,14 @@ Wil je zien wat de wegbeheerder letterlijk heeft ingevuld, open dan de melding. 
 
 ## Liever te streng dan te mild
 
-De belangrijkste regel achter elk oordeel: Wegwerk zegt nooit ten onrechte dat je erdoor kunt. Twijfelen de gegevens, dan kiezen we de zwaarste lezing. Daar zijn drie situaties waarin je dat terugziet:
+De belangrijkste regel achter elk oordeel: we doen er alles aan om niet ten onrechte te zeggen dat je erdoor kunt. Twijfelen de gegevens, dan kiezen we de zwaarste lezing. Wat we hebben gekozen, leggen we uit bij de melding. Dat zie je zo:
 
 - **"Waarom dicht?"** Soms staat in de gegevens geen afsluiting, maar schrijft de wegbeheerder er zelf bij dat de weg dicht is, of kiest hij in zijn systeem het gevolg "weg dicht in beide richtingen". Dan zegt Wegwerk "Weg dicht" en zie je bij de melding de woorden van de wegbeheerder waarop dat is gebaseerd.
+- **"Waarom in beide richtingen?"** De wegbeheerder schrijft dat de weg in beide richtingen dicht is, of hij meldt elke rijrichting apart.
+- **"Waarom dicht tot het einde?"** De wegbeheerder noemt één werkperiode en kiest het gevolg "weg dicht". Dan gaan we ervan uit dat de weg ook na die periode dicht blijft, tot het einde van de melding.
+- **"Waarom onduidelijk?"** De melding zegt "weg dicht" voor een heel jaar, maar niet op welke dagen of nachten. Zo'n melding tellen we niet als afsluiting.
 - **"Melding spreekt zichzelf tegen".** Zeggen de tekst en de gegevens iets anders op een manier die we niet veilig kunnen oplossen, dan blijft het oordeel staan en zie je een gele melding met de tekst van de wegbeheerder erbij. Lees die tekst dan zelf.
+- **"Waarom niet dicht?"** Bij werk van weken zet Rijkswaterstaat de rijbaan soms op afgesloten, terwijl het verkeer over verlegde rijstroken doorrijdt. Blijkt dat uit de rest van de melding, dan tonen we de weg niet als dicht. Een nacht of een weekend kan hij dat dan nog wel zijn.
 - **"Door Wegwerk gecorrigeerd".** Een enkele keer is een melding duidelijk verkeerd ingevuld en hebben we daar onafhankelijk bewijs voor, bijvoorbeeld een fietspad dat als afsluiting voor auto's is ingevoerd terwijl andere meldingen op dezelfde brug een snelheidsbeperking voor auto's geven. Dan corrigeren we die ene melding en zetten we dat er altijd bij, met de reden.
 
 Het kan dus gebeuren dat Wegwerk een weg strenger beoordeelt dan je ter plaatse aantreft. Andersom willen we het niet laten gebeuren. Kom je toch een melding tegen waarbij we "doorrijden mogelijk" zeggen terwijl de weg dicht was, [laat het ons weten](/contact/).

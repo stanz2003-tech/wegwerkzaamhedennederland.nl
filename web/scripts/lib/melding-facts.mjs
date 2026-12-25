@@ -43,7 +43,10 @@ const NUMBER_RUN_RE = /\(?\d[\d\s().+-]{6,}\d/;
  */
 const NAME_RE = /^\p{Lu}(?![\p{Lu}&]*(?:[^\p{L}&]|$))/u;
 /** Words that say what the work is; a sentence without one tells a reader nothing about it. */
-const WORK_RE = /(werkzaamhed|\bwerk\b|onderhoud|vervang|aanleg|riool|riolering|asfalt|herstrat|bestrating|straatwerk|kabel|leiding|glasvezel|bouw|sloop|renovat|herinricht|snoei|bomen|markering|reparat|herstel|evenement|markt|kermis|festival|brug|duiker|tunnel|sanering|reconstructie|verbreding|graaf|boring|steiger|hijs|kraan|laadpaal|verlichting|fietspad|rotonde|kruispunt|wegdek|voegovergang|geluidsscherm|vangrail|maaien)/i;
+const WORK_RE = /(werkzaamhed|\bwerk\b|onderhoud|vervang|aanleg|riool|riolering|asfalt|herstrat|bestrating|straatwerk|kabel|(?<!om)leiding|glasvezel|bouw|sloop|renovat|herinricht|snoei|bomen|markering|reparat|herstel|evenement|markt|kermis|festival|brug|duiker|tunnel|sanering|reconstructie|verbreding|graaf|boring|steiger|hijs|kraan|laadpaal|verlichting|fietspad|rotonde|kruispunt|wegdek|voegovergang|geluidsscherm|vangrail|maaien)/i;
+
+/** The name of a measure ("Beperking fietspad"), a firm that introduces itself, or what is only in an attachment. */
+const NOT_THE_WORK_RE = /^(?:aannemer|specialist|beperking|bypass|omleiding|route)|\bbijlage/i;
 
 function hasContactDetails(s) {
   return CONTACT_RE.test(s) || LINK_RE.test(s) || NUMBER_RUN_RE.test(s);
@@ -68,7 +71,7 @@ export function safeSummary(desc) {
   // A sentence ends at a full stop before a space or the end: "www.example.nl" stays one piece.
   const sentence = firstLine.split(/[.?!](?:\s|$)/)[0]?.trim().replace(/[\s,:;-]+$/, '') ?? '';
   if (!sentence || sentence.length > SUMMARY_MAX) return null;
-  if (hasContactDetails(sentence) || hasName(sentence) || !WORK_RE.test(sentence)) return null;
+  if (hasContactDetails(sentence) || hasName(sentence) || NOT_THE_WORK_RE.test(sentence) || !WORK_RE.test(sentence)) return null;
   return capitalize(sentence);
 }
 
@@ -216,6 +219,7 @@ function factLines(it, v, mods, now) {
   }
   const src = mods.format.sourceLabel(d.src ?? p.src);
   if (src) lines.push(['Gemeld door', escapeHtml(src)]);
+  for (const note of mods.checkNotes.lighterNotes(d.chk, p.veh)) lines.push([note.title, escapeHtml(note.text)]);
   return lines;
 }
 

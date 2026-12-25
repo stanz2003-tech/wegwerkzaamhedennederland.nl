@@ -60,10 +60,22 @@ describe('safeSummary: one short sentence of the publisher\'s own words, never a
     assert.equal(safeSummary('Herstratingswerkzaamheden.\nDe werkzaamheden worden gefaseerd uitgevoerd.'), 'Herstratingswerkzaamheden');
     assert.equal(safeSummary('Renovatie 147 woningen | Start project ca. week 20 2026'), 'Renovatie 147 woningen');
     assert.equal(safeSummary('vervangen van de riolering'), 'Vervangen van de riolering');
+    // 2026-12-25: a route label says nothing about the work, although "omleiding" ends in "leiding".
+    for (const label of ['Omleiding A & B', 'Fietsomleiding', 'Omleiding route 4']) assert.equal(safeSummary(label), null, label);
+    assert.equal(safeSummary('Aansluiting op de waterleiding'), 'Aansluiting op de waterleiding');
+  });
+
+  // 2026-12-25: with the contact line above it gone, these became the first line, so "Wat: Beperking
+  // fietspad" stood under "Weg dicht" as if only the cycle path were shut.
+  it('drops the name of a measure, a firm that introduces itself and what only an attachment says', () => {
+    for (const label of ['Beperking fietspad', 'Bypass bouwroute', 'Route over de brug', 'Omleiding fietspad']) assert.equal(safeSummary(label), null, label);
+    for (const firm of ['Aannemer in grond, weg en waterbouw', 'Specialist in grond, weg en waterbouw']) assert.equal(safeSummary(firm), null, firm);
+    assert.equal(safeSummary('Werkzaamheden volgens de tekening in de bijlage'), null);
+    assert.equal(safeSummary('Onderhoud aan de weg'), 'Onderhoud aan de weg');
   });
 
   it('drops contact lines, names, phone numbers, e-mail and links (privacy, 2026-12-04 street pages)', () => {
-    assert.equal(safeSummary('Rhayan Lemans | 030-2631101 | r.lemans@vanzoelen.nl | www.vanzoelen.nl'), null);
+    assert.equal(safeSummary('Onderhoud door jansen, 010-1234567'), null);
     assert.equal(safeSummary('Bel 06-12345678 bij vragen over de werkzaamheden'), null);
     assert.equal(safeSummary('Vragen over de werkzaamheden? Neem contact op met de uitvoerder.'), null);
     assert.equal(safeSummary('Onderhoud, info via www.example.nl'), null);
@@ -73,8 +85,8 @@ describe('safeSummary: one short sentence of the publisher\'s own words, never a
     assert.equal(safeSummary('Werkzaamheden worden uitgevoerd door Circet. TVM door Zwambag.'), null, 'a name we cannot tell from a person');
     assert.equal(safeSummary('Wegwerkzaamheden, contactpersoon j. jansen'), null);
     assert.equal(safeSummary('Onderhoud, telefoonnummer staat op de brief'), null);
-    assert.equal(safeSummary('Wegwerk 06.12.34.56.78'), null);
-    assert.equal(safeSummary('Wegwerk (030) 263 11 01'), null);
+    assert.equal(safeSummary('Werkzaamheden 06.12.34.56.78'), null);
+    assert.equal(safeSummary('Werkzaamheden (010) 123 45 67'), null);
     assert.equal(safeSummary('Onderhoud, zie gemeente.org'), null);
     assert.equal(safeSummary('Onderhoud, whatsapp ons'), null);
     // Abbreviations are no names.
@@ -211,9 +223,19 @@ describe('meldingFactsHtml: what, when, delay, detour and who, as text', () => {
   });
 
   it('never the publisher\'s contact lines in the HTML, and the title is escaped', () => {
-    const html = meldingFactsHtml([item({ title: '<b>Markt</b>, Zwolle' }, { desc: 'Rhayan Lemans | 030-2631101 | r.lemans@vanzoelen.nl' })], { mods, now: NOW, title: 'x', asOf: 'x' });
-    assert.doesNotMatch(html, /Lemans|2631101|vanzoelen/);
-    assert.match(html, /&lt;b&gt;Markt&lt;\/b&gt;, Zwolle/);
+    for (const desc of ['Onderhoud, Jan Jansen', 'Onderhoud, 010-1234567', 'Onderhoud, jan@example.nl']) {
+      const html = meldingFactsHtml([item({ title: '<b>Markt</b>, Zwolle' }, { desc })], { mods, now: NOW, title: 'x', asOf: 'x' });
+      assert.doesNotMatch(html, /Jansen|1234567|example/, desc);
+      assert.match(html, /&lt;b&gt;Markt&lt;\/b&gt;, Zwolle/);
+    }
+  });
+
+  // 2026-12-25: the page of the A7 said "Doorrijden mogelijk" where Rijkswaterstaat files a closure, and not why.
+  it('says why a road that was filed as closed is not shown as closed', () => {
+    const block = (chk) => text(meldingFactsHtml([item({ title: 'A7 Den Oever, Den Oever', imp: 'hinder', closed: false }, { chk })], { mods, now: NOW, title: 'x', asOf: 'x' }));
+    assert.match(block([{ c: 'langs-werk' }]), /Waarom niet dicht\? Rijkswaterstaat zet deze rijbaan in de gegevens op afgesloten, maar meldt geen omleiding/);
+    assert.match(block([{ c: 'correctie', q: 'De brug is niet dicht.' }]), /Door Wegwerk gecorrigeerd De brug is niet dicht\./);
+    assert.doesNotMatch(block([{ c: 'gevolg-geen', q: 'Geen gevolgen voor verkeer' }]), /spreekt zichzelf tegen/, 'the stricter verdict needs no excuse here');
   });
 
   // 2026-12-21, on the Belgian sister site: a melding's title can be the applicant's free text

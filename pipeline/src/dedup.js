@@ -311,12 +311,19 @@ export function absorb(survivor, dropped) {
   }
   // Melvin's label lives on the planning twin; the live measure only has its carriageway record.
   // Measured 2026-11-12: 17 live N-road closures read "one direction" under the label "Weg dicht in
-  // beide richtingen" they had just taken over. The label only ever makes the verdict heavier, and
-  // only for a closure that is for all traffic (impact.js applies the same rule within a situation).
-  if (!hadLabel && survivor.props.imp === 'rijbaan' && survivor.props.veh === undefined && labelVerdict(/** @type {string | undefined} */ (survivor.detail.gevolg)) === 'dicht') {
+  // beide richtingen" they had just taken over. The label only ever makes the verdict heavier; a
+  // closure for some vehicles keeps its list (impact.js applies the same rule within a situation).
+  if (!hadLabel && survivor.props.imp === 'rijbaan' && labelVerdict(/** @type {string | undefined} */ (survivor.detail.gevolg)) === 'dicht') {
     survivor.props.imp = 'dicht';
     // The site explains it like a sentence that says both directions ("tekst-beide"), quoting the label.
     if (survivor.qa) Object.assign(survivor.qa, { by: 'beide', imp: 'dicht', quote: survivor.detail.gevolg });
+    filled = true;
+  }
+  // A vehicle list the label overruled on the planning melding (impact.js, `listLeavesOutCars`) is no more
+  // credible here: the same melding read "Weg dicht" planned and "Geldt niet voor auto's" while it ran.
+  if (dropped.qa?.overruled && leavesOutCars(survivor.props) && ['rijbaan', 'dicht'].includes(/** @type {string} */ (survivor.props.imp))) {
+    delete survivor.props.veh;
+    if (survivor.qa) Object.assign(survivor.qa, { overruled: dropped.qa.overruled, gevolg: dropped.qa.gevolg });
     filled = true;
   }
   // Only a planning survivor could take the time group over; in practice every survivor is live.
@@ -331,6 +338,9 @@ export function absorb(survivor, dropped) {
   }
   return filled;
 }
+
+/** @param {Record<string, unknown>} props */
+const leavesOutCars = ({ veh }) => Array.isArray(veh) && !veh.includes('car');
 
 /**
  * Proof that two items are the same publication: the publisher linked them with

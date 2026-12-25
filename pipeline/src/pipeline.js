@@ -15,6 +15,7 @@ import { dedupeDoublePublications, spread } from './dedup.js';
 import { fetchFeed, openLocalFile, readEtags, writeEtags } from './fetch.js';
 import { createGeocoder, DEFAULT_GEOCODE_MAX } from './geocode.js';
 import { buildItem, finalizeItem } from './item.js';
+import { openLongClosures } from './long-closures.js';
 import { rollUpRelatedImpact } from './rollup.js';
 import { createLogger } from './log.js';
 import { createNdjsonWriter, readNdjson, writeOutputs } from './output.js';
@@ -142,6 +143,10 @@ export async function runPipeline(options) {
     return { exitCode: 2, summary };
   }
 
+  // Before any verdict is made: a carriageway filed as closed for weeks while its traffic is led past it.
+  const longClosures = openLongClosures(items, nowMs);
+  if (longClosures.opened > 0) log.info('long closures with the traffic led past them', longClosures);
+
   await geocodeItems(items, geocoder, nowMs);
   await geocodeBridges(bridges, geocoder);
   await geocoder.flush();
@@ -204,6 +209,8 @@ export async function runPipeline(options) {
     unknownTypes,
     // Per check code (src/consistency.js) the number of items where verdict and text disagree.
     qa: consistency.counts,
+    // Ids of the corrections that no longer fit their melding, for the report (bin/check-teksten.js).
+    ...(corrected.expired.length > 0 ? { expiredCorrections: corrected.expired } : {}),
     runMs,
     peakRssMb: sampler.peakMb(),
   };
@@ -260,7 +267,7 @@ function handleSituation(situation, role, ctx, stage) {
   }
   // Hand corrections (pipeline/static/correcties.json) are applied to the parsed situation itself.
   const corrected = ctx.corrections ? ctx.corrections.apply(situation) : { situation };
-  const result = buildItem(corrected.situation, role, ctx);
+  const result = buildItem(corrected.situation, role, ctx, corrected.reden ? situation : undefined);
   stage.dropped += result.dropped;
   for (const type of result.unknown) stage.unknown[type] = (stage.unknown[type] ?? 0) + 1;
   if (result.skip) {
@@ -269,6 +276,7 @@ function handleSituation(situation, role, ctx, stage) {
   }
   const item = /** @type {import('./item.js').Item} */ (result.item);
   if (corrected.reden) item.correction = corrected.reden;
+  if (corrected.opened) item.opened = true;
   stage.items.push(item);
   if (item.cat === 'brug' && role === 'live') {
     for (const note of bridgeNotesOf(situation, true)) stage.bridgeNotes.push(note);

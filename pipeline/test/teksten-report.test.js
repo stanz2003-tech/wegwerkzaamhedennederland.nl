@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { VISIBLE_CHECKS } from '../src/consistency.js';
 import { formatReport, KINDS, loadData } from '../src/teksten-report.js';
 
 const MERWEDE = 'Langdurige afsluiting fietspad Merwedebrug westzijde';
@@ -19,6 +20,19 @@ test('the report counts every check and lists the shown ones with title, quote a
   assert.match(report, /\?id=AND01_C10/);
   assert.match(report, / 3796 {2}Dicht, met hinderklasse/);
   assert.equal(report.split('\n').filter((l) => /^ +\d+ {2}/.test(l)).length, Object.keys(KINDS).length, 'one line per kind');
+});
+
+test('every check the site shows has a line of its own in the report', () => {
+  assert.deepEqual([...VISIBLE_CHECKS].filter((code) => !KINDS[code]), []);
+});
+
+test('an expired correction is listed by name, so it can be cleaned up', () => {
+  const report = formatReport({
+    meta: { generated: 'g', qa: { 'correctie-verlopen': 1 }, expiredCorrections: ['NDW03_1'] },
+    rows: [['NDW03_1', 'werk', '', 1, 'N207 · Steekterbrug']],
+    details: {},
+  });
+  assert.match(report, /\n {4}1 {2}Correctie vervallen: .*\n {9}- N207 · Steekterbrug\n {11}https:\S+\?id=NDW03_1\n/);
 });
 
 test('only ten per kind unless --alles, and data from before the check says so', () => {

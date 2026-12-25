@@ -16,6 +16,9 @@
  * | Code              | Shown | When                                                                          |
  * |-------------------|-------|-------------------------------------------------------------------------------|
  * | `correctie`       | yes   | a hand correction (src/corrections.js) was applied; `q` = its reason          |
+ * | `langs-werk`      | yes   | the records shut the main carriageway for weeks, but traffic is led past it     |
+ * |                   |       | (long-closures.js); `q` = the project's own words, when they say so            |
+ * | `langs-werk-project` | yes | the same, for the project such a measure belongs to (rollup.js)                |
  * | `gevolg-dicht`    | yes   | the verdict comes from Melvin's label, not from a closure record               |
  * | `gevolg-auto`     | yes   | the label made a closure count for cars that its own vehicle list left out;    |
  * |                   |       | `v` = that list (impact.js `listLeavesOutCars`)                                 |
@@ -24,7 +27,7 @@
  * | `jaarmelding`     | yes   | the label says "weg dicht" over a whole calendar year: `onbekend`, not a       |
  * |                   |       | closure (item.js `isYearNotice`)                                               |
  * | `tekst-dicht`     | yes   | the verdict comes from a sentence like "De A15 is afgesloten" plus a detour     |
- * | `tekst-beide`     | yes   | one carriageway in the records, "in beide richtingen afgesloten" in the text    |
+ * | `tekst-beide`     | yes   | a carriageway in the records, "in beide richtingen" in the label or the text    |
  * | `paar-beide`      | yes   | both directions are published as separate situations for the same times;       |
  * |                   |       | `q` = the id of the other one (both-ways.js)                                   |
  * | `tekst-fietspad`  | yes   | closed for cars, while the text only names a cycle/foot path as closed          |
@@ -35,9 +38,10 @@
  * | `snelheid`        | no    | the text names a speed limit the records do not publish (or another one)        |
  */
 
+import { withoutContactDetails } from './contact.js';
 import { bothWaysClosedSentence, closureSentence, sentencesOf } from './impact.js';
 
-/** @typedef {'correctie'|'gevolg-dicht'|'gevolg-auto'|'gevolg-periode'|'jaarmelding'|'tekst-dicht'|'tekst-beide'|'paar-beide'|'tekst-fietspad'|'gevolg-geen'|'gevolg-langzaam'|'gevolg-fiets'|'hinderklasse'|'snelheid'} CheckCode */
+/** @typedef {'correctie'|'langs-werk'|'langs-werk-project'|'gevolg-dicht'|'gevolg-auto'|'gevolg-periode'|'jaarmelding'|'tekst-dicht'|'tekst-beide'|'paar-beide'|'tekst-fietspad'|'gevolg-geen'|'gevolg-langzaam'|'gevolg-fiets'|'hinderklasse'|'snelheid'} CheckCode */
 /** @typedef {{ c: CheckCode, q?: string, v?: string[] }} Check */
 /** @typedef {{ key: string, text: string }} Gevolg */
 
@@ -58,7 +62,7 @@ import { bothWaysClosedSentence, closureSentence, sentencesOf } from './impact.j
  */
 
 /** @type {ReadonlySet<CheckCode>} */
-export const VISIBLE_CHECKS = new Set(['correctie', 'gevolg-dicht', 'gevolg-auto', 'gevolg-periode', 'jaarmelding', 'tekst-dicht', 'tekst-beide', 'paar-beide', 'tekst-fietspad', 'gevolg-geen', 'gevolg-langzaam']);
+export const VISIBLE_CHECKS = new Set(['correctie', 'langs-werk', 'langs-werk-project', 'gevolg-dicht', 'gevolg-auto', 'gevolg-periode', 'jaarmelding', 'tekst-dicht', 'tekst-beide', 'paar-beide', 'tekst-fietspad', 'gevolg-geen', 'gevolg-langzaam']);
 
 /** Melvin's six "gevolg voor het verkeer" labels, heaviest first (title.js demotes the same six). */
 const GEVOLG_LABELS = [
@@ -83,8 +87,18 @@ const ROAD_CLOSED_RE =
 const NEGATED_RE = /\b(?:vervalt|vervallen|niet|geen|opgeheven)\b/i;
 const SPEED_RE = /\b(\d{2,3})\s*km\s*\/?\s*u(?:ur)?\b/gi;
 
+const CLOSING_LABEL = String.raw`(weg\s+dicht\s+in\s+(?:beide\s+richtingen|een\s+richting))`;
 /**
- * Melvin's label among the comments: only a line that is exactly one of the six labels counts.
+ * A closing label at the very end of a line, behind the publisher's own text or a list marker ("Centrum-Zuid
+ * (133511),Weg dicht in beide richtingen"), or in front of that text with a comma behind it. Eight closed
+ * streets of September 2026 read as passable. Never in the middle: the text around it may take it back. And
+ * only the two labels that close the road: "snelheidsbeperking" ends many an ordinary sentence.
+ */
+const CLOSING_LABEL_IN_LINE_RE = new RegExp(String.raw`(?:^\s*[-*•]|,)\s*${CLOSING_LABEL}[\s.!]*$|^\s*${CLOSING_LABEL}\s*,`, 'i');
+
+/**
+ * Melvin's label among the comments: a line that is exactly one of the six labels, or that ends or
+ * begins with one of the two that close the road.
  * @param {(string | undefined)[]} texts
  * @returns {Gevolg | undefined}
  */
@@ -93,8 +107,10 @@ export function gevolgOf(texts) {
   const found = new Map();
   for (const text of texts) {
     for (const line of (text ?? '').split('\n')) {
-      const key = line.replace(/\s+/g, ' ').replace(/[.!]+$/, '').trim().toLowerCase();
-      if (GEVOLG_LABELS.includes(key) && !found.has(key)) found.set(key, line.trim().replace(/[.!]+$/, ''));
+      const closing = CLOSING_LABEL_IN_LINE_RE.exec(line);
+      const label = (closing?.[1] ?? closing?.[2] ?? line).trim().replace(/[.!]+$/, '');
+      const key = label.replace(/\s+/g, ' ').trim().toLowerCase();
+      if (GEVOLG_LABELS.includes(key) && !found.has(key)) found.set(key, label);
     }
   }
   const key = GEVOLG_LABELS.find((k) => found.has(k));
@@ -122,7 +138,7 @@ export function checkItem(input) {
     const sentence = (imp === 'dicht' ? bothWaysClosedSentence(text) : undefined) ?? closureSentence(text, road);
     out.push({ c: 'tekst-dicht', q: sentence });
   }
-  if (imp === 'dicht' && by === 'beide') out.push({ c: 'tekst-beide', q: quote ?? bothWaysClosedSentence(text) });
+  if (imp === 'dicht' && by === 'beide' && !overruled) out.push({ c: 'tekst-beide', q: quote ?? bothWaysClosedSentence(text) ?? gevolg?.text });
   if (imp === 'dicht' && pair) out.push({ c: 'paar-beide', q: pair });
   if (closed && forCars && !by && !LABEL_CLOSED.has(gevolg?.key ?? '') && !ROAD_CLOSED_RE.test(text)) {
     const sentence = pathSentence(text);
@@ -143,6 +159,16 @@ function pathSentence(text) {
   return sentencesOf(text).find((s) => PATH_CLOSED_RE.test(s) && !NEGATED_RE.test(s));
 }
 
+/** The quote as a page may show it: a sentence that is about a person is no quote. */
+/** @param {Check} check @returns {Check} */
+function publicCheck(check) {
+  // Our own words, and the id of a melding.
+  if (check.c === 'correctie' || check.c === 'paar-beide') return check;
+  const shown = withoutContactDetails(check.q);
+  const { q, ...rest } = check;
+  return shown === undefined ? rest : { ...check, q: shown };
+}
+
 /**
  * Run the checks over the final items: visible checks become `detail.chk`, every check is counted.
  * Reads the working copy `item.qa` that finalizeItem() leaves behind, and drops it.
@@ -155,10 +181,15 @@ export function annotateConsistency(items) {
   /** @type {Partial<Record<CheckCode, string[]>>} */
   const ids = {};
   for (const item of items) {
-    const qa = /** @type {{ texts: (string|undefined)[], gevolg?: Gevolg, by?: 'gevolg'|'tekst'|'beide'|'jaar', imp?: string, overruled?: string[], periode?: boolean, pair?: string, quote?: string } | undefined} */ (item.qa);
+    const qa = /** @type {{ texts: (string|undefined)[], gevolg?: Gevolg, by?: 'gevolg'|'tekst'|'beide'|'jaar', imp?: string, overruled?: string[], periode?: boolean, pair?: string, quote?: string, ledPast?: { q?: string }, ledPastRelative?: true } | undefined} */ (item.qa);
     if (!qa) continue;
     const p = item.props;
-    const checks = item.correction ? [{ c: /** @type {CheckCode} */ ('correctie'), q: item.correction }] : [];
+    const isClosed = CLOSED.has(/** @type {string} */ (p.imp));
+    // "The road is not closed", while the publisher's words still shut it: the stricter reading, without that note.
+    const isUndone = item.opened && isClosed;
+    const checks = item.correction && !isUndone ? [{ c: /** @type {CheckCode} */ ('correctie'), q: item.correction }] : [];
+    if (qa.ledPast && !isClosed) checks.push({ c: 'langs-werk', ...qa.ledPast });
+    if (qa.ledPastRelative && !isClosed) checks.push({ c: 'langs-werk-project' });
     checks.push(...checkItem({
       imp: /** @type {string} */ (p.imp),
       veh: /** @type {string[] | undefined} */ (p.veh),
@@ -178,7 +209,7 @@ export function annotateConsistency(items) {
       counts[c] = (counts[c] ?? 0) + 1;
       (ids[c] ??= []).push(item.id);
     }
-    const visible = checks.filter((x) => VISIBLE_CHECKS.has(x.c));
+    const visible = checks.filter((x) => VISIBLE_CHECKS.has(x.c)).map(publicCheck);
     if (visible.length > 0) item.detail.chk = visible;
     delete item.qa;
   }

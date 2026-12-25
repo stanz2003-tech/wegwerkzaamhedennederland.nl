@@ -296,15 +296,20 @@ export interface ItemDetail {
  * calendar year, which is not read as a year of closure (`onbekend`). `tekst-fietspad`: closed for cars while the text (`q`) only names a
  * cycle or foot path. `gevolg-geen` / `gevolg-langzaam`: closed while the label (`q`) says "Geen
  * gevolgen voor verkeer" / "Beperking voor langzaam verkeer". `correctie`: Wegwerk corrected the
- * publisher's data by hand (pipeline/static/correcties.json), `q` = why.
+ * publisher's data by hand (pipeline/static/correcties.json), `q` = why. `langs-werk`: Rijkswaterstaat
+ * files the carriageway as closed for weeks while the traffic is led past the works, so it is not
+ * shown as closed (pipeline/src/long-closures.js); `q` = the sentence that says so, if there is one.
+ * `langs-werk-project`: the project such a measure belongs to.
  */
 /**
- * `tekst-beide`: one direction is closed in the records while the text (`q`) says the road is shut
- * in both. `paar-beide`: the road authority filed each direction as its own melding for the same
+ * `tekst-beide`: the records hold a closed carriageway, and the text or the label (`q`) says the
+ * road is shut both ways. `paar-beide`: the road authority filed each direction as its own melding for the same
  * place and times; `q` = the id of the other one.
  */
 export type ConsistencyCode =
   | 'correctie'
+  | 'langs-werk'
+  | 'langs-werk-project'
   | 'gevolg-dicht'
   | 'gevolg-auto'
   | 'gevolg-periode'
@@ -317,7 +322,7 @@ export type ConsistencyCode =
   | 'gevolg-langzaam';
 export interface ConsistencyCheck {
   c: ConsistencyCode;
-  /** The publisher's words the check is about, verbatim. */
+  /** The publisher's words the check is about, verbatim; absent when they hold contact details. */
   q?: string;
   /** `gevolg-auto`: the vehicle groups the publisher's closure named. */
   v?: Vehicle[];

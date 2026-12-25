@@ -196,11 +196,19 @@ export function buildTitle(input) {
   const localised = /** @type {{localised: boolean}} */ (chosen).localised;
 
   const wantsPlace = !localised && place !== undefined && !input.road && !mentionsPlace(base, place);
-  const withPlace = wantsPlace ? `${base}, ${place}` : base;
+  const withPlace = wantsPlace ? `${withoutFullStop(base)}, ${place}` : base;
   const full = prefixRoad(withPlace, input.road);
   // The place is a bonus: drop it rather than truncate it away.
   if (wantsPlace && full.length > TITLE_MAX) return truncate(prefixRoad(base, input.road), TITLE_MAX);
   return truncate(full, TITLE_MAX);
+}
+
+/** "Dorpskern e.o.", "Voorbeeld B.V.", "keten enz.": this full stop belongs to the word. */
+const ABBREVIATION_END_RE = /(?:\p{L}\.\p{L}+|(?<!\p{L})(?:enz|etc))\.$/iu;
+
+/** @param {string} text */
+function withoutFullStop(text) {
+  return ABBREVIATION_END_RE.test(text) ? text : text.replace(/[\s.]+$/, '');
 }
 
 /** @param {{ roadName?: string, from?: string, to?: string }} input */

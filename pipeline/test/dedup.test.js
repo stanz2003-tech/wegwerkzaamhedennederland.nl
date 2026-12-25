@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { annotateConsistency } from '../src/consistency.js';
 import {
   absorb,
   baseId,
@@ -289,13 +290,40 @@ test('2026-11-12: the live measure takes "Weg dicht in beide richtingen" from it
   absorb(oneWay, planning('Weg dicht in een richting'));
   assert.equal(oneWay.props.imp, 'rijbaan');
 
-  // A closure for some vehicles keeps its verdict: the label may be about the cycle path.
+  // A closure for some vehicles is shut both ways for them, and keeps its list: as impact.js reads the label.
   const lorries = live({ props: { veh: ['lorry'] } });
   absorb(lorries, planning('Weg dicht in beide richtingen'));
-  assert.equal(lorries.props.imp, 'rijbaan');
+  assert.deepEqual(lorries.props, { imp: 'dicht', veh: ['lorry'] });
 
   // A label the live measure already had was weighed by impactOf(); it is not weighed twice.
   const own = live({ detail: { gevolg: 'Weg dicht in beide richtingen' } });
   absorb(own, planning('Weg dicht in beide richtingen'));
   assert.equal(own.props.imp, 'rijbaan');
+});
+
+test('a vehicle list the planning melding was not believed on is not believed on its live twin either', () => {
+  // Label "Weg dicht in beide richtingen" and a list that leaves out cars only: planned the road is shut for
+  // everyone (impact.js, `listLeavesOutCars`). The live twin told car drivers the closure was not for them.
+  const list = ['lorry', 'bicycle'];
+  const twin = (imp, veh) => ({ id: 'NDW18_x_SIT', role: 'live', props: { imp, ...(veh ? { veh } : {}) }, detail: {}, qa: { texts: [], imp } });
+  const label = { key: 'weg dicht in beide richtingen', text: 'Weg dicht in beide richtingen' };
+  const planning = (overruled) => ({ id: 'NDW03_1', role: 'planning', props: { imp: 'dicht' }, detail: { gevolg: label.text }, qa: { texts: [], imp: 'dicht', gevolg: label, ...(overruled ? { overruled } : {}) } });
+  for (const imp of ['rijbaan', 'dicht']) {
+    const live = twin(imp, list);
+    assert.equal(absorb(live, planning(list)), true, imp);
+    assert.deepEqual(live.props, { imp: 'dicht' }, imp);
+    annotateConsistency([live]);
+    assert.deepEqual(live.detail.chk, [{ c: 'gevolg-auto', q: 'Weg dicht in beide richtingen', v: list }], 'and the site says why');
+  }
+  // Believed on the planning melding, or no closure at all: the list stays.
+  const lorries = twin('dicht', ['lorry']);
+  absorb(lorries, planning(undefined));
+  assert.deepEqual(lorries.props, { imp: 'dicht', veh: ['lorry'] });
+  // A list with cars on it says itself whom the closure is for.
+  const withCars = twin('dicht', ['car', 'lorry']);
+  absorb(withCars, planning(list));
+  assert.deepEqual(withCars.props, { imp: 'dicht', veh: ['car', 'lorry'] });
+  const narrow = twin('hinder', list);
+  absorb(narrow, planning(list));
+  assert.deepEqual(narrow.props, { imp: 'hinder', veh: list });
 });
