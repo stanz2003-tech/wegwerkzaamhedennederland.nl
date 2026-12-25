@@ -583,8 +583,19 @@ richtingen*). Soms spreken die twee elkaar tegen. Bij elke run vergelijkt de sit
 
 - **Zegt de wegbeheerder dat de weg dicht is, maar staat er geen afsluiting in de gegevens?** Dan
   toont de site "Weg dicht", met de uitleg *Waarom dicht?* en de woorden van de wegbeheerder.
-  Een melding wordt zo alleen strenger, nooit milder: de site zegt nooit ten onrechte dat je erdoor
-  kunt.
+  Op twee uitzonderingen na maken woorden een melding alleen strenger, nooit milder: het langdurige
+  werk hieronder, en een tekst die alleen nachtafsluitingen noemt terwijl de gegevens geen tijden
+  geven. Dan tellen alleen de nachten.
+- **Zet Rijkswaterstaat een rijbaan wekenlang op afgesloten, terwijl het verkeer erlangs rijdt?**
+  Dat gebeurt als de rijstroken zijn verlegd, zoals in december 2026 op de Afsluitdijk. De site
+  herkent dat meestal aan wat er ontbreekt: wie een snelweg echt weken dichtgooit, zet er een
+  omleiding bij. Staat die er niet, staat er ook nergens dat de weg dicht is, en regelt dezelfde
+  melding het verkeer langs het werk, dan toont de site "Doorrijden mogelijk" met de uitleg *Waarom
+  niet dicht?*. Dat geldt pas na twee dagen. Soms schrijft Rijkswaterstaat het zelf: "Het verkeer
+  wordt over de andere rijbaan geleid". Dan geldt het meteen, ook als er een omleiding voor de
+  opritten bij staat. Het gaat altijd om afsluitingen van tien dagen of langer: een nacht of weekend
+  dat als dicht is gemeld, blijft dicht. Een korte afsluiting die niemand meldt, ziet de site niet;
+  daarom staat in de uitleg dat de weg een nacht of een weekend wel helemaal dicht kan zijn.
 - **Spreken tekst en gegevens elkaar op een andere manier tegen?** Bijvoorbeeld bij de Merwedebrug
   in Gorinchem: de tekst zegt "afsluiting fietspad westzijde", de gegevens zeggen "dicht voor
   auto's". Dan blijft het oordeel staan, maar staat er een gele melding *Melding spreekt zichzelf
@@ -602,8 +613,14 @@ dan staat zijn naam onderaan de melding op de site ("Bron: …").
 
 **Zelf een melding rechtzetten.** Is een melding duidelijk verkeerd ingevuld en maakt dat uit voor
 automobilisten, dan kan Wegwerk hem zelf corrigeren in `pipeline/static/correcties.json` (vraag het
-Claude; er staat er nu één in: de Merwedebrug). Zo'n correctie geldt alleen voor die ene versie van
+Claude; er staan er nu drie in: de Merwedebrug en twee bij de Steekterbrug in de N207). Zeggen dat een
+weg toch open is, mag alleen met een openbare bron erbij. Zo'n correctie geldt alleen voor die ene versie van
 die ene melding. Past de wegbeheerder de melding later aan, dan doet de correctie niets meer en
 toont de site weer gewoon wat de wegbeheerder meldt; in het rapport hierboven staat hij dan onder
 "Correctie vervallen", zodat je hem kunt opruimen. Op de site staat bij een gecorrigeerde melding
 altijd *Door Wegwerk gecorrigeerd* met de reden.
+
+**Namen en telefoonnummers.** Wegbeheerders zetten soms de naam, het telefoonnummer of het mailadres
+van een medewerker in de omschrijving. De site laat die zoveel mogelijk weg, op de kaart, op de pagina's
+en in de databestanden (`pipeline/src/contact.js`). Staat er tóch nog een naam, bijvoorbeeld zonder nummer of
+functie erbij, stuur Claude dan de link van de melding.

@@ -159,3 +159,42 @@ test('2026-12-24: the A50 and the N50 are one route, the A2 and the N2 beside it
   assert.equal(raisedTo(undefined, 'N2'), 'rijbaan');
   assert.equal(raisedTo('N2', undefined), 'rijbaan');
 });
+
+test('2026-12-25: a linked closure for some vehicles does not take the place of one that holds for others too', () => {
+  // Two invented meldingen on the N207: a carriageway shut for everybody, and one for cyclists with "Weg dicht in beide richtingen".
+  const all = item('A', 'rijbaan', { rel: ['B'] });
+  rollUpRelatedImpact([all, item('B', 'dicht', { veh: ['bicycle'] })]);
+  assert.deepEqual(all.props, { imp: 'rijbaan' });
+
+  const both = item('C', 'rijbaan', { rel: ['D'], veh: ['bicycle', 'lorry'] });
+  rollUpRelatedImpact([both, item('D', 'dicht', { veh: ['bicycle'] })]);
+  assert.deepEqual(both.props, { imp: 'rijbaan', veh: ['bicycle', 'lorry'] });
+
+  // It does when it names everyone the own closure is for.
+  const bikes = item('E', 'rijbaan', { rel: ['F'], veh: ['bicycle'] });
+  rollUpRelatedImpact([bikes, item('F', 'dicht', { veh: ['bicycle', 'moped'] })]);
+  assert.deepEqual(bikes.props, { imp: 'dicht', veh: ['bicycle', 'moped'] });
+});
+
+test('a project takes the closure for everybody among its measures, in whatever order it names them', () => {
+  for (const rel of [['H', 'I'], ['I', 'H']]) {
+    const project = item('G', 'hinder', { rel });
+    rollUpRelatedImpact([project, item('H', 'dicht', { veh: ['bicycle'] }), item('I', 'rijbaan')]);
+    assert.deepEqual(project.props, { imp: 'rijbaan' });
+  }
+});
+
+test('nor does it open a phase of the timeline', () => {
+  const parent = { ...item('P', 'hinder', { rel: ['Q'] }), detail: { tl: [['2026-12-01', '2026-12-05', 'rijbaan'], ['2026-12-05', '2026-12-09', 'hinder']] } };
+  rollUpRelatedImpact([parent, item('Q', 'dicht', { veh: ['bicycle'] })]);
+  assert.deepEqual(parent.detail.tl, [['2026-12-01', '2026-12-05', 'rijbaan'], ['2026-12-05', '2026-12-09', 'dicht', ['bicycle']]]);
+});
+
+test('an opened measure that names its opened twin is not the project of it', () => {
+  // The two measures on the A15 (September 2026): with this note beside its own, each said "Waarom niet dicht?" twice.
+  const measure = (id, twin) => ({ ...item(id, 'hinder', { rel: [twin] }), qa: { ledPast: {} } });
+  const [a, b] = [measure('SM1180822', 'SM1180811'), measure('SM1180811', 'SM1180822')];
+  const project = { ...item('SP', 'hinder', { rel: ['SM1180811'] }), qa: {} };
+  rollUpRelatedImpact([a, b, project]);
+  assert.deepEqual([a.qa, b.qa, project.qa], [{ ledPast: {} }, { ledPast: {} }, { ledPastRelative: true }]);
+});

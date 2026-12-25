@@ -108,7 +108,8 @@ function impactRows(p: ItemProperties, d: ItemDetail | null): Row[] {
     push(ICONS.timer, 'Vertraging', delayLabel(d.delay, d.delaySec));
     push(ICONS.carFront, 'Filelengte', queueLabel(d.queueM));
     push(ICONS.route, 'Traject', directionLabel(d.dir, d.from, d.to));
-    push(ICONS.truck, 'Geldt voor', vehiclesLabel(d.vehicles ?? p.veh));
+    // As filed: `p.veh` can come from a related melding, or from our own correction.
+    push(ICONS.truck, 'Geldt voor', vehiclesLabel(d.vehicles));
     push(ICONS.construction, 'Soort werk', subLabel(d.works) ?? (d.works && !/^[a-z]+([A-Z][a-z]+)*$/.test(d.works) ? d.works : null));
   } else {
     push(ICONS.gauge, 'Maximumsnelheid', typeof p.spd === 'number' ? `${p.spd} km/u` : null);

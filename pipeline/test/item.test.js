@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { annotateConsistency } from '../src/consistency.js';
 import { buildItem, finalizeItem } from '../src/item.js';
 import { createVild } from '../src/vild.js';
 import { fixture, parseSnippet, VILD_SAMPLE } from './helpers.js';
@@ -344,4 +345,56 @@ test('a cycle path that is shut gets the route for cyclists, not the one for car
   };
   assert.deepEqual(await detailFor('bicycle'), ['dicht', ['bicycle'], [[5, 51.9], [5.1, 51.9]], ['bicycle']]);
   assert.deepEqual(await detailFor(''), ['dicht', undefined, [[5, 51.7], [5.1, 51.7]], undefined], 'for all traffic: the route cars may follow');
+});
+
+test('a comment that is cut off in the title is in the description as a whole', async () => {
+  const [situation] = await parseSnippet(fixture('afsl.xml'));
+  const publish = (/** @type {string} */ text) => {
+    const recs = situation.recs.map((r) => ({ ...r, comments: [{ type: 'warning', text }, { type: 'other', text: 'Nieuwe riolering.' }] }));
+    const { item } = buildItem({ ...situation, recs }, 'planning', { vild: NO_VILD, nowMs: NOW_MS });
+    assert.ok(item);
+    return finalizeItem(item, GEO, NOW_MS);
+  };
+  // Seen 2026-12-25: with the street in front the end of the sentence ("maandag t/m vrijdag") was published nowhere.
+  const comment = 'De brandweer rijdt via het centrum, afsluitingen hier alleen in overleg en alleen op maandag t/m vrijdag na 16.00 uur';
+  const cut = publish(comment);
+  assert.match(cut.props.title, /…$/);
+  assert.equal(cut.detail.desc, `${comment}\nNieuwe riolering.`);
+
+  const whole = publish('Onderhoud aan de weg');
+  assert.match(whole.props.title, /Onderhoud aan de weg/);
+  assert.equal(whole.detail.desc, 'Nieuwe riolering.', 'a comment that is the title is not repeated');
+});
+
+test('contact details stay out of the title, the description, the detour and the quotes; the verdict still reads every word', async () => {
+  const [situation] = await parseSnippet(fixture('afsl.xml'));
+  // No closure record, only a detour: the publisher's sentence says the road is shut, and it holds a phone number.
+  const { lane, vehicles, ...works } = situation.recs[0];
+  const recs = [
+    {
+      ...works,
+      type: 'MaintenanceWorks',
+      causeDesc: 'Contactpersoon Jan Jansen',
+      comments: [
+        { type: 'warning', text: 'Jan Jansen, projectleider: 06-12345678' },
+        { type: 'other', text: 'De weg is dicht, bel Jan Jansen op 06-12345678.\nNieuwe riolering.' },
+      ],
+    },
+    { ...works, id: 'DET', type: 'ReroutingManagement', detour: 'Omleiding via de Dorpsstraat.\nVragen: jan@example.nl', comments: undefined },
+  ];
+  assert.ok(lane && !vehicles, 'the fixture is a closure for all traffic');
+  const { item } = buildItem({ ...situation, recs }, 'planning', { vild: NO_VILD, nowMs: NOW_MS });
+  assert.ok(item);
+  finalizeItem(item, GEO, NOW_MS);
+  annotateConsistency([item]);
+
+  assert.equal(item.props.title, "Binckhorstlaan, 's-Gravenhage");
+  // Without an address the cause is the next candidate for the title.
+  const nowhere = buildItem({ ...situation, recs }, 'planning', { vild: NO_VILD, nowMs: NOW_MS }).item;
+  assert.doesNotMatch(finalizeItem(nowhere, undefined, NOW_MS).props.title, /Jansen|Contact/);
+  assert.equal(item.detail.desc, 'De weg is dicht.\nNieuwe riolering.');
+  assert.equal(item.detail.detour, 'Omleiding via de Dorpsstraat.');
+  assert.equal(item.props.imp, 'dicht', '"De weg is dicht" counts, whatever else the sentence holds');
+  assert.deepEqual(item.detail.chk, [{ c: 'tekst-dicht', q: 'De weg is dicht.' }], 'the reason stays, without the rest of the sentence');
+  assert.doesNotMatch(JSON.stringify([item.props, item.detail]), /Jansen|12345678|example/);
 });

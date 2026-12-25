@@ -7,7 +7,7 @@ heading: Waar komt de data vandaan?
 kicker: Uitleg
 lead: Wegwerk maakt zelf geen verkeersinformatie. Alles wat je op de kaart ziet, komt van de Nederlandse wegbeheerders, via een vaste route van open data. Hier lees je welke route dat is, hoe vaak we de gegevens ophalen, wat er niet in zit en hoe we controleren of wat we ervan maken klopt.
 published: 2026-10-25
-updated: 2026-10-25
+updated: 2026-12-25
 ---
 
 ## Van wegbeheerder naar kaart
@@ -20,7 +20,7 @@ Het **Nationaal Dataportaal Wegverkeer (NDW)** verzamelt die meldingen, samen me
 - **Het actuele verkeersbeeld** — wat er op dit moment op de weg gebeurt: rijstrookafzettingen, afsluitingen, snelheidsbeperkingen, files, ongevallen, obstakels en brugopeningen.
 - **De planning van brugopeningen** — de openingen van beweegbare bruggen die de beheerders vooraf aanmelden.
 
-Een automatisch proces haalt die bestanden op, leest elke maatregel, zoekt bij elke melding de weg, de plaats en de gemeente erbij en zet het geheel om naar compacte bestanden die de kaart snel kan laden. Er zit geen handmatige stap tussen.
+Een automatisch proces haalt die bestanden op, leest elke maatregel, zoekt bij elke melding de weg, de plaats en de gemeente erbij en zet het geheel om naar compacte bestanden die de kaart snel kan laden. Daar zit geen handmatige stap tussen, op een enkele verbetering na (zie hieronder).
 
 ## Hoe vers zijn de gegevens?
 
@@ -43,7 +43,7 @@ Daarom blijven de borden langs de weg en de aanwijzingen van verkeersregelaars a
 
 ## Wat Wegwerk toevoegt
 
-Wegwerk verandert niets aan de meldingen zelf. We voegen drie dingen toe:
+Wegwerk neemt de meldingen over zoals de wegbeheerders ze invullen. Alleen namen, telefoonnummers en mailadressen van medewerkers, die soms in een omschrijving staan, laten we zoveel mogelijk weg, met de zin waarin ze staan. We voegen drie dingen toe:
 
 1. **Plaats en weg.** Veel meldingen op snelwegen hebben alleen een code uit de landelijke locatietabel (VILD). Die vertalen we naar een wegnummer, de namen van begin- en eindpunt en een richting, zoals "A2 Utrecht → Amsterdam". Voor andere meldingen zoeken we via de Locatieserver van PDOK (Kadaster) de straat, de woonplaats en de gemeente erbij.
 2. **Het oordeel.** Uit alle velden van een maatregel maken we één antwoord per voertuig en per moment: weg dicht, dicht in één richting, doorrijden mogelijk of geen hinder. Hoe je dat leest, staat in [zo lees je een melding](/uitleg/meldingen-lezen/).
@@ -53,11 +53,13 @@ Wegwerk verandert niets aan de meldingen zelf. We voegen drie dingen toe:
 
 Een oordeel als "doorrijden mogelijk" is alleen iets waard als je erop kunt vertrouwen. Daarom controleren we het werk van de software op een paar manieren:
 
-- **Een onafhankelijke controle.** In september hebben we het oordeel van de site op 27 momenten naast een strikte lezing van de ruwe DATEX-gegevens gelegd, voor elke melding in de planning: ruim 130.000 controles. De vraag was steeds: zegt Wegwerk "je kunt erdoor" waar de gegevens de weg voor auto's afsluiten? Na de verbeteringen van eind september was het antwoord nergens ja. Latere wijzigingen hebben oordelen alleen strenger gemaakt, nooit milder; ook dat controleren we bij elke wijziging aan het oordeel.
-- **Tekst tegen gegevens.** Bij elke update vergelijken we het oordeel met wat de wegbeheerder zelf schrijft. Staat er in de tekst dat de weg dicht is, dan wordt het oordeel nooit milder dan dat. Spreken tekst en gegevens elkaar tegen, dan laten we dat zien bij de melding.
+- **Een onafhankelijke controle.** In september hebben we het oordeel van de site op 27 momenten naast een strikte lezing van de ruwe DATEX-gegevens gelegd, voor elke melding in de planning: ruim 130.000 controles. De vraag was steeds: zegt Wegwerk "je kunt erdoor" waar de gegevens de weg voor auto's afsluiten? Na de verbeteringen van eind september was het antwoord nergens ja. Elke latere wijziging aan het oordeel leggen we naast alle meldingen van dat moment.
+- **Tekst tegen gegevens.** Bij elke update vergelijken we het oordeel met wat de wegbeheerder zelf schrijft. Kiest hij als gevolg "weg dicht", dan zeggen we voor de uren van de melding nooit "doorrijden mogelijk", tenzij een openbare bron laat zien dat de melding niet klopt. Staat het alleen in de toelichting, dan herkent de software het meestal, maar niet altijd. Spreken tekst en gegevens elkaar tegen, dan laten we dat zien bij de melding.
+- **Dicht in de gegevens, open op de weg.** Bij langdurig werk aan een snelweg zet Rijkswaterstaat de rijbaan soms wekenlang op afgesloten, terwijl het verkeer over verlegde rijstroken doorrijdt. Dat zagen we in december op de Afsluitdijk. Zo'n melding herkennen we doordat er geen omleiding bij staat en ze zelf regelt hoe het verkeer langs het werk rijdt, of doordat Rijkswaterstaat schrijft dat het verkeer over de andere rijbaan gaat. Dan tonen we haar niet als dicht, en staat erbij waarom.
+- **Verbeterd met de hand.** Laat een openbare bron zien dat een melding niet klopt, dan verbeteren we haar zelf. Dat staat er dan bij, met de reden, en het vervalt zodra de wegbeheerder de melding aanpast.
 - **Fouten die we vinden, herstellen we.** Zo ontdekten we in oktober dat bij een deel van de meldingen op snelwegen de richting omgedraaid stond; dat is op 12 oktober hersteld en met een aparte controle bewezen. Een overzicht van zulke verbeteringen staat op [wijzigingen](/wijzigingen/).
 
-Zie je toch iets wat niet klopt? Een fout in de melding zelf kan alleen de wegbeheerder herstellen; bij elke melding staat wie dat is. Ziet een melding er bij ons anders uit dan bij de bron, [mail ons dan](/contact/).
+Zie je toch iets wat niet klopt? Een fout in de melding zelf kan in de regel alleen de wegbeheerder herstellen; bij elke melding staat wie dat is. Ziet een melding er bij ons anders uit dan bij de bron, [mail ons dan](/contact/).
 
 ## Licenties en bronvermelding
 

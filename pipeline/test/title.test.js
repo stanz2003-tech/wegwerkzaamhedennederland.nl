@@ -130,6 +130,9 @@ test('the place is appended to Melvin text that does not name a location', () =>
   assert.equal(buildTitle({ comment: 'Werk aan de rotonde in Harlingen', place: 'Harlingen', cat: 'werk' }), 'Werk aan de rotonde in Harlingen');
   // nothing is invented: without a place the text is left exactly as it is
   assert.equal(buildTitle({ comment: 'Opslag bouwmateriaal', cat: 'werk' }), 'Opslag bouwmateriaal');
+  // 2026-12-25: a sentence read "De brug is dicht., Grou".
+  assert.equal(buildTitle({ comment: 'De brug is dicht.', place: 'Grou', cat: 'werk' }), 'De brug is dicht, Grou');
+  assert.equal(buildTitle({ comment: 'De brug is dicht.', cat: 'werk' }), 'De brug is dicht.');
   // a numbered road localises the item itself, so no place is appended
   assert.equal(buildTitle({ comment: 'Breedtebeperking < 2m', road: 'A4', place: 'Hoofddorp', cat: 'overig' }), 'A4 · Breedtebeperking < 2m');
 });
@@ -175,7 +178,7 @@ test('a comment that does not say where gets the geocoded street in front', () =
   assert.equal(at('Voetpadafsluiting Bisschop Bekkerslaan', 'Bisschop Bekkerslaan'), 'Voetpadafsluiting Bisschop Bekkerslaan, Eindhoven');
   assert.equal(at('Daalwijkdreef', 'Burgemeester Stramanweg', 'Amsterdam'), 'Daalwijkdreef, Amsterdam');
   assert.equal(at('Deel hofje De Vest afgezet', 'De Vest'), 'Deel hofje De Vest afgezet, Eindhoven');
-  assert.equal(at('Parkeerterrein "Stationsweg" definitief opgeheven.', 'Stationsweg'), 'Parkeerterrein "Stationsweg" definitief opgeheven., Eindhoven');
+  assert.equal(at('Parkeerterrein "Stationsweg" definitief opgeheven.', 'Stationsweg'), 'Parkeerterrein "Stationsweg" definitief opgeheven, Eindhoven');
   // a geocoded "street" that is no street name is not put in front
   assert.equal(at('Onderhoud fietspaden', 'Fietspad'), 'Onderhoud fietspaden, Eindhoven');
   assert.equal(at('Wegversmalling', 'Waalre 33'), 'Wegversmalling, Eindhoven');
@@ -249,6 +252,16 @@ test('titles are capped at 120 characters on a word boundary', () => {
   const withPlace = buildTitle({ comment: almost, place: 'Sint-Michielsgestel', cat: 'werk' });
   assert.equal(withPlace.length <= TITLE_MAX, true, `length ${withPlace.length}`);
   assert.ok(!withPlace.includes('Sint-Michielsgestel'));
+});
+
+test('a sentence loses its full stop before the place, an abbreviation keeps it', () => {
+  const titleOf = (/** @type {string} */ comment) => buildTitle({ comment, place: 'Voorbeeldstad', cat: 'werk' });
+  assert.equal(titleOf('Nieuwe riolering in de wijk.'), 'Nieuwe riolering in de wijk, Voorbeeldstad');
+  assert.equal(titleOf('Werk in fase 2.1.'), 'Werk in fase 2.1, Voorbeeldstad');
+  // 2026-12-25: "e.o." read "e.o, Voorbeeldstad".
+  assert.equal(titleOf('Nieuwe riolering Dorpskern e.o.'), 'Nieuwe riolering Dorpskern e.o., Voorbeeldstad');
+  assert.equal(titleOf('Bouwplaats Voorbeeld B.V.'), 'Bouwplaats Voorbeeld B.V., Voorbeeldstad');
+  assert.equal(titleOf('Plaatsen van containers, keten enz.'), 'Plaatsen van containers, keten enz., Voorbeeldstad');
 });
 
 test('truncate keeps short text, cuts long text at a space and trims separators', () => {

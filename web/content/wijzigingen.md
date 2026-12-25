@@ -6,10 +6,16 @@ description: Logboek van Wegwerk: nieuwe functies, verbeterde oordelen en herste
 heading: Wijzigingen
 kicker: Over deze site
 lead: Wegwerk wordt elke week beter. Hier staan de belangrijkste veranderingen, de nieuwste bovenaan. De verkeersgegevens zelf worden los daarvan elke {{refreshMinutes}} minuten (actueel beeld) en ongeveer elk kwartier (planning) vernieuwd; de pagina's per weg, plaats en brug twee keer per dag.
-updated: 2026-12-19
+updated: 2026-12-25
 ---
 
 ## December 2026
+
+**25 december** — De [A7 over de Afsluitdijk](/weg/a7/) stond ten onrechte op dicht. Bij werk van weken zet Rijkswaterstaat de rijbaan soms op afgesloten, terwijl het verkeer over verlegde rijstroken doorrijdt. Wegwerk herkent dat nu, ook op de A15 en de A67, en legt het uit bij de melding.
+
+**25 december** — Zeven werken stonden op de site als "stilstaand verkeer", onder meer op de [A44](/weg/a44/) en de [A9](/weg/a9/). Dat waren geen files; ze staan er nu als werk of als dichte op- of afrit.
+
+**25 december** — Namen, telefoonnummers en mailadressen van medewerkers, die wegbeheerders soms in de omschrijving van een melding zetten, laten we nu zoveel mogelijk weg.
 
 **19 december** — Een straat krijgt nu pas een eigen pagina als ze **een maand of langer dicht is voor auto's** (was twee weken). Zo blijven de pagina's langer bestaan en vind je ze ook via Google terug. Is een afsluiting voorbij, dan kom je via het adres van de straatpagina voortaan op de pagina van de plaats, waar staat wat er nu speelt, in plaats van op een foutmelding.
 

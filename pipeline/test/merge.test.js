@@ -36,7 +36,7 @@ test('RWS planning: parent supplies period/source/status, children supply lanes/
 test('Melvin: warning comment → title input, other comments → desc, urls, detours, hindrance', async () => {
   const m = mergeSituation(await parseFixture('melvin_multi.xml'));
   assert.equal(m.comment, 'Weg dicht in een richting');
-  assert.equal(m.desc, 'Contactinformatie: Coen Lauwers, Heijmans Infra BV, clauwers@heijmans.nl');
+  assert.equal(m.desc, 'Contactinformatie: Jan Jansen, Voorbeeld Infra BV, jan.jansen@example.nl');
   assert.equal(m.causeDesc, 'Asfalteringswerkzaamheden, , PCMN-Z');
   assert.equal(m.hind, 'C');
   assert.equal(m.status, 'published');

@@ -27,6 +27,27 @@ test('file: AbnormalTraffic only from the live feed', async () => {
   assert.equal(planning.sub, 'stationaryTraffic');
 });
 
+test('live feed: the queues that works are expected to give are no traffic jam (A44, "stilstaand verkeer" until 2028)', () => {
+  const queue = (cause) => ({ type: 'AbnormalTraffic', traffic: 'stationaryTraffic', cause });
+  const laneShut = (cause) => ({ type: 'RoadOrCarriagewayOrLaneManagement', lane: 'laneClosures', cause });
+  assert.equal(classify(situation([laneShut('roadMaintenance'), queue('roadMaintenance')]), 'live').cat, 'werk');
+  // A jam that stands there now is a situation of its own, also at roadworks; one behind an accident may shut a lane.
+  assert.equal(classify(situation([queue('roadMaintenance')]), 'live').cat, 'file');
+  assert.equal(classify(situation([laneShut('accident'), queue('accident')]), 'live').cat, 'file');
+});
+
+test('live feed: nor are the queues that an event measure of Rijkswaterstaat expects', () => {
+  // RWS01_SM1172610_D2, for an event on 6 and 7 October 2026: its records name no cause.
+  const queue = { type: 'AbnormalTraffic', traffic: 'stationaryTraffic' };
+  const measure = [{ type: 'SpeedManagement' }, { type: 'RoadOrCarriagewayOrLaneManagement', lane: 'laneClosures' }, queue];
+  const catOf = (id, recs) => classify({ ...situation(recs), id }, 'live').cat;
+  assert.equal(catOf('RWS01_SM1172610_D2_WWA', [{ type: 'PublicEvent' }, ...measure]), 'evenement');
+  // The jams of its traffic centre stay jams, and so do a measure that is nothing but a queue and one at an accident.
+  assert.equal(catOf('NLRWS_0612345678', measure), 'file');
+  assert.equal(catOf('RWS01_SM1172610_D2_WWA', [queue]), 'file');
+  assert.equal(catOf('RWS01_SM1172610_D2_WWA', [{ type: 'Accident' }, ...measure]), 'file');
+});
+
 test('planning feed: MaintenanceWorks with expected AbnormalTraffic child is werk', () => {
   const s = situation([{ type: 'MaintenanceWorks', maint: 'resurfacingWork' }, { type: 'AbnormalTraffic', traffic: 'stationaryTraffic' }]);
   assert.equal(classify(s, 'planning').cat, 'werk');

@@ -4,7 +4,9 @@
  * Order per situation (first match wins; `closed` is always set as a flag):
  * file → incident → brug → evenement → afsluiting → werk → overig.
  * `file` only for AbnormalTraffic from the live feed (`actueel_beeld`); in the
- * planning feed AbnormalTraffic is "expected hindrance" and stays an attribute.
+ * planning feed AbnormalTraffic is "expected hindrance" and stays an attribute. So it is in the
+ * live feed when the situation regulates traffic for works: seven of Rijkswaterstaat's works stood
+ * on the site as "stilstaand verkeer", two on the A44 until the end of November 2028 (2026-12-25).
  */
 
 /** @typedef {'werk'|'afsluiting'|'file'|'incident'|'brug'|'evenement'|'overig'} Category */
@@ -26,6 +28,8 @@ const INCIDENT_TYPES = new Set(['Accident', 'VehicleObstruction', 'GeneralObstru
 const WORK_PARENT_TYPES = new Set(['MaintenanceWorks', 'ConstructionWorks']);
 const WORK_CAUSES = new Set(['roadMaintenance', 'constructionWork']);
 const MEASURE_TYPES = new Set(['RoadOrCarriagewayOrLaneManagement', 'SpeedManagement']);
+/** A traffic measure that Rijkswaterstaat planned ("RWS01_SM1172610_D2_WWA"); the jams of its traffic centre are "NLRWS_…". */
+const PLANNED_MEASURE_ID_RE = /^RWS\d\d_SM/;
 
 /** Every record type the classifier knows how to place. */
 export const KNOWN_TYPES = new Set([
@@ -77,8 +81,9 @@ export function classify(situation, role) {
   const closedRec = recs.find((r) => r.lane === 'roadClosed') ?? recs.find((r) => r.lane === 'carriagewayClosures');
   const closed = closedRec !== undefined;
   const main = mainRecord(recs);
+  const workMeasure = recs.find((r) => MEASURE_TYPES.has(r.type) && WORK_CAUSES.has(r.cause ?? ''));
 
-  if (role === 'live') {
+  if (role === 'live' && !workMeasure && !isPlannedMeasure(situation)) {
     const traffic = recs.find((r) => r.type === 'AbnormalTraffic');
     if (traffic) return { cat: 'file', sub: traffic.traffic, sev, closed, unknown };
   }
@@ -105,13 +110,20 @@ export function classify(situation, role) {
     const sub = main.maint ?? (main.type === 'ConstructionWorks' ? 'constructionWork' : 'maintenanceWork');
     return { cat: 'werk', sub, sev, closed, unknown };
   }
-  const workMeasure = recs.find((r) => MEASURE_TYPES.has(r.type) && WORK_CAUSES.has(r.cause ?? ''));
   if (workMeasure) {
     const sub = workMeasure.lane ?? workMeasure.speedType ?? 'maintenanceWork';
     return { cat: 'werk', sub, sev, closed, unknown };
   }
 
   return { cat: 'overig', sub: otherSub(recs, main), sev, closed, unknown };
+}
+
+/**
+ * Its queues are expected ones. The records of a measure for an event name no cause (RWS01_SM1172610, October 2026).
+ * @param {import('./parse.js').Situation} situation
+ */
+function isPlannedMeasure({ id, recs }) {
+  return PLANNED_MEASURE_ID_RE.test(id) && recs.some((r) => MEASURE_TYPES.has(r.type)) && !recs.some((r) => INCIDENT_TYPES.has(r.type));
 }
 
 /**

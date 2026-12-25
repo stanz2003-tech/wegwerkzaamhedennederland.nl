@@ -8,9 +8,11 @@
 
 import { classify } from './classify.js';
 import { gevolgOf } from './consistency.js';
+import { withoutContactDetails } from './contact.js';
 import { chooseDetour } from './detour.js';
 import { buildGeometry, midpoint, orientAlong } from './geometry.js';
 import { impactOf, labelClosesRoad, sideSubOf } from './impact.js';
+import { ledPast } from './long-closures.js';
 import { mergeSituation } from './merge.js';
 import { detectRoad } from './roads.js';
 import { friendlySource, normalizeProvince } from './sources-friendly.js';
@@ -32,6 +34,7 @@ import { buildTitle, TITLE_MAX } from './title.js';
  * @property {Record<string, unknown>} detail    ItemDetail (filled by finalizeItem)
  * @property {object} raw                        internal inputs for finalizeItem
  * @property {string=} correction               why a hand correction (src/corrections.js) was applied
+ * @property {true=} opened                     that correction says the road is not closed
  * @property {object=} qa                        texts for the consistency check (src/consistency.js), dropped there
  */
 
@@ -47,11 +50,14 @@ import { buildTitle, TITLE_MAX } from './title.js';
  * @param {import('./parse.js').Situation} situation
  * @param {'planning'|'live'} role
  * @param {BuildContext} ctx
+ * @param {import('./parse.js').Situation=} filed   as the publisher has it, when `situation` was corrected by hand
  * @returns {{ item?: Item, skip?: 'ended'|'future'|'invalid'|'nogeom'|'notlive', dropped: number, unknown: string[] }}
  */
-export function buildItem(situation, role, ctx) {
+export function buildItem(situation, role, ctx, filed) {
   const cls = classify(situation, role);
   const merged = mergeSituation(situation);
+  // What the site lists under "Zo meldt de wegbeheerder het", so that a reader can check us.
+  const asFiled = filed ? mergeSituation(filed) : merged;
   // Planning items: alive when ANY record applies — not only when the main record's blocks say so.
   // Reading the main record only filed items whose closure phase runs today under "gepland", off
   // the "Nu" map. Live items (actueel beeld) keep the v3 reading: what the live feed publishes is in
@@ -70,6 +76,8 @@ export function buildItem(situation, role, ctx) {
   const geometry = orientAlong(geo.geometry, ctx.vild.point(merged.alertC?.s), ctx.vild.point(merged.alertC?.p));
   const source = friendlySource(merged.src);
   merged.locations = []; // coordinates now live in `geometry`; free the record copies
+  // The second reading of a closure that traffic may be led past (src/long-closures.js decides).
+  const past = ledPast(situation);
   const provFromGemeente = source.gemeente ? ctx.provOfGemeente?.(source.gemeente) : undefined;
 
   /** @type {Item} */
@@ -91,6 +99,8 @@ export function buildItem(situation, role, ctx) {
       source,
       prov: source.prov ?? provFromGemeente?.prov,
       gemeente: source.gemeente,
+      filed: { measures: asFiled.reported, vehicles: asFiled.vehicles, gevolg: gevolgOf([asFiled.comment, asFiled.desc])?.text },
+      past: past && { start: past.start, hasLanes: past.hasLanes, cls: classify(past.situation, role), merged: { ...mergeSituation(past.situation), locations: [] } },
     },
   };
   return { item, dropped: geo.dropped, unknown: cls.unknown };
@@ -103,7 +113,7 @@ export function buildItem(situation, role, ctx) {
  * @param {number} nowMs
  */
 export function finalizeItem(item, geo, nowMs) {
-  const { cls, merged, alertC, source } = item.raw;
+  const { cls, merged, alertC, source, filed } = item.raw;
   const gemeente = geo?.gemeente ?? item.raw.gemeente;
   const woonplaats = geo?.woonplaats;
   const provNorm = normalizeProvince(geo?.prov) ?? normalizeProvince(item.raw.prov);
@@ -141,10 +151,13 @@ export function finalizeItem(item, geo, nowMs) {
   // item is no longer "a closed road", and the fallback title reads "Afrit afgesloten".
   const sub = impact.part && CLOSURE_SUBS.has(cls.sub ?? '') ? sideSubOf(impact.part) : cls.sub;
 
-  const shortComment = merged.comment && merged.comment.length <= TITLE_MAX ? merged.comment : undefined;
+  // What we publish leaves out the people behind the works; the verdict above and below reads every word.
+  const comment = withoutContactDetails(merged.comment);
+  const publicDesc = withoutContactDetails(merged.desc);
+  const shortComment = comment && comment.length <= TITLE_MAX ? comment : undefined;
   const title = buildTitle({
     comment: shortComment,
-    causeDesc: merged.causeDesc,
+    causeDesc: withoutContactDetails(merged.causeDesc),
     road: road.road,
     roadName: alertC?.roadName,
     from: alertC?.from,
@@ -237,12 +250,14 @@ export function finalizeItem(item, geo, nowMs) {
     lc: impact.lc,
   });
 
-  const desc = shortComment === undefined && merged.comment ? joinDesc(merged.comment, merged.desc) : merged.desc;
+  // A comment that is no title, or only the first part of it, still has to be readable somewhere.
+  const isInTitle = shortComment !== undefined && !title.endsWith('…');
+  const desc = comment && !isInTitle ? joinDesc(comment, publicDesc) : publicDesc;
   item.detail = compact({
     id: item.id,
     desc,
-    detour: merged.detour,
-    gevolg: gevolg?.text,
+    detour: withoutContactDetails(merged.detour),
+    gevolg: filed.gevolg,
     // The geocoded street of a melding without a road number, for the page per closed street
     // (web/scripts/lib/street-pages.mjs). The title only shows it when the publisher wrote nothing.
     street: road.road ? undefined : geo?.straat,
@@ -260,9 +275,9 @@ export function finalizeItem(item, geo, nowMs) {
     src: merged.src ?? source.src,
     status: merged.status,
     url: merged.url,
-    vehicles: merged.vehicles,
+    vehicles: filed.vehicles,
     works: merged.works,
-    ms: merged.reported,
+    ms: filed.measures,
     detourGeom: detour?.line,
     detourVeh: detour?.veh,
     upd: toMinuteIso(merged.upd) ?? start,
@@ -270,7 +285,7 @@ export function finalizeItem(item, geo, nowMs) {
   // Working copy for the consistency check (src/consistency.js), which runs once the verdict is
   // final — after roll-up and de-duplication — and drops it again.
   // `imp` is the verdict `by` explains; roll-up or de-duplication may still raise it.
-  item.qa = compact({ texts, gevolg, by: impact.by, imp: verdict.imp, overruled: impact.overruled, periode: timeline.filled });
+  item.qa = compact({ texts, gevolg, ledPast: item.raw.ledPast, by: impact.by, imp: verdict.imp, overruled: impact.overruled, periode: timeline.filled });
   delete item.raw;
   return item;
 }

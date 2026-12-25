@@ -1,5 +1,5 @@
 {
-  "uitleg": "Correcties door Wegwerk op gegevens van een wegbeheerder. Elke correctie geldt alleen voor deze versie (ver) van deze melding (id) en alleen als de afsluiting nog 'van' zegt; past de wegbeheerder de melding aan, dan vervalt de correctie vanzelf. Zie pipeline/src/corrections.js en docs/handleiding.md §13.",
+  "uitleg": "Correcties door Wegwerk op gegevens van een wegbeheerder. Elke correctie geldt alleen voor deze versie (ver) van deze melding (id) en alleen zolang de melding nog zegt wat de correctie rechtzet; past de wegbeheerder de melding aan, dan vervalt de correctie vanzelf. Met 'van' en 'naar' geldt de afsluiting voor andere voertuigen. Met 'open' is de weg niet dicht, en dat mag alleen met een openbare bron ('bron'); 'voor' noemt dan de voertuigen waarvoor hij open is, als dat niet voor iedereen geldt. Zie pipeline/src/corrections.js en docs/handleiding.md §13.",
   "correcties": [
     {
       "id": "AND01_C1020D9C0FA84C228DBBA388E93364CB",
@@ -9,6 +9,24 @@
       "reden": "Waterschap Rivierenland heeft deze afsluiting ingevuld als ‘dicht voor auto’s, bussen, fietsers en vrachtverkeer’, maar schrijft zelf ‘afsluiting fietspad Merwedebrug westzijde’ en leidt alleen fietsers om. Auto’s kunnen over de A27-brug (max 70 km/u, vrachtverkeer verboden). Wij hebben de afsluiting daarom op fietsers gezet.",
       "door": "Stan, 2026-10-12",
       "bijgewerkt": "2026-10-16: 'van' is de volledige lijst sinds de pipeline elk voertuigtype leest (eerder alleen het eerste, 'car'). 2026-11-04: vernieuwd voor versie 2026-11-04T09:54:28Z; het waterschap werkte de melding bij, maar de tekst ('Fietspad Merwedebrug', 'Langdurige afsluiting fietspad Merwedebrug westzijde'), de omleiding met borden F en de looptijd tot 19-12-2032 zijn ongewijzigd"
+    },
+    {
+      "id": "NDW03_644281_7d959",
+      "ver": "2026-11-30T14:12:43.801437Z",
+      "open": true,
+      "voor": ["car", "lorry", "bus"],
+      "bron": "https://www.zuid-holland.nl/steekterbrug",
+      "reden": "De provincie vult hier ‘Weg dicht in beide richtingen’ in, maar de Steekterbrug is niet dicht: sinds 7 december 2026 rijdt het verkeer over de nieuwe helft, met één rijstrook per richting. Het fietspad en het voetpad zijn wel dicht. Kijk voor een korte afsluiting bij de andere meldingen.",
+      "door": "Claude, 2026-12-25"
+    },
+    {
+      "id": "NDW03_648837_4411b",
+      "ver": "2026-11-23T08:20:03.592400Z",
+      "open": true,
+      "voor": ["car", "lorry", "bus"],
+      "bron": "https://www.zuid-holland.nl/steekterbrug",
+      "reden": "Dit zijn de adviesroutes om de Steekterbrug heen. De provincie zet er een afsluiting bij, maar de brug is niet dicht: sinds 7 december 2026 rijdt het verkeer over de nieuwe helft, met één rijstrook per richting. Het fietspad en het voetpad zijn wel dicht.",
+      "door": "Claude, 2026-12-25"
     }
   ]
 }

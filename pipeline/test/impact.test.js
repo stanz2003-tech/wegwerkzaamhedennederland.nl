@@ -235,7 +235,7 @@ test('Melvin "gevolg voor het verkeer" weg dicht wins over a lighter verdict (dr
   // Both directions closed on a dual carriageway road outweighs a single carriagewayClosures record.
   assert.deepEqual(impactOf([WORK, lane('carriagewayClosures')], { cat: 'werk', roadType: 'N', gevolg: 'weg dicht in beide richtingen' }), {
     imp: 'dicht',
-    by: 'gevolg',
+    by: 'beide',
   });
 });
 
@@ -243,6 +243,11 @@ test('the gevolg label never narrows or overrides a closure the records publish'
   // A closure the publisher restricted to bicycles stays restricted: "weg" is the cycle path there.
   const fiets = impactOf([WORK, lane('carriagewayClosures', { vehicles: ['bicycle'] })], { cat: 'werk', gevolg: 'weg dicht in beide richtingen' });
   assert.deepEqual(fiets, { imp: 'dicht', veh: ['bicycle'] });
+  // One carriageway shut for lorries under "in beide richtingen" (N296, December 2026) is both of them, still for lorries only.
+  const vracht = impactOf([WORK, lane('carriagewayClosures', { vehicles: ['lorry'] })], { cat: 'werk', roadType: 'N', gevolg: 'weg dicht in beide richtingen' });
+  assert.deepEqual(vracht, { imp: 'dicht', veh: ['lorry'], by: 'beide' });
+  // Closed in words only: there is no closed carriageway to explain.
+  assert.deepEqual(impactOf([WORK, reroute()], { cat: 'werk', roadType: 'A', road: 'A6', gevolg: 'weg dicht in beide richtingen', texts: ['De A6 is dicht.'] }), { imp: 'dicht', by: 'gevolg' });
   // "Geen gevolgen" next to a closure record does not reopen the street.
   assert.deepEqual(impactOf([WORK, lane('roadClosed')], { cat: 'werk', gevolg: 'geen gevolgen voor verkeer' }), { imp: 'dicht' });
   // Other labels change nothing.
@@ -269,7 +274,7 @@ test('review 2026-10-16: label "weg dicht" + a cycle-path closure + a detour for
   assert.deepEqual(impactOf([WORK, fiets, reroute(), reroute()], ctx), { imp: 'dicht', overruled: ['bicycle'] });
   // On a dual carriageway road the overruled carriageway closure counts as both directions, as the label says.
   const carriageway = lane('carriagewayClosures', { vehicles: ['bicycle'] });
-  assert.deepEqual(impactOf([WORK, carriageway, reroute()], { ...ctx, roadType: 'N' }), { imp: 'dicht', by: 'gevolg', overruled: ['bicycle'] });
+  assert.deepEqual(impactOf([WORK, carriageway, reroute()], { ...ctx, roadType: 'N' }), { imp: 'dicht', by: 'beide', overruled: ['bicycle'] });
 });
 
 test('review 2026-10-16: a real cycle-path closure or lorry ban under the label "weg dicht" keeps its vehicle list', () => {
@@ -395,12 +400,13 @@ test('2026-11-12: "is volledig afgesloten", a closed tunnel without a verb, and 
 });
 
 test("2026-11-12: Melvin's own label is not read as a sentence about both directions", () => {
-  // The label is weighed by the label rule: over a closure for some vehicles it means that list.
+  // The label is weighed by the label rule: over a closure for some vehicles it means that list. Until
+  // 2026-12-25 this read "one direction": then the label says both, for those same vehicles.
   const rec = [lane('carriagewayClosures', { vehicles: ['bicycle', 'moped'] })];
   const out = impactOf(rec, { cat: 'afsluiting', roadType: 'N', gevolg: 'weg dicht in beide richtingen', texts: ['Weg dicht in beide richtingen'] });
-  assert.deepEqual(out, { imp: 'rijbaan', veh: ['bicycle', 'moped'] });
+  assert.deepEqual(out, { imp: 'dicht', veh: ['bicycle', 'moped'], by: 'beide' });
   // …and over a closure for all traffic it still closes the road, as before.
-  assert.deepEqual(impactOf([lane('carriagewayClosures')], { cat: 'afsluiting', roadType: 'N', gevolg: 'weg dicht in beide richtingen', texts: ['Weg dicht in beide richtingen'] }), { imp: 'dicht', by: 'gevolg' });
+  assert.deepEqual(impactOf([lane('carriagewayClosures')], { cat: 'afsluiting', roadType: 'N', gevolg: 'weg dicht in beide richtingen', texts: ['Weg dicht in beide richtingen'] }), { imp: 'dicht', by: 'beide' });
 });
 
 test('review 2026-11-12: the new closure wordings keep the guards of the old ones', () => {
@@ -612,6 +618,6 @@ test('2026-12-24: a label over a whole calendar year does not say when the road 
   assert.equal(impactOf([WORK, reroute(), lane('laneClosures', { lanesRestricted: 1 })], { ...year, lanes: { closed: 1 } }).imp, 'onbekend');
   // A closure in the records or in the words is one, whatever the length of the melding.
   assert.deepEqual(impactOf([lane('roadClosed'), reroute()], year), { imp: 'dicht' });
-  assert.deepEqual(impactOf([lane('carriagewayClosures'), reroute()], { ...year, roadType: 'N' }), { imp: 'dicht', by: 'gevolg' });
+  assert.deepEqual(impactOf([lane('carriagewayClosures'), reroute()], { ...year, roadType: 'N' }), { imp: 'dicht', by: 'beide' });
   assert.equal(impactOf([WORK, reroute()], { ...year, roadType: 'N', road: 'N200', texts: ['De N200 is afgesloten'] }).imp, 'dicht');
 });

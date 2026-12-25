@@ -6,7 +6,7 @@ description: Wat Wegwerk is, waar de gegevens over werkzaamheden, afsluitingen e
 heading: Over Wegwerk
 kicker: Over deze site
 lead: Wegwerk zet alle wegwerkzaamheden, afsluitingen, omleidingen, files en incidenten van Nederland op één kaart. Gratis, zonder account en zonder app, met open data van de Nederlandse wegbeheerders.
-updated: 2026-12-02
+updated: 2026-12-25
 ---
 
 ## Wat is Wegwerk?
@@ -33,7 +33,7 @@ Bedenk wel: de kaart toont wat de wegbeheerder heeft **ingevoerd**. Werk dat eer
 
 ## Wat Wegwerk niet doet
 
-- We controleren de gegevens **niet** ter plaatse. Wat de wegbeheerder invoert, is wat je ziet; wij voegen alleen een plaatsnaam en een samenvatting toe, zoals "weg dicht" of "doorrijden mogelijk". Twee uitzonderingen: spreekt een melding zichzelf tegen, dan gaan we uit van de zwaarste lezing en zeggen we dat erbij; en een enkele duidelijke fout corrigeren we zelf, met de vermelding "Door Wegwerk gecorrigeerd".
+- We controleren de gegevens **niet** ter plaatse. Wat de wegbeheerder invoert, is wat je ziet; wij voegen alleen een plaatsnaam en een samenvatting toe, zoals "weg dicht" of "doorrijden mogelijk". Drie uitzonderingen, en we zeggen het er steeds bij: spreekt een melding zichzelf tegen, dan gaan we uit van de zwaarste lezing; staat een snelweg wekenlang op afgesloten terwijl het verkeer langs het werk rijdt, dan tonen we hem niet als dicht; en een enkele duidelijke fout corrigeren we zelf. Namen, telefoonnummers en mailadressen van medewerkers laten we zoveel mogelijk weg, met de zin waarin ze staan.
 - We zijn **geen navigatiedienst**. Gebruik de kaart om je te informeren en volg onderweg altijd de borden en de aanwijzingen van verkeersregelaars.
 - We slaan **geen** persoonlijke routes of locaties op. Zoekopdrachten worden alleen in je browser verwerkt.
 
@@ -45,8 +45,8 @@ Wegwerk is een particulier initiatief en **geen officiële website** van Rijkswa
 
 Een kaart die zegt dat je erdoor kunt terwijl de weg dicht is, is erger dan geen kaart. Daarom gaat het werk van de software niet ongezien de site op:
 
-- Bij elke update vergelijken we het oordeel met de eigen woorden van de wegbeheerder. Schrijft die dat de weg dicht is, dan wordt het oordeel nooit milder dan dat.
-- Grote wijzigingen aan hoe het oordeel wordt berekend, controleren we tegen een strikte, losse lezing van de ruwe gegevens van NDW, op een groot aantal momenten tegelijk. Pas als de site nergens "erdoor" zegt waar de gegevens de weg afsluiten, gaat de wijziging live.
+- Bij elke update vergelijken we het oordeel met de eigen woorden van de wegbeheerder. Kiest die als gevolg "weg dicht", dan zeggen we voor de uren van de melding nooit "doorrijden mogelijk", tenzij een openbare bron laat zien dat de melding niet klopt. Dat staat er dan bij, met de reden. Staat het alleen in de toelichting, dan herkent de software het meestal, maar niet altijd. Lees daarom ook de toelichting.
+- Grote wijzigingen aan hoe het oordeel wordt berekend, controleren we tegen een strikte, losse lezing van de ruwe gegevens van NDW, op een groot aantal momenten tegelijk. Pas als de site nergens "erdoor" zegt waar de gegevens de weg afsluiten, behalve waar we er zelf bij zetten waarom, gaat de wijziging live.
 - Fouten die we vinden, herstellen we en zetten we in het [logboek met wijzigingen](/wijzigingen/).
 
 Hoe dat in detail werkt, lees je in [waar komt de data vandaan?](/uitleg/waar-komt-de-data-vandaan/). Wil je weten hoe je een melding leest, begin dan bij de [uitleg](/uitleg/).

@@ -221,6 +221,38 @@ function dist(a, b) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** @param {Geometry} geometry @returns {[number, number][][]} */
+const linesOf = (geometry) => (geometry.type === 'Point' ? [[geometry.coordinates]] : geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates);
+
+/**
+ * Metres from a point to a line, measured along the segments: a straight motorway has few vertices.
+ * @param {[number, number]} p @param {[number, number][]} line
+ */
+function metersToLine(p, line) {
+  const kx = M_PER_DEG * Math.cos((p[1] * Math.PI) / 180);
+  const at = line.map(([lon, lat]) => [(lon - p[0]) * kx, (lat - p[1]) * M_PER_DEG]);
+  let min = Math.hypot(at[0][0], at[0][1]);
+  for (let i = 1; i < at.length; i++) {
+    const [ax, ay] = at[i - 1];
+    const [dx, dy] = [at[i][0] - ax, at[i][1] - ay];
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len2));
+    min = Math.min(min, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return min;
+}
+
+/**
+ * The smallest distance in metres between two geometries: from any vertex of the one to the line of the other.
+ * @param {Geometry} a @param {Geometry} b
+ */
+export function metersApart(a, b) {
+  const [as, bs] = [linesOf(a), linesOf(b)];
+  const nearest = (/** @type {[number, number][][]} */ from, /** @type {[number, number][][]} */ to) =>
+    Math.min(...from.flat().flatMap((p) => to.map((line) => metersToLine(p, line))));
+  return Math.min(nearest(as, bs), nearest(bs, as));
+}
+
 /**
  * @param {Geometry} geometry
  * @returns {[number, number, number, number]} [w, s, e, n]

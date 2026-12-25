@@ -29,6 +29,21 @@ test('route names follow linRef to the first named L row', () => {
   assert.equal(vild.routeRow(3411)?.nr, '3411');
 });
 
+test('describe: a point named after another road reads as a place — "Maastricht-Centrum Zuid (A2)"', () => {
+  // "N2 · A2: Maastricht-Centrum Zuid", "tussen Boskoop en N11: Alphen a/d Rijn-Oost" (N207, December 2026).
+  assert.equal(vild.describe({ p: '22370' })?.from, 'Maastricht-Centrum Zuid (A2)');
+  assert.equal(vild.lookup(22370)?.name1, 'A2: Maastricht-Centrum Zuid', 'the table itself keeps the published name');
+  const other = createVild({ 1: ['P1.3', 'N664', '', 'N665: Heinkenszand/Westerschelde tunnel', 'N665', [3.8, 51.4], 0, 0, -1], 2: ['P1.3', 'N664', '', 'Goes: noord', '', [3.9, 51.5], 0, 0, -1] });
+  const both = other.describe({ p: '1', s: '2' });
+  assert.equal(both?.to, 'Heinkenszand/Westerschelde tunnel (N665)');
+  assert.equal(both?.from, 'Goes: noord', 'only a road number in front');
+  // Both ends of a stretch, and never the road that is in front of the title already: "N18 · Varsseveld → …".
+  const row = (road, name) => ['P1.3', road, '', name, '', [6.4, 51.9], 0, 0, -1];
+  const stretch = createVild({ 1: row('N18', 'Lichtenvoorde'), 2: row('N18', 'A18: Varsseveld'), 3: row('N18', 'N18: Groenlo') });
+  assert.equal(stretch.describe({ p: '1', s: '2' })?.from, 'Varsseveld (A18)');
+  assert.equal(stretch.describe({ p: '3', s: '2' })?.to, 'Groenlo');
+});
+
 test('describe: road, roadName, from/to, direction, point', () => {
   // AlertC: primary = head (downstream), secondary = tail, so traffic drives secondary → primary.
   // Positive on the A9 runs Diemen → Amstelveen (the L row), i.e. Holendrecht → Amstelveen.

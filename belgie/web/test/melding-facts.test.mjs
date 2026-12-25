@@ -66,7 +66,7 @@ describe('safeSummary: one short sentence of the publisher\'s own words, never a
   });
 
   it('drops contact lines, names, phone numbers, e-mail and links (privacy, 2026-12-04 street pages)', () => {
-    assert.equal(safeSummary('Rhayan Lemans | 030-2631101 | r.lemans@vanzoelen.nl | www.vanzoelen.nl'), null);
+    assert.equal(safeSummary('Onderhoud door jansen, 010-1234567'), null);
     assert.equal(safeSummary('Bel 06-12345678 bij vragen over de werkzaamheden'), null);
     assert.equal(safeSummary('Vragen over de werkzaamheden? Neem contact op met de uitvoerder.'), null);
     assert.equal(safeSummary('Onderhoud, info via www.example.nl'), null);
@@ -76,8 +76,8 @@ describe('safeSummary: one short sentence of the publisher\'s own words, never a
     assert.equal(safeSummary('Werkzaamheden worden uitgevoerd door Circet. TVM door Zwambag.'), null, 'a name we cannot tell from a person');
     assert.equal(safeSummary('Wegwerkzaamheden, contactpersoon j. jansen'), null);
     assert.equal(safeSummary('Onderhoud, telefoonnummer staat op de brief'), null);
-    assert.equal(safeSummary('Wegwerk 06.12.34.56.78'), null);
-    assert.equal(safeSummary('Wegwerk (030) 263 11 01'), null);
+    assert.equal(safeSummary('Werkzaamheden 06.12.34.56.78'), null);
+    assert.equal(safeSummary('Werkzaamheden (010) 123 45 67'), null);
     assert.equal(safeSummary('Onderhoud, zie gemeente.org'), null);
     assert.equal(safeSummary('Onderhoud, whatsapp ons'), null);
     // Abbreviations are no names.
@@ -214,9 +214,11 @@ describe('meldingFactsHtml: what, when, delay, detour and who, as text', () => {
   });
 
   it('never the publisher\'s contact lines in the HTML, and the title is escaped', () => {
-    const html = meldingFactsHtml([item({ title: '<b>Markt</b>, Gent' }, { desc: 'Rhayan Lemans | 030-2631101 | r.lemans@vanzoelen.nl' })], { mods, now: NOW, title: 'x', asOf: 'x' });
-    assert.doesNotMatch(html, /Lemans|2631101|vanzoelen/);
-    assert.match(html, /&lt;b&gt;Markt&lt;\/b&gt;, Gent/);
+    for (const desc of ['Onderhoud, Jan Jansen', 'Onderhoud, 010-1234567', 'Onderhoud, jan@example.nl']) {
+      const html = meldingFactsHtml([item({ title: '<b>Markt</b>, Gent' }, { desc })], { mods, now: NOW, title: 'x', asOf: 'x' });
+      assert.doesNotMatch(html, /Jansen|1234567|example/, desc);
+      assert.match(html, /&lt;b&gt;Markt&lt;\/b&gt;, Gent/);
+    }
   });
 
   // 2026-12-21, on the Belgian sister site: a melding's title can be the applicant's free text
