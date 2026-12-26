@@ -1,23 +1,23 @@
 {
   "planning": {
-    "etag": "\"c39c58-66386b7316e48\"",
-    "lastModified": "Sat, 26 Dec 2026 10:15:10 GMT",
-    "publicationTime": "2026-12-26T10:00:00.000520100Z",
-    "fetchedAt": "2026-12-26T10:22:51.768Z",
+    "etag": "\"c39c63-66386ecd78229\"",
+    "lastModified": "Sat, 26 Dec 2026 10:30:10 GMT",
+    "publicationTime": "2026-12-26T10:15:00.000545631Z",
+    "fetchedAt": "2026-12-26T10:32:26.437Z",
     "parser": 3
   },
   "actueel": {
-    "etag": "\"1da57-66386d033f17c\"",
-    "lastModified": "Sat, 26 Dec 2026 10:22:10 GMT",
-    "publicationTime": "2026-12-26T10:22:00.000224386Z",
-    "fetchedAt": "2026-12-26T10:22:51.768Z",
+    "etag": "\"1e8bd-66386f3f7f6b6\"",
+    "lastModified": "Sat, 26 Dec 2026 10:32:10 GMT",
+    "publicationTime": "2026-12-26T10:32:00.000286831Z",
+    "fetchedAt": "2026-12-26T10:32:26.437Z",
     "parser": 3
   },
   "bruggen": {
-    "etag": "\"14adb-66386d0340064\"",
-    "lastModified": "Sat, 26 Dec 2026 10:22:10 GMT",
-    "publicationTime": "2026-12-26T10:22:00.002995177Z",
-    "fetchedAt": "2026-12-26T10:22:51.768Z",
+    "etag": "\"147e3-66386f3f77ec6\"",
+    "lastModified": "Sat, 26 Dec 2026 10:32:10 GMT",
+    "publicationTime": "2026-12-26T10:32:00.002592725Z",
+    "fetchedAt": "2026-12-26T10:32:26.437Z",
     "parser": 3
   }
 }
