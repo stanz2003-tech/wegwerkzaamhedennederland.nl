@@ -13,12 +13,12 @@
     "fixtures": "node scripts/make-fixtures.mjs"
   },
   "dependencies": {
-    "maplibre-gl": "6.11.2"
+    "maplibre-gl": "6.23.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.3",
-    "lucide-static": "^1.48.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.1"
+    "@types/node": "^26.6.12",
+    "lucide-static": "^1.96.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }
