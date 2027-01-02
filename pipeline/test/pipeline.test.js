@@ -252,6 +252,32 @@ test('--now decides what is active, upcoming or gone', async () => {
   assert.equal(readJson(join(later.outDir, 'index/all.json')).rows.length, 200 + 12 * 4);
 });
 
+test('an opening in a motorway is published with its number: only a waterway code in the feed (Haringvlietbrug, 2026-09-23)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wegwerk-brug-'));
+  const open = fixture('bridge.xml')
+    .replaceAll('MOS01_NLHAR000220358500022_569424400', 'ODS01_NLNUD001170495100031_1')
+    .replace('>MOS01<', '>ODS01<')
+    .replace('>NLHAR000220358500022<', '>NLNUD001170495100031<')
+    .replace('53.177433', '51.71878')
+    .replace('5.4436', '4.40271');
+  const { exitCode, summary, outDir } = await run({ sources: 'actueel', fromFile: { actueel: writeFeed(dir, 'actueel.xml', LIVE_FIXTURES, 12, open) }, registryPath: undefined });
+  assert.equal(exitCode, 0, summary);
+  const live = readJson(join(outDir, 'live.geojson')).features.filter((f) => f.properties.cat === 'brug').map((f) => f.properties);
+  const haringvliet = live.find((p) => p.id === 'ODS01_NLNUD001170495100031_1');
+  assert.deepEqual([haringvliet.road, haringvliet.roadType, haringvliet.title, haringvliet.imp], ['A29', 'A', 'A29 · Haringvlietbrug', 'dicht']);
+  assert.ok(live.some((p) => p.id.includes('NLHAR')) && live.filter((p) => p.id.includes('NLHAR')).every((p) => p.road === undefined), 'a bridge in a street keeps its street');
+});
+
+test('a closure in a street that crosses a motorway keeps no number: the course of a road is for open bridges only', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wegwerk-straat-'));
+  // 40 metres either side of the A28 north of Zwolle.
+  const street = fixture('afsl.xml').replaceAll('NDW18_ea0f089c-b919-4295-9407-22ec20a2008d', 'NDW18_over-de-snelweg').replace('52.507878 6.099497 52.507208 6.100443', '52.529463 6.141324 52.528767 6.141626');
+  const { exitCode, summary, outDir } = await run({ sources: 'planning', fromFile: { planning: writeFeed(dir, 'planning.xml', PLANNING_FIXTURES, 200, street) } });
+  assert.equal(exitCode, 0, summary);
+  const shut = readJson(join(outDir, 'werk-actueel.geojson')).features.find((f) => f.properties.id.includes('over-de-snelweg'));
+  assert.deepEqual([shut?.properties.road, shut?.properties.roadType], [undefined, 'lokaal']);
+});
+
 test('validation floor: too few situations → exit 2 and nothing is written', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wegwerk-floor-'));
   const outDir = join(dir, 'out');

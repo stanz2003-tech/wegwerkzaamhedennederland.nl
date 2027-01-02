@@ -704,6 +704,10 @@
 .banner__text { color: var(--text-2); margin-top: 2px; overflow-wrap: anywhere; }
 .banner .btn { grid-column: 2; justify-self: start; }
 
+/* The warning about old or missing data (ui/stale-banner.ts), in line with the answer or list below it. */
+.stale-banner { margin: 0; }
+.stale-banner .banner__title { line-height: 1.4; }
+
 /* ------------------------------------------------------------------ search */
 .search__form {
   position: relative;
@@ -1054,7 +1058,8 @@
   text-overflow: ellipsis;
 }
 
-/* A closure to come ("begint 11 januari 2027, weg dicht vanaf vr 22 jan 09:00") is never cut off. */
+/* A closure to come ("begint 11 januari 2027, weg dicht vanaf vr 22 jan 09:00") is never cut off, nor is
+   since when a vehicle stands there ("stilstaand voertuig · sinds vr 1 jan 22:10"). */
 .item__facts--wrap { white-space: normal; overflow: visible; }
 .item__meta:has(> .item__facts--wrap) > .item__cat { align-self: flex-start; margin-top: 2px; }
 
@@ -1201,10 +1206,11 @@
 
 .item[data-verdict='nvt'] .item__verdict-detail,
 .item[data-verdict='nvt'] .item__title { color: var(--text-2); }
-/* Faded, but the pill keeps its full contrast: the opacity sat on the whole row and took
-   "Geldt niet voor auto's" down to 3.5:1 (toeg-2). The pill's dashed border already says "faded".
-   Only the --text-2 lines fade (still ≥ 4.5:1); the --text-3 meta line would drop below it. */
-.item[data-verdict='nvt'] .item__where,
+/* Faded, but the pill keeps its full contrast: the opacity sat on the whole row, and later on the
+   line that holds the pill, and took "Geldt niet voor auto's" down to 3.5:1 (toeg-2). The pill's
+   dashed border already says "faded". Only the --text-2 texts fade (still ≥ 4.5:1); the --text-3
+   meta line would drop below it. */
+.item[data-verdict='nvt'] .item__title,
 .item[data-verdict='nvt'] .item__verdict-detail { opacity: 0.8; }
 
 /* Detail banner: full width, verdict colour on the left, label big. */

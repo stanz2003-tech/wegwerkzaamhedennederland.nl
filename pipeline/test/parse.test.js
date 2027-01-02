@@ -169,3 +169,16 @@ test('review 2026-10-16: every vehicleType inside one forVehiclesWithCharacteris
 test('malformed XML rejects', async () => {
   await assert.rejects(parseFeed(chunked('<mc:messageContainer><sit:situation id="1">', 5), () => {}));
 });
+
+test('a line of hundreds of points keeps its real end (the detour of the N272, 2 January 2027)', async () => {
+  // Cut off at 8,000 characters the last point read "51.68778 5" and the button "Omleiding in Google
+  // Maps" led to a place 60 km away.
+  const points = Array.from({ length: 600 }, (_, i) => [51.6875 + i / 1e5, 5.27 + i / 1000].map((c) => c.toFixed(5)));
+  const xml = fixture('afsl.xml').replace(/<loc:posList>[^<]*</, `<loc:posList>${points.flat().join(' ')}<`);
+  /** @type {import('../src/parse.js').Situation[]} */
+  const situations = [];
+  await parseFeed(chunked(wrapFixture(xml), 1000), (s) => void situations.push(s));
+  const { line } = situations[0].recs[0].locs[0];
+  assert.equal(line?.length, 600);
+  assert.deepEqual(line?.at(-1), [5.869, 51.69349]);
+});

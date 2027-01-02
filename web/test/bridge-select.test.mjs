@@ -163,7 +163,13 @@ describe('which meldingen count for a road bridge', () => {
     assert.ok(textNamesRoad('afrit a 27 dicht', 'A27'));
     assert.ok(!textNamesRoad('A270, Helmond', 'A27'));
     assert.equal(distanceToGeometryKm({ type: 'Point', coordinates: [0, 0] }, profile.point), Number.POSITIVE_INFINITY);
-    assert.deepEqual(bridgeSubject(profile), { kind: 'road', name: 'A27' });
+    const { crossing, ...road } = bridgeSubject(profile);
+    assert.deepEqual(road, { kind: 'road', name: 'A27' });
+    assert.deepEqual([crossing.name, crossing.on, crossing.beside], ['Merwedebrug', 'op de brug', 'vlak bij de brug']);
+    const sluis = bridgeSubject(bridgeProfile({ slug: 'julianasluis', name: 'Julianasluis', road: 'N207', lon: 4.7, lat: 52 })).crossing;
+    assert.deepEqual([sluis.name, sluis.on, sluis.beside], ['Julianasluis', 'op de sluis', 'vlak bij de sluis']);
+    const over = bridgeSubject(bridgeProfile({ slug: 'lorentzsluis', name: 'Brug over de Lorentzsluis', road: 'A7', lon: 5.3, lat: 53.1 })).crossing;
+    assert.deepEqual([over.name, over.on], ['Brug', 'op de brug'], 'a bridge over a lock is a bridge');
   });
 });
 

@@ -1,19 +1,19 @@
 ---
 slug: files
 layout: list
-filterCat: file
+filterCat: file,incident
 title: Actuele files en incidenten in Nederland
 description: Live overzicht van files, ongevallen en obstakels op de Nederlandse wegen, met lengte en verwachte vertraging waar bekend. Elke {{refreshMinutes}} minuten bijgewerkt.
 heading: Actuele files en incidenten
 kicker: Live verkeer
-lead: Waar het nu vaststaat en waarom: files, ongevallen, pechgevallen en obstakels op de Nederlandse wegen, zoals gemeld door Rijkswaterstaat en de andere wegbeheerders. Met lengte en verwachte vertraging waar die bekend zijn.
+lead: Waar het nu vaststaat en waarom: files, ongevallen, pechgevallen en obstakels op de Nederlandse wegen, zoals gemeld door Rijkswaterstaat en de andere wegbeheerders. Tik op een file voor de lengte en de verwachte vertraging, als die bekend zijn.
 emptyTitle: Geen files of incidenten gemeld.
 emptyText: Op dit moment zijn er bij NDW geen files of incidenten bekend, of de gegevens konden niet worden geladen.
 ---
 
 ## Wat zie je in deze lijst?
 
-De lijst toont de **files** en **incidenten** die op dit moment bij het Nationaal Dataportaal Wegverkeer (NDW) bekend zijn. Files komen uit het actuele verkeersbeeld van Rijkswaterstaat: langzaam rijdend of stilstaand verkeer, met waar mogelijk de lengte in kilometers en de verwachte extra reistijd. Incidenten zijn ongevallen, pechgevallen, obstakels op de weg, verloren lading en andere gevaarlijke situaties, zoals ze ook naar navigatiesystemen worden gestuurd. Ze verschijnen zodra een wegverkeersleider of een detectiesysteem ze meldt en verdwijnen als de melding wordt ingetrokken.
+De lijst toont de **files** en **incidenten** die op dit moment bij het Nationaal Dataportaal Wegverkeer (NDW) bekend zijn. Files komen uit het actuele verkeersbeeld van Rijkswaterstaat: langzaam rijdend of stilstaand verkeer. Hoe lang een file is en hoeveel extra reistijd hij kost, staat in de melding zelf, als het bekend is. Incidenten zijn ongevallen, pechgevallen, obstakels op de weg, verloren lading en andere gevaarlijke situaties, zoals ze ook naar navigatiesystemen worden gestuurd. Ze verschijnen zodra een wegverkeersleider of een detectiesysteem ze meldt en verdwijnen als de melding wordt ingetrokken.
 
 ## File door werkzaamheden?
 

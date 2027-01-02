@@ -112,6 +112,8 @@
   line-height: var(--leading-tight);
   letter-spacing: -0.01em;
   text-wrap: balance;
+  /* Before the web font is in, "Wegwerkzaamheden" beside a road sign is wider than a phone. */
+  overflow-wrap: break-word;
 }
 
 .page-head__lead {
@@ -263,6 +265,23 @@
   }
 }
 
+/* The answer card right under the title opens with the same road sign. Beside a sign the title has
+   260 px on a phone: too narrow for "Wegwerkzaamheden" or "Heinenoordtunnel". Both classes, to
+   outweigh `.entity-hero .badge` below. */
+@media (max-width: 480px) {
+  .entity-hero.entity-hero--compact > .badge { display: none; }
+}
+
+/* A notice kept by hand between the title and the answer (scripts/lib/page-notices.mjs). */
+.entity-notice {
+  margin: 0 0 var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-left: 4px solid var(--c-werk);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
 /* Without JavaScript the forecast block stays empty and must not leave a gap. */
 .entity-forecast:empty { display: none; }
 
@@ -303,6 +322,9 @@
 
 .forecast-snapshot { display: block; }
 
+/* The script writes the card and the days in one box with this room between them. */
+.forecast-snapshot + .agenda { margin-top: var(--s-3); }
+
 .entity-snapshot__stamp {
   margin: 0 0 var(--s-3);
   color: var(--text-2);
@@ -312,141 +334,6 @@
 .entity-snapshot__more {
   margin: var(--s-3) 0 0;
   font-size: var(--text-sm);
-}
-
-/* "Is de A2 vandaag dicht?" (ui/road-questions.ts): four short answers, written into the HTML by
-   the build and refreshed by the page script. */
-.road-questions {
-  margin: var(--s-6) 0;
-  padding: var(--s-4) var(--s-5);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-}
-
-.road-questions[hidden] { display: none; }
-
-.road-questions__title {
-  margin: 0 0 var(--s-3);
-  font-size: var(--text-lg);
-}
-
-.road-questions__list {
-  display: grid;
-  gap: var(--s-3);
-  margin: 0;
-}
-
-.road-questions__item dt {
-  font-weight: 600;
-}
-
-.road-questions__item dd {
-  margin: var(--s-1) 0 0;
-}
-
-.road-questions__meta {
-  margin: var(--s-3) 0 0;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-/* "Wat er speelt" (scripts/lib/melding-facts.mjs): the main closures with what, when, delay, detour
-   and who, as text from the build. The left edge carries the verdict colour of the pill. */
-.melding-facts {
-  margin: var(--s-6) 0;
-}
-
-.melding-facts h2 {
-  margin: 0 0 var(--s-1);
-  font-size: var(--text-lg);
-}
-
-.melding-facts__note {
-  margin: 0 0 var(--s-4);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.melding-facts__list {
-  display: grid;
-  gap: var(--s-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.melding-facts__item {
-  --facts-edge: var(--border);
-  padding: var(--s-3) var(--s-4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--facts-edge);
-  border-radius: var(--r-2);
-}
-
-.melding-facts__item--dicht { --facts-edge: var(--v-dicht); }
-.melding-facts__item--rijbaan { --facts-edge: var(--v-rijbaan); }
-.melding-facts__item--hinder { --facts-edge: var(--v-hinder); }
-
-.melding-facts__name {
-  margin: 0;
-  font-size: var(--text-base);
-  overflow-wrap: anywhere;
-}
-
-.melding-facts__verdict {
-  margin: var(--s-1) 0 var(--s-2);
-  font-weight: 600;
-  font-size: var(--text-sm);
-}
-
-.melding-facts__item--dicht .melding-facts__verdict { color: var(--v-dicht-text); }
-.melding-facts__item--rijbaan .melding-facts__verdict { color: var(--v-rijbaan-text); }
-.melding-facts__item--hinder .melding-facts__verdict { color: var(--v-hinder-text); }
-
-.melding-facts__dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--s-1) var(--s-3);
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-.melding-facts__dl > div { display: contents; }
-.melding-facts__dl dt { color: var(--text-2); }
-.melding-facts__dl dd { margin: 0; overflow-wrap: anywhere; }
-
-@media (max-width: 420px) {
-  .melding-facts__dl { grid-template-columns: 1fr; gap: 0; }
-  .melding-facts__dl dd { margin-bottom: var(--s-2); }
-}
-
-/* Streets closed for 30 days or longer, each with its own page (scripts/lib/street-pages.mjs). */
-.closed-streets {
-  margin: var(--s-6) 0;
-}
-
-.closed-streets__title {
-  margin: 0 0 var(--s-1);
-  font-size: var(--text-lg);
-}
-
-.closed-streets__note {
-  margin: 0 0 var(--s-3);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.closed-streets .chips + .closed-streets__note { margin: var(--s-3) 0 0; }
-
-/* The facts of the closure on a street page: the detour takes the full width. */
-.entity-facts.entity-facts--street { margin: 0 0 var(--s-5); }
-.entity-facts__item--wide { grid-column: 1 / -1; }
-.entity-facts__item--wide dd { font-weight: 400; line-height: var(--leading-body); }
-
-@media print {
-  .closed-streets { display: none; }
 }
 
 .forecast-pending {
@@ -533,7 +420,8 @@
 .entity-hero .badge--n, .page .chips .badge--n, .related .badge--n { background: var(--n-badge); color: var(--n-badge-ink); }
 .entity-hero .badge--e, .page .chips .badge--e, .related .badge--e { background: var(--e-badge); color: var(--e-badge-ink); }
 .entity-hero .badge--s, .page .chips .badge--s, .related .badge--s { background: var(--lokaal-badge); color: var(--lokaal-badge-ink); text-transform: none; }
-.entity-hero .badge--brug { background: var(--c-brug); color: var(--papier-2); }
+/* --surface: white on the teal of the light theme, dark on the lighter one of the dark theme. */
+.entity-hero .badge--brug { background: var(--c-brug); color: var(--surface); }
 .entity-hero .badge--tunnel { background: var(--lokaal-badge); color: var(--lokaal-badge-ink); }
 .entity-hero .badge--place { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
 
@@ -640,16 +528,6 @@
   min-width: 0;
 }
 
-/* A road bridge: what counts as "on the bridge", said plainly between the answer and the list. */
-.entity-scope {
-  max-width: 72ch;
-  margin: 0 0 var(--s-6);
-  padding-left: var(--s-3);
-  border-left: 3px solid var(--c-brug);
-  font-size: var(--text-sm);
-  color: var(--text-2);
-}
-
 /* The openings of a movable road bridge: their own block under the meldingen. */
 .entity-openings--road {
   max-width: 72ch;
@@ -703,9 +581,11 @@
   margin: 0;
 }
 
-/* "Over de A27": the intro copy under the list, an ordinary open section (SEO text stays). */
+/* "Over de A27": where it runs, and one line of links to the guides. */
+.entity-about { max-width: 72ch; }
 .entity-about__intro p { margin: 0 0 var(--s-3); }
 .prose .entity-about > h2:first-child { margin-top: var(--s-4); }
+.entity-about__help { font-size: var(--text-sm); }
 
 /* ---------------------------------------------------------------------------------------- */
 /* Prose                                                                                    */
@@ -715,9 +595,9 @@
   max-width: 72ch;
 }
 
-/* Entity pages (road / place / bridge): explanatory copy plus a FAQ block. On a wide screen the
-   FAQ becomes a sidebar panel next to the copy, so the page fills its measure deliberately
-   instead of leaving half of it empty. */
+/* Entity pages: a short "Over …". A bridge page also has a few questions; on a wide screen those
+   stand in a panel next to the copy, so the page fills its measure deliberately instead of
+   leaving half of it empty. */
 .prose--entity {
   display: grid;
   gap: var(--s-6);
@@ -729,7 +609,7 @@
 }
 
 @media (min-width: 1024px) {
-  .prose--entity {
+  .prose--entity:has(> .faq) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 40ch);
     column-gap: var(--s-12);
     align-items: start;
@@ -1119,36 +999,10 @@
   font-weight: 600;
 }
 
-/* The jump from the quick row to the full block further down: quieter than a link to a page. */
+/* A jump further down the page (templates/province.html): quieter than a link to a page. */
 .page .chip--more {
   border-style: dashed;
   color: var(--text-2);
-}
-
-/* ---------------------------------------------------------------------------------------- */
-/* The short row of links under the answer (scripts/lib/quick-links.mjs)                    */
-/*                                                                                           */
-/* Wraps, never scrolls sideways: at most six chips, two lines on a 375 px phone, so the map  */
-/* and the list under it move down as little as possible. The label sits on the first line.   */
-/* ---------------------------------------------------------------------------------------- */
-
-/* "Is de A28 dit weekend dicht? Ja. …" under the answer card, with the way to /dit-weekend/
-   (groei-onderzoek 2026-11 §2.3). One short paragraph, no box: the card above is the box. */
-.weekend-line {
-  margin: 0 0 var(--s-4);
-  max-width: 72ch;
-  font-size: var(--text-base);
-  line-height: 1.5;
-  color: var(--text-2);
-}
-
-.weekend-line__q {
-  font-weight: 700;
-  color: var(--text);
-}
-
-.weekend-line__link {
-  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------------------------------- */
@@ -1203,6 +1057,13 @@
 @media print {
   .saved-places, .save-place { display: none; }
 }
+
+/* ---------------------------------------------------------------------------------------- */
+/* The short row of links under the answer (scripts/lib/quick-links.mjs)                    */
+/*                                                                                           */
+/* Wraps, never scrolls sideways: at most six chips, two lines on a 375 px phone, so the map  */
+/* and the list under it move down as little as possible. The label sits on the first line.   */
+/* ---------------------------------------------------------------------------------------- */
 
 .quick-links {
   display: flex;

@@ -20,6 +20,7 @@ import type { BBox } from '../data/filter';
 import { bboxOf, padBbox } from '../data/filter';
 import type { ItemFeature } from '../data/types';
 import { attributionOptions, keepAttributionCompact } from './attribution';
+import { MAP_LOCALE } from './locale';
 import { isPdokTileFailure, loadBasemap, loadOpenFreeMap, renderStaticFallback, type BasemapKind, type ResolvedBasemap } from './basemap';
 import { HIT_LAYERS, LAYERS, SRC_LINES, SRC_POINTS, ensureOverlay, setDetourData, setOverlayData, splitFeatures, updateOverlayData, type SplitData } from './layers';
 import { unionBbox } from '../data/filter';
@@ -138,6 +139,7 @@ export class AppMap {
         maxBounds: MAX_BOUNDS,
         // Compact + collapsed on every viewport; see map/attribution.ts.
         attributionControl: attributionOptions(init.attribution),
+        locale: MAP_LOCALE,
         maplibreLogo: false,
         fadeDuration: init.reducedMotion ? 0 : 300,
         dragRotate: false,

@@ -13,12 +13,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { answer, entitySnapshot, roadQuestions, street } from './helpers/src.mjs';
+import { answer, entitySnapshot, street } from './helpers/src.mjs';
 import { generate } from '../scripts/gen-pages.mjs';
 import { PAGE_TYPES, buildModel, pageContext, renderPage } from '../scripts/lib/pages.mjs';
 import { loadPartials, loadTemplates } from '../scripts/lib/render.mjs';
 import { createFingerprinter, createSnapshotter, loadSnapshotModules } from '../scripts/lib/snapshot.mjs';
-import { MAX_STREET_LINKS, collectStreets, detourHtml, streetTitle } from '../scripts/lib/street-pages.mjs';
+import { collectStreets, streetTitle } from '../scripts/lib/street-pages.mjs';
 import { TITLE_MAX } from '../scripts/lib/text.mjs';
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -129,29 +129,11 @@ describe('the answer on a street page', () => {
     assert.match(oneWay.headline, /^Nedereindseweg dicht in één richting/);
   });
 
-  it('the four questions people type, about this street', () => {
-    const qs = roadQuestions.streetQuestions([item()], 'Nedereindseweg', 'de Nedereindseweg', NOW);
-    assert.deepEqual(qs.map((q) => q.q), [
-      'Is de Nedereindseweg vandaag dicht?',
-      'Is de Nedereindseweg vannacht dicht?',
-      'Is de Nedereindseweg dit weekend dicht?',
-      'Hoe lang is de Nedereindseweg nog dicht?',
-    ]);
-    assert.equal(qs[0].a, 'Ja. Nedereindseweg dicht (hele dag).');
-    assert.match(qs[3].a, /^Nedereindseweg dicht: tot .*18 dec/);
-  });
-
-  it('a street whose closure is over says so, with the same words as a road', () => {
-    const qs = roadQuestions.streetQuestions([], 'Koningsplein', 'het Koningsplein', NOW);
-    assert.equal(qs[0].a, 'Nee, voor vandaag is op het Koningsplein geen afsluiting gemeld.');
-    assert.equal(qs[3].a, 'Nu is het Koningsplein niet dicht, en voor de komende 30 dagen is geen afsluiting gemeld.');
-  });
-
   it('the card asks about the street and the stamp counts the meldingen on it', () => {
     const snap = entitySnapshot.entitySnapshot({ items: [item()], subject, now: NOW, asOf: 'vr 4 dec 13:00', mapHref: '/#c=5.05,52.06&z=15', bridge: 'de Nedereindseweg in Utrecht' });
     assert.match(visibleText(snap.answerHtml), /Kan ik nu over de Nedereindseweg in Utrecht\?/);
     assert.match(visibleText(snap.listHtml), /Stand van vr 4 dec 13:00: 1 melding op de Nedereindseweg in Utrecht, nu en de komende 30 dagen\./);
-    assert.equal(snap.headline, 'Nedereindseweg dicht');
+    assert.match(visibleText(snap.answerHtml), /Nedereindseweg dicht/);
   });
 });
 
@@ -230,10 +212,9 @@ describe('the street page', () => {
     const snap = snapshotFor(page, { mapHref: '/' });
     assert.equal(snap.count, 2, 'the closure and the works that follow, not the rest of Utrecht');
     assert.match(visibleText(snap.listHtml), /2 meldingen op de Nedereindseweg in Utrecht/);
-    assert.match(snap.questionsHtml, /Is de Nedereindseweg vandaag dicht\?/);
-    assert.equal(snap.closure.src, 'Gemeente Utrecht');
-    assert.match(snap.closure.period, /10 nov .* 18 dec/);
-    assert.match(snap.howLong, /^Nedereindseweg dicht: tot /);
+    assert.deepEqual(snap.closures.named.map((c) => c.when), ['tot vr 18 dec']);
+    assert.equal(snap.hasDetour, false);
+    assert.equal(snapshotFor(model.byPath.get('/straat/nedereindseweg-nieuwegein/'), { mapHref: '/' }).hasDetour, true);
   });
 
   it('the title asks what people type, within 60 characters', () => {
@@ -248,40 +229,30 @@ describe('the street page', () => {
     assert.match(long, /^Burgemeester Van Lanschotlaan Rosmalen afgesloten\?/);
   });
 
-  it('the description is the answer of this street, with the moment of the data', () => {
+  it('the description says until when, as long as that holds when Google shows it', () => {
     const ctx = pageContext(page, model);
-    assert.match(ctx.description, /^Is de Nedereindseweg in Utrecht afgesloten\? Nedereindseweg dicht: tot .*18 dec.*\. Stand vr 4 dec 12:50\./);
-    assert.ok(ctx.description.length <= 158, ctx.description);
+    assert.equal(ctx.description, 'Is de Nedereindseweg in Utrecht afgesloten? Dicht tot vr 18 dec. Bekijk welk deel dicht is. Elk kwartier bijgewerkt.');
+    assert.match(pageContext(model.byPath.get('/straat/nedereindseweg-nieuwegein/'), model).description, / en hoe je omrijdt\. /);
   });
 
-  it('heading, answer, list and question block are in the HTML as served', () => {
+  it('heading, answer and list are in the HTML as served, the list before the map', () => {
     assert.match(html, /<h1>Nedereindseweg in Utrecht afgesloten\?<\/h1>/);
     assert.match(text, /Kan ik nu over de Nedereindseweg in Utrecht\?/);
-    assert.match(text, /Is de Nedereindseweg vandaag dicht\? Ja\. Nedereindseweg dicht/);
     assert.match(text, /Stand van vr 4 dec 12:50: 2 meldingen op de Nedereindseweg in Utrecht/);
     assert.match(html, /<body data-page="street" data-street="Nedereindseweg" data-street-named="de Nedereindseweg" data-place-name="Utrecht" data-gemeente-slug="utrecht"/);
+    assert.ok(html.indexOf('id="entity-list"') < html.indexOf('id="entity-map"'), 'what is shut and until when, then where');
+    assert.doesNotMatch(html, /road-questions|weekend-line|entity-facts/, 'nothing said twice');
   });
 
-  it('the facts of the closure come from its melding: period, publisher and detour', () => {
-    assert.match(text, /Gemeld door Gemeente Utrecht/);
-    assert.doesNotMatch(text, /Omleiding Het verkeer/, 'no detour given: no detour row');
+  // Until 2026-12-24 the facts stood in a block of their own under the list, from the build only.
+  it('the row of the closure stands open: period, detour and publisher without a tap', () => {
+    assert.equal((html.match(/<details class="item-row" open/g) ?? []).length, 1, 'one row, the first');
+    const open = visibleText(html.slice(html.indexOf('<details class="item-row" open'), html.indexOf('</details>')));
+    assert.match(open, /Wanneer sinds di 10 nov .*tot vr 18 dec/);
+    assert.match(open, /Omleiding niet opgegeven/);
+    assert.match(open, /Gemeld door Gemeente Utrecht/i);
     const nieuwegein = visibleText(renderPage(model.byPath.get('/straat/nedereindseweg-nieuwegein/'), model, templates));
     assert.match(nieuwegein, /Omleiding Het verkeer wordt omgeleid via Structuurbaan en Galecopperlaan\./);
-  });
-
-  it('a detour that is only the name of a sign route is not shown (2,708 of 5,423 lines, 2026-12-04)', () => {
-    assert.equal(detourHtml('Omleiding 1\nOmleiding 2'), '');
-    assert.equal(detourHtml('Volg route A'), '');
-    assert.equal(detourHtml(undefined), '');
-    assert.equal(detourHtml('Het verkeer wordt omgeleid via nn, Bergwal, nn en Lange Laan.'), 'Het verkeer wordt omgeleid via Bergwal en Lange Laan.', 'a road without a name is left out');
-    // The publisher's free text is not ours to publish: a line with a phone number or address is dropped.
-    assert.equal(detourHtml('Het verkeer wordt omgeleid via Bergwal. Vragen? Bel Jan op 06-12345678.'), '');
-    assert.equal(detourHtml('Het verkeer wordt omgeleid via Bergwal, info: jan@aannemer.example'), '');
-    assert.equal(detourHtml('Het verkeer wordt omgeleid via N201 en A2. Volg borden: 3'), 'Het verkeer wordt omgeleid via N201 en A2. Volg borden: 3');
-    assert.equal(
-      detourHtml('Het verkeer wordt omgeleid via Lange Laan & Bergwal.\nOmleiding 1\nHet verkeer wordt omgeleid via Bergwal en Lange Laan.'),
-      'Het verkeer wordt omgeleid via Lange Laan &amp; Bergwal.<br>Het verkeer wordt omgeleid via Bergwal en Lange Laan.',
-    );
   });
 
   it('links back to its place and gemeente; a woonplaats merged into its gemeente has one link', () => {
@@ -314,20 +285,13 @@ describe('the street page', () => {
     assert.notEqual(h, fingerprintFor(model.byPath.get('/straat/meerndijk-de-meern/')));
   });
 
-  it('gemeente and woonplaats pages link to their closed streets', () => {
+  it('gemeente and woonplaats pages link to their closed streets, from the rows of those streets', () => {
     const gemeente = renderPage(model.byPath.get('/gemeente/utrecht/'), model, templates);
-    assert.match(gemeente, /<h2[^>]*>Langer afgesloten straten in de gemeente Utrecht<\/h2>/);
-    assert.match(gemeente, /<a class="chip" href="\/straat\/nedereindseweg-utrecht\/">Nedereindseweg<\/a>/);
-    assert.match(gemeente, /<a class="chip" href="\/straat\/meerndijk-de-meern\/">Meerndijk, De Meern<\/a>/, 'another woonplaats of the gemeente is named');
+    for (const slug of ['nedereindseweg-utrecht', 'meerndijk-de-meern']) assert.ok(gemeente.includes(`href="/straat/${slug}/"`), slug);
+    assert.doesNotMatch(gemeente, /closed-streets/, 'no second list of the same streets');
     const meern = renderPage(model.byPath.get('/plaats/de-meern/'), model, templates);
-    assert.match(meern, /<a class="chip" href="\/straat\/meerndijk-de-meern\/">Meerndijk<\/a>/);
+    assert.match(meern, /href="\/straat\/meerndijk-de-meern\/"/);
     assert.doesNotMatch(meern, /nedereindseweg-utrecht/);
-    assert.doesNotMatch(renderPage(model.byPath.get('/plaats/lexmond/'), model, templates), /afgesloten straten/, 'no streets: no block');
-  });
-
-  it('a gemeente with very many closed streets links to the first ones by name', () => {
-    // Rotterdam had 78 on 2026-12-04; a street left out would have no link to it at all.
-    assert.ok(MAX_STREET_LINKS >= 100);
   });
 
   it('without live data there are no street pages, and the build still works', () => {

@@ -7,7 +7,7 @@ heading: Zo lees je een melding
 kicker: Uitleg
 lead: Achter elke streep op de kaart zit een melding van een wegbeheerder, vaak met tientallen velden. Wegwerk maakt daar één oordeel van — weg dicht, dicht in één richting, doorrijden mogelijk — zodat je in een paar seconden weet of je erdoor kunt. Hier lees je wat die oordelen betekenen en hoe ze tot stand komen.
 published: 2026-10-25
-updated: 2026-12-25
+updated: 2027-01-02
 ---
 
 ## Eén oordeel per melding
@@ -31,7 +31,7 @@ Het oordeel hangt af van **wie** je bent en **wanneer** je rijdt. Kies bovenaan 
 "Dicht" kan drie dingen betekenen, en voor jou maakt het veel uit welke van de drie het is.
 
 - **De hele weg.** In beide richtingen kun je er niet langs. Dat heet bij Wegwerk **weg dicht**. Soms meldt een wegbeheerder elke rijrichting apart; staan die twee meldingen op dezelfde plek en voor dezelfde tijden, dan telt Wegwerk ze bij elkaar op en zie je bij beide "weg dicht".
-- **Eén rijrichting.** Op een snelweg en op veel N-wegen heeft elke richting een eigen rijbaan. Gaat er één dicht, dan staat er **dicht in één richting**, met de richting erbij als de wegbeheerder die heeft opgegeven. De andere kant op rijd je gewoon door.
+- **Eén rijrichting.** Op een snelweg en op veel N-wegen heeft elke richting een eigen rijbaan. Gaat er één dicht, dan staat er **dicht in één richting**, met de richting erbij als de wegbeheerder die heeft opgegeven. De andere kant op kun je doorrijden, tenzij daar ook een afsluiting voor is gemeld.
 - **Alleen een oprit, afrit of verbindingsweg.** Dat komt het vaakst voor: van de afsluitingen die Rijkswaterstaat op snelwegen meldt, gaat het in ruim vier van de vijf gevallen om een op- of afrit of om een verbindingsweg in een knooppunt, en niet om de snelweg zelf. Dan staat er **oprit dicht**, **afrit dicht** of **verbindingsweg dicht** en rijd je op de weg zelf door.
 
 Wil je zien wat de wegbeheerder letterlijk heeft ingevuld, open dan de melding. Onder **Zo meldt de wegbeheerder het** staan de maatregelen zoals ze in zijn systeem staan, bijvoorbeeld "rijbaan afgesloten · op: afrit", met het gevolg dat hij zelf heeft gekozen, de richting en de voertuigen waarvoor het geldt. Het oordeel bovenaan maakt Wegwerk uit die gegevens.
@@ -62,7 +62,7 @@ De hindercategorie en het oordeel meten iets anders. Een korte nachtafsluiting v
 
 ## Kleuren en tekens op de kaart
 
-De oordelen hebben elk een eigen kleur, die je in de lijst en op de kaart terugziet. Files en incidenten houden hun eigen kleur, omdat het geen werkzaamheden zijn: donkerrood voor een file, paarsrood voor een ongeval of obstakel. Bruggen die open zijn voor de scheepvaart zijn blauwgroen, evenementen met verkeersmaatregelen paars. Open je een melding met een omleiding, dan tekent de kaart die omleiding als blauwe stippellijn.
+De oordelen hebben elk een eigen kleur, die je in de lijst en op de kaart terugziet; een brug die open is voor de scheepvaart is dus rood. Files en incidenten houden hun eigen kleur, omdat het geen werkzaamheden zijn: donkerrood voor een file, paarsrood voor een ongeval of obstakel. Open je een melding met een omleiding, dan tekent de kaart die omleiding als blauwe stippellijn.
 
 De wegnummers volgen de borden langs de weg: een **rode badge** met witte letters is een A-weg (autosnelweg), een **gele badge** met zwarte letters een N-weg. Een neutrale badge zonder kleur staat voor een straat of een weg zonder nummer.
 
@@ -70,7 +70,7 @@ De wegnummers volgen de borden langs de weg: een **rode badge** met witte letter
 
 Een melding heeft altijd een begin en een eind. Die periode is vaak ruimer dan het werk zelf: een aannemer meldt bijvoorbeeld drie weken aan, terwijl er alleen in de nachten van maandag op vrijdag wordt gewerkt. Heeft de wegbeheerder die werktijden ook gepubliceerd, dan telt de melding alleen binnen die uren mee en zie je de tijden in de detailweergave. Heeft hij dat niet gedaan, dan telt het werk de hele periode mee en staat er "niet de hele tijd; tijden in het detail". Lees dan de beschrijving: daar staan de precieze tijden vaak wel in, in gewone tekst.
 
-Op de pagina's van wegen en plaatsen zie je onder het antwoord een strook met de komende dagen. Elke dag krijgt het zwaarste oordeel van die dag. Verder dan de wegbeheerders hebben gepland, kan niemand kijken; daarom staat er "Planning bekend tot" met een datum. Na die datum zegt Wegwerk "nog niet bekend", en niet "geen hinder".
+Op de pagina's van wegen en plaatsen zie je onder het antwoord een strook met de komende dagen. Elke dag krijgt het zwaarste oordeel van die dag; het balkje eronder laat zien hoe het 's nachts, 's ochtends, 's middags en 's avonds is. Verder dan de wegbeheerders hebben gepland, kan niemand kijken; daarom staat er "Planning bekend tot" met een datum. Na die datum zegt Wegwerk "nog niet bekend", en niet "geen hinder".
 
 ## Richting
 

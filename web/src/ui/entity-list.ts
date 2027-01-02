@@ -1,18 +1,19 @@
 /**
- * Item lists on the generated SEO pages: grouped sections ("Nu actief" / "Gepland"), rendered
- * in batches with a "Toon meer" button, every item a link to `/#id=<id>` (deep link into the
- * map; map-link.ts `mapHashHref` says why the hash). Uses the same list-item component as the
- * app panel.
+ * Item lists on the generated pages: sections ("Nu dicht" / "Binnenkort dicht"), each with its
+ * first rows and a button for the rest. A row opens in place, or on the list pages is a link to
+ * the map (ui/entity-row.ts); it looks like the rows of the app panel.
  */
+import { featureFromIndexItem } from '../data/entity';
 import type { IndexItem } from '../data/index';
-import { aheadWindow, closedBothWays } from '../data/forecast';
-import type { ItemDetail } from '../data/types';
-import { VERDICT_SEVERITY, type Verdict, type VehicleMode } from '../data/verdict';
+import { MS } from '../data/time';
+import { closedStretches } from '../data/time-phrase';
+import { VERDICT_SEVERITY } from '../data/verdict';
+import { linesHtml } from './entity-lines';
+import { rowGroupHtml, rowVerdict, type EntityRowOptions } from './entity-row';
 import { esc, formatCount, plural } from './format';
-import { groupSeries, memberCount, type GroupFields, type ListGroup } from './list-group';
-import { renderGroupHtml } from './list-group-row';
-import { listItemVerdict, modelFromIndexItem, renderListItem, type ListItemOptions } from './list-item';
-import { mapHashHref } from './map-link';
+import { groupSeries, memberCount, type GroupFields, type ListGroup, type RowClosure } from './list-group';
+
+export { itemHref, rowVerdict } from './entity-row';
 
 /** Default number of items rendered before "Toon meer". */
 export const ENTITY_BATCH = 25;
@@ -29,60 +30,27 @@ export interface EntitySection {
   collapsed?: boolean;
   /** One-line explanation shown inside a collapsed group, above the items. */
   note?: string;
+  /** Names the section, so it is unfolded and as long again when the list is rebuilt (ui/open-rows.ts). */
+  key?: string;
+  /**
+   * Rows before the button, for a section of a road or place page. The build then writes the other
+   * meldingen too, one line each (ui/entity-lines.ts), instead of stopping at a limit.
+   */
+  batch?: number;
+  /** What the button counts: "Toon nog 21 geplande afsluitingen". */
+  noun?: readonly [one: string, many: string];
 }
 
-export interface EntityListOptions {
+export interface EntityListOptions extends EntityRowOptions {
   batch?: number;
-  /** Extra query parameters appended to the deep link, e.g. `cat=file`. */
-  linkQuery?: string;
-  /**
-   * The page's vehicle and moment or day (`v=vracht&dag=2026-10-06`, `t=2026-10-03T08:00`; built by
-   * ui/map-link.ts), appended to every deep link so the map opens on the verdict the row's pill
-   * shows instead of "nu" for auto (zoek-10).
-   */
-  mapQuery?: string;
-  /** Vehicle mode the verdict pills are computed for (default: auto). */
-  mode?: VehicleMode;
-  /** The moment the verdicts are asked for (period check); defaults to `now`. */
-  at?: number;
-  /** A window instead of a moment (a day picked in the strip); wins over `at`. */
-  window?: { from: number; to: number };
-  /** Full details by id when the page has them (EntityFile): periods, timeline, from/to. */
-  details?: ReadonlyMap<string, ItemDetail>;
   /**
    * Render every closure ("Weg dicht" / "Rijbaan dicht") of a section in its first batch, so
    * none sits behind "Toon meer". Road and place pages turn this on; the list pages whose whole
    * subject is closures (/afsluitingen/) keep plain batches.
    */
   revealClosures?: boolean;
-}
-
-export function itemHref(id: string, opts: Pick<EntityListOptions, 'mapQuery' | 'linkQuery'> = {}): string {
-  return mapHashHref(`id=${encodeURIComponent(id)}`, opts.mapQuery, opts.linkQuery);
-}
-
-/** The list-item options of one row: mode, moment or window, and the detail when the page has it. */
-function rowOptions(it: IndexItem, now: number, opts: EntityListOptions): ListItemOptions {
-  const d = opts.details?.get(it.id);
-  // A picked day or moment asks about that day; without one a planned row is about its own run.
-  const judge = opts.window ? null : aheadWindow(it, opts.at ?? now, d?.tlTo);
-  return {
-    mode: opts.mode ?? 'auto',
-    ...(opts.at !== undefined ? { at: opts.at } : {}),
-    ...(opts.window ? { window: opts.window } : {}),
-    ...(judge ? { judge } : {}),
-    ...(d?.periods ? { periods: d.periods } : {}),
-    ...(d?.tl ? { tl: d.tl } : {}),
-    ...(d?.tlTo ? { tlTo: d.tlTo } : {}),
-    ...(d?.to ? { to: d.to } : {}),
-    ...(d?.from ? { from: d.from } : {}),
-    ...(closedBothWays(d) ? { both: true } : {}),
-  };
-}
-
-/** The verdict the row's pill shows for these options (same inputs as renderBatch). */
-export function rowVerdict(it: IndexItem, now: number, opts: EntityListOptions = {}): Verdict {
-  return listItemVerdict(modelFromIndexItem(it), now, rowOptions(it, now, opts));
+  /** How many rows of a section, by its key, the reader asked for in the list before this one (ui/open-rows.ts). */
+  asked?: ReadonlyMap<string, number>;
 }
 
 /**
@@ -114,7 +82,18 @@ function groupFields(it: IndexItem, opts: EntityListOptions): GroupFields {
   const d = opts.details?.get(it.id);
   // A live extra without a point geometry carries 0,0: no position rather than a false neighbour.
   const pos: [number, number] | null = it.lon === 0 && it.lat === 0 ? null : [it.lon, it.lat];
-  return { id: it.id, road: it.road, title: it.title, start: it.start, end: it.end, from: d?.from, to: d?.to, pos };
+  return { id: it.id, road: it.road, sub: it.sub, title: it.title, start: it.start, end: it.end, from: d?.from, to: d?.to, dir: d?.dir, pos };
+}
+
+/** How far ahead the closure of a row is looked for. */
+const AHEAD_MS = 90 * MS.day;
+
+/** The closure that a row is about: the one that runs at the asked moment, else the next. */
+function closureOf(it: IndexItem, now: number, opts: EntityListOptions): RowClosure {
+  const at = opts.window?.from ?? opts.at ?? now;
+  const item = { f: featureFromIndexItem(it), d: opts.details?.get(it.id) ?? null };
+  const [first] = closedStretches(item, opts.mode ?? 'auto', at, at + AHEAD_MS);
+  return first ? { from: first.start > at ? first.start : 0, until: first.end } : { from: 0, until: 0 };
 }
 
 /**
@@ -122,7 +101,7 @@ function groupFields(it: IndexItem, opts: EntityListOptions): GroupFields {
  * same verdict the pills show. Each member keeps its own pill in the expansion.
  */
 export function groupRows(items: readonly IndexItem[], now: number, opts: EntityListOptions = {}): ListGroup<IndexItem>[] {
-  return groupSeries(items, (it) => rowVerdict(it, now, opts).level, (it) => groupFields(it, opts));
+  return groupSeries(items, (it) => rowVerdict(it, now, opts).level, (it) => groupFields(it, opts), (it) => closureOf(it, now, opts));
 }
 
 /** `firstBatchSize` for grouped rows: no group with a closure behind "Toon meer". */
@@ -135,19 +114,33 @@ export function firstGroupBatch(groups: readonly ListGroup<IndexItem>[], batch: 
   return Math.max(batch, last + 1);
 }
 
+/** Fewer hidden rows than this are shown right away: the button would take as much room. */
+const MORE_MIN = 3;
+/** "Toon nog 21 afsluitingen" shows them all; only the few places with a hundred go in steps. */
+const MORE_STEP = 60;
+
+/** How many of a section's `count` rows stand on the page before its button; `asked` as in `EntityListOptions`. */
+export function visibleRows(section: EntitySection, count: number, asked?: ReadonlyMap<string, number>): number {
+  const rows = Math.max(section.batch ?? ENTITY_BATCH, asked?.get(section.key ?? '') ?? 0);
+  if (section.batch === undefined) return Math.min(rows, count);
+  return count - rows < MORE_MIN ? count : rows;
+}
+
+/** Rows of a section in the live list before its button, as long as the reader has not asked for more. */
+function firstRows(section: EntitySection, rows: readonly ListGroup<IndexItem>[], opts: EntityListOptions): number {
+  if (section.batch !== undefined) return visibleRows(section, rows.length);
+  return Math.min(firstGroupBatch(rows, opts.batch ?? ENTITY_BATCH, opts), rows.length);
+}
+
+/** "Toon nog 21 geplande afsluitingen"; the lists without a noun of their own say "Toon meer (…)". */
+export function moreLabel(section: EntitySection, count: number): string {
+  return section.noun ? `Toon nog ${plural(count, ...section.noun)}` : `Toon meer (${plural(count, 'melding', 'meldingen')})`;
+}
+
 function batchHtml(groups: readonly ListGroup<IndexItem>[], from: number, count: number, now: number, opts: EntityListOptions): string {
   return groups
     .slice(from, from + count)
-    .map((g, i) =>
-      renderGroupHtml(g, (it, extra) =>
-        renderListItem(modelFromIndexItem(it), now, {
-          href: itemHref(it.id, opts),
-          index: from === 0 ? i : 99,
-          ...rowOptions(it, now, opts),
-          ...extra,
-        }),
-      ),
-    )
+    .map((g, i) => rowGroupHtml(g, now, opts, from === 0 ? i : 99))
     .join('');
 }
 
@@ -175,10 +168,32 @@ export interface SectionsHtml {
   more: number;
 }
 
+/** Opening tag and heading of a section, shared by the two ways the build writes one. */
+function sectionHtml(section: EntitySection, body: string): string {
+  const tag = section.collapsed ? 'details' : 'section';
+  const cls = section.collapsed ? 'entity-list__group entity-list__group--collapsed' : 'entity-list__group';
+  const key = section.key ? ` data-section="${esc(section.key)}"` : '';
+  const titleTag = section.collapsed ? 'summary' : 'h2';
+  const heading = section.title ? `<${titleTag} class="entity-list__group-title">${headingHtml(section)}</${titleTag}>` : '';
+  const note = section.note ? `<p class="entity-list__group-note">${esc(section.note)}</p>` : '';
+  return `<${tag} class="${cls}"${key}>${heading}${note}${body}</${tag}>`;
+}
+
+/** A section of a road or place page: the rows the live list shows, the others as one line each. */
+function wholeSectionHtml(section: EntitySection, rows: readonly ListGroup<IndexItem>[], now: number, opts: EntityListOptions): SectionsHtml {
+  const shown = section.collapsed ? 0 : visibleRows(section, rows.length);
+  const rest = rows.slice(shown);
+  const lines = linesHtml(rest, now, opts);
+  const first = shown > 0 ? `<div class="entity-list__items">${batchHtml(rows, 0, shown, now, opts)}</div>` : '';
+  const button = `<summary class="btn btn--secondary entity-list__more">${esc(moreLabel(section, memberCount(rest)))}</summary>`;
+  const tail = section.collapsed || rest.length === 0 ? lines.html : `<details class="entity-list__rest">${button}${lines.html}</details>`;
+  return { html: sectionHtml(section, `${first}${tail}`), more: lines.more };
+}
+
 /**
- * The same sections as `renderEntityList`, as an HTML string with at most `limit` rows in all and
- * no "Toon meer" button: the build writes it into the page (ui/entity-snapshot.ts) for readers
- * that run no script, and the page script replaces it with the live list.
+ * The same sections as `renderEntityList`, as an HTML string: the build writes it into the page
+ * (ui/entity-snapshot.ts) for readers that run no script, and the page script replaces it with the
+ * live list. A section with its own `batch` comes whole; the others stop at `limit` rows in all.
  */
 export function renderSectionsHtml(sections: readonly EntitySection[], now: number, opts: EntityListOptions = {}, limit = ENTITY_BATCH): SectionsHtml {
   let left = limit;
@@ -187,15 +202,16 @@ export function renderSectionsHtml(sections: readonly EntitySection[], now: numb
   for (const section of sections) {
     if (section.items.length === 0) continue;
     const rows = groupRows(section.items, now, opts);
+    if (section.batch !== undefined || section.key) {
+      const whole = wholeSectionHtml(section, rows, now, opts);
+      parts.push(whole.html);
+      more += whole.more;
+      continue;
+    }
     const shown = Math.min(rows.length, left);
     left -= shown;
     more += memberCount(rows.slice(shown));
-    if (shown === 0) continue;
-    const tag = section.collapsed ? 'details' : 'section';
-    const cls = section.collapsed ? 'entity-list__group entity-list__group--collapsed' : 'entity-list__group';
-    const heading = section.title ? `<${section.collapsed ? 'summary' : 'h2'} class="entity-list__group-title">${headingHtml(section)}</${section.collapsed ? 'summary' : 'h2'}>` : '';
-    const note = section.note ? `<p class="entity-list__group-note">${esc(section.note)}</p>` : '';
-    parts.push(`<${tag} class="${cls}">${heading}${note}<div class="entity-list__items">${batchHtml(rows, 0, shown, now, opts)}</div></${tag}>`);
+    if (shown > 0) parts.push(sectionHtml(section, `<div class="entity-list__items">${batchHtml(rows, 0, shown, now, opts)}</div>`));
   }
   return { html: parts.join(''), more };
 }
@@ -214,11 +230,11 @@ function buildItems(rows: readonly ListGroup<IndexItem>[], from: number, to: num
  * second card with the rest, so the list's break (an ad slot) can stand between them.
  */
 function buildSection(section: EntitySection, rows: readonly ListGroup<IndexItem>[], now: number, opts: EntityListOptions, splitAt = 0): HTMLElement[] {
-  const batch = opts.batch ?? ENTITY_BATCH;
-  const first = Math.min(firstGroupBatch(rows, batch, opts), rows.length);
+  const first = Math.max(firstRows(section, rows, opts), opts.asked ? visibleRows(section, rows.length, opts.asked) : 0);
   const split = splitAt > 0 && splitAt < first ? splitAt : 0;
   const group = document.createElement(section.collapsed ? 'details' : 'section');
   group.className = section.collapsed ? 'entity-list__group entity-list__group--collapsed' : 'entity-list__group';
+  if (section.key) group.dataset.section = section.key;
 
   if (section.title) group.appendChild(buildHeading(section));
   if (section.note) {
@@ -244,14 +260,16 @@ function buildSection(section: EntitySection, rows: readonly ListGroup<IndexItem
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'btn btn--secondary entity-list__more';
+    const step = section.batch === undefined ? (opts.batch ?? ENTITY_BATCH) : MORE_STEP;
     const label = (): void => {
-      more.textContent = `Toon meer (${plural(memberCount(rows.slice(shown)), 'melding', 'meldingen')})`;
+      more.textContent = moreLabel(section, memberCount(rows.slice(shown)));
     };
     label();
     more.addEventListener('click', () => {
       const before = shown - split;
-      renderBatch(items, rows, shown, batch, now, opts);
-      shown = Math.min(shown + batch, rows.length);
+      renderBatch(items, rows, shown, step, now, opts);
+      shown = Math.min(shown + step, rows.length);
+      group.dataset.shown = String(shown);
       if (shown >= rows.length) more.remove();
       else label();
       const next = items.children[before];
@@ -345,7 +363,7 @@ export function renderEntityList(
   root.setAttribute('aria-busy', 'false');
   const filled = sections.filter((s) => s.items.length > 0).map((section) => ({ section, rows: groupRows(section.items, now, opts) }));
   // No break to place (no slot in this list, or it shows nothing): the list in one piece.
-  const at = breakIsLive(listBreak(root)) ? listBreakAt(filled.map(({ section, rows }) => ({ rows: rows.length, collapsed: section.collapsed === true }))) : null;
+  const at = breakIsLive(listBreak(root)) ? listBreakAt(filled.map(({ section, rows }) => ({ rows: firstRows(section, rows, opts), collapsed: section.collapsed === true }))) : null;
   if (!at) {
     setListContent(root, filled.flatMap(({ section, rows }) => buildSection(section, rows, now, opts)));
     return;

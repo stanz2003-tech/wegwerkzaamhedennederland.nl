@@ -20,8 +20,11 @@ import { createHash } from 'node:crypto';
 
 import { LASTING_CATEGORIES } from './activity.mjs';
 
-/** Part of every fingerprint: raise it when a template change alters the content of all pages. */
-export const LASTMOD_VERSION = 1;
+/**
+ * Part of every fingerprint: raise it when a template change alters the content of all pages.
+ * 2: the answer block, the agenda, the opened rows and the descriptions of December 2026.
+ */
+export const LASTMOD_VERSION = 2;
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 

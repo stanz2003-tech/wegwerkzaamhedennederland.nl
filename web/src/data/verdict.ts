@@ -7,7 +7,7 @@
  * v2 data has none of that: `imp` is then read as `onbekend` and the verdict says so.
  */
 import type { Period } from './periods';
-import { parsePeriods, summarizePeriods } from './periods';
+import { dailyWord, parsePeriods, summarizePeriods } from './periods';
 import { heavier, parseTimeline, periodsFromTimeline, segmentAt, segmentsIn, type TimeSegment } from './timeline';
 import { SIDE_CLOSURE_SUBS, type Category, type DelayBand, type Impact, type Vehicle } from './types';
 
@@ -79,6 +79,17 @@ export function modeNotFor(mode: VehicleMode): string {
   return MODE_NOT_FOR[mode];
 }
 
+const MODE_NOT_NAMED: Record<VehicleMode, string> = {
+  auto: "Auto's niet genoemd",
+  vracht: 'Vrachtverkeer niet genoemd',
+  fiets: 'Fietsers niet genoemd',
+};
+
+/** "Fietsers niet genoemd": the pill and the heading for lists that name cars and leave the mode out. */
+export function modeNotNamed(mode: VehicleMode): string {
+  return MODE_NOT_NAMED[mode];
+}
+
 const VEHICLE_ONLY: Record<Vehicle, string> = {
   car: "alleen auto's",
   lorry: 'alleen vrachtverkeer',
@@ -123,13 +134,37 @@ export function appliesToMode(veh: readonly Vehicle[] | null | undefined, mode: 
   return MODE_GROUPS[mode].some((g) => veh.includes(g));
 }
 
+/**
+ * The list names cars and leaves this group out. That is no word about them: of a road shut for
+ * cars, lorries and buses nobody said that cyclists can pass (24 Dec 2026: 45 meldingen, 38 of them
+ * closures; in some the text even sends cyclists round). A list of only cyclists or only lorries
+ * is a measure for them alone.
+ */
+export function leavesUnnamed(veh: readonly Vehicle[] | null | undefined, mode: VehicleMode): boolean {
+  return mode !== 'auto' && (veh ?? []).includes('car') && !appliesToMode(veh, mode);
+}
+
+/** "auto's, vrachtverkeer en bussen" */
+function vehicleNouns(veh: readonly Vehicle[]): string {
+  const nouns = Array.from(new Set(veh.map((v) => VEHICLE_NOUN[v])));
+  return nouns.length < 2 ? (nouns[0] ?? '') : `${nouns.slice(0, -1).join(', ')} en ${nouns[nouns.length - 1]}`;
+}
+
 /** "alleen voor het fietspad", "alleen vrachtverkeer", "alleen bussen en landbouwverkeer". */
 export function onlyForLabel(veh: readonly Vehicle[]): string {
   const uniq = Array.from(new Set(veh.map((v) => VEHICLE_ONLY[v])));
-  if (uniq.length === 1) return uniq[0] ?? '';
-  const nouns = Array.from(new Set(veh.map((v) => VEHICLE_NOUN[v])));
-  const last = nouns.pop();
-  return `alleen ${nouns.join(', ')} en ${last}`;
+  return uniq.length === 1 ? (uniq[0] ?? '') : `alleen ${vehicleNouns(veh)}`;
+}
+
+/** The verdict for a mode that the list of a measure does not hold. */
+function verdictForOthers(veh: readonly Vehicle[], mode: VehicleMode): Verdict {
+  if (leavesUnnamed(veh, mode)) return { level: 'nvt', label: MODE_NOT_NAMED[mode], detail: `gemeld voor ${vehicleNouns(veh)}` };
+  return { level: 'nvt', label: MODE_NOT_FOR[mode], detail: onlyForLabel(veh) };
+}
+
+/** True for the `nvt` of a list that names cars and not the mode (`leavesUnnamed`). */
+export function isNotNamed(verdict: Verdict): boolean {
+  return verdict.level === 'nvt' && Object.values(MODE_NOT_NAMED).includes(verdict.label);
 }
 
 /** Plural noun for the mode, used in count lines: "12 meldingen alleen voor fietsers verborgen". */
@@ -160,6 +195,8 @@ export interface VerdictInput {
   per?: boolean | 0 | 1 | null;
   spd?: number | null;
   lc?: number | null;
+  /** `samen`: another melding shuts the other direction (`ItemProperties.both`); an index row does not say. */
+  both?: 'melding' | 'samen' | null;
 }
 
 export interface VerdictDetail {
@@ -206,6 +243,13 @@ function kmLabel(metres: number): string {
   return `${new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 }).format(metres / 1000)} km`;
 }
 
+/** "1 rijstrook dicht", "max 70 km/u": what a measure you can pass takes away of the road. */
+export function roadLeftParts(item: Pick<VerdictInput, 'lc' | 'spd'>): string[] {
+  const lanes = typeof item.lc === 'number' && item.lc > 0 ? [`${item.lc} ${item.lc === 1 ? 'rijstrook' : 'rijstroken'} dicht`] : [];
+  const speed = typeof item.spd === 'number' && item.spd > 0 ? [`max ${item.spd} km/u`] : [];
+  return [...lanes, ...speed];
+}
+
 function hinderDetail(item: VerdictInput, d: VerdictDetail): string | undefined {
   const parts: string[] = [];
   if (item.cat === 'file') {
@@ -214,8 +258,7 @@ function hinderDetail(item: VerdictInput, d: VerdictDetail): string | undefined 
     if (typeof d.delaySec === 'number' && d.delaySec > 0) bits.push(`${Math.max(1, Math.round(d.delaySec / 60))} min`);
     parts.push(bits.join(', '));
   } else {
-    if (typeof item.lc === 'number' && item.lc > 0) parts.push(`${item.lc} ${item.lc === 1 ? 'rijstrook' : 'rijstroken'} dicht`);
-    if (typeof item.spd === 'number' && item.spd > 0) parts.push(`max ${item.spd} km/u`);
+    parts.push(...roadLeftParts(item));
     if (typeof d.delaySec === 'number' && d.delaySec > 0) parts.push(`${Math.max(1, Math.round(d.delaySec / 60))} min vertraging`);
     else if (d.delay && DELAY_TEXT[d.delay]) parts.push(DELAY_TEXT[d.delay] ?? '');
   }
@@ -239,7 +282,7 @@ export function verdictMeaning(v: Verdict, item: VerdictInput, d: Pick<VerdictDe
   }
   if (v.level === 'rijbaan') {
     const which = d.to ? `${road ? `De ${road}` : 'De weg'} is richting ${d.to} dicht` : 'Eén rijrichting is dicht';
-    return `${which}. De andere kant op kun je door, tenzij daar een eigen melding voor staat.`;
+    return `${which}. ${item.both === 'samen' ? 'Ook de andere kant op is een afsluiting gemeld.' : 'De andere kant op kun je door, tenzij daar een eigen melding voor staat.'}`;
   }
   const side = v.level === 'hinder' ? sideClosureLabel(item.sub) : null;
   if (side) {
@@ -271,8 +314,7 @@ export function periodHint(periods: VerdictDetail['periods'], now: number | unde
 /** "dagelijks 22:00–05:00" as "elke nacht 22:00–05:00"; null for a pattern of certain days. */
 function dailyInWords(pattern: string): string | null {
   const [, from = '', to = ''] = /^dagelijks (\d\d:\d\d)–(\d\d:\d\d)$/.exec(pattern) ?? [];
-  if (from === '') return null;
-  return `${from > to ? 'elke nacht' : 'elke dag'} ${from}–${to}`;
+  return from === '' ? null : `${dailyWord(from, to)} ${from}–${to}`;
 }
 
 /**
@@ -284,14 +326,22 @@ export function hoursOutsideOf(detail: string | undefined): string | null {
   return pattern === undefined ? null : (dailyInWords(pattern) ?? pattern);
 }
 
+/** How the detail of a "Geen hinder" verdict starts when the measure simply is not at work then. */
+const OUTSIDE_HOURS = 'buiten werktijden';
+
 /** "buiten werktijden (ma–vr 22:00–05:00)", or without the brackets when no pattern is known. */
 function outsideHours(periods: VerdictDetail['periods'], now: number | undefined): string {
   const pattern = periodPattern(periods, now);
-  return pattern ? `buiten werktijden (${pattern})` : 'buiten werktijden';
+  return pattern ? `${OUTSIDE_HOURS} (${pattern})` : OUTSIDE_HOURS;
+}
+
+/** True for "Geen hinder" that holds only because the asked moment lies between the working hours. */
+export function isOutsideHours(verdict: Verdict): boolean {
+  return verdict.level === 'geen' && (verdict.detail ?? '').startsWith(OUTSIDE_HOURS);
 }
 
 function insidePeriod(periods: readonly Period[], now: number): boolean {
-  return periods.some((p) => p.start <= now && now <= p.end);
+  return periods.some((p) => p.start <= now && now < p.end);
 }
 
 /** Like time.ts `overlapsWindow`: a period that ends the moment the window starts is over. */
@@ -323,9 +373,7 @@ function impactVerdict(
   d: VerdictDetail,
   per: string | undefined,
 ): Verdict {
-  if (veh && veh.length > 0 && !appliesToMode(veh, mode)) {
-    return { level: 'nvt', label: MODE_NOT_FOR[mode], detail: onlyForLabel(veh) };
-  }
+  if (veh && veh.length > 0 && !appliesToMode(veh, mode)) return verdictForOthers(veh, mode);
   switch (imp) {
     case 'dicht':
       // "Weg dicht · richting Utrecht" read as one direction for a road that is shut both ways.
@@ -362,10 +410,7 @@ function timelineVerdict(item: VerdictInput, mode: VehicleMode, d: VerdictDetail
     const inside = segmentsIn(segments, d.window.from, d.window.to);
     if (inside.length === 0) return { level: 'geen', label: 'Geen hinder', detail: outsideHours(derived, d.window.from) };
     const forMode = inside.filter((s) => !s.veh || appliesToMode(s.veh, mode));
-    if (forMode.length === 0) {
-      const veh = Array.from(new Set(inside.flatMap((s) => s.veh ?? [])));
-      return { level: 'nvt', label: MODE_NOT_FOR[mode], detail: onlyForLabel(veh) };
-    }
+    if (forMode.length === 0) return verdictForOthers(Array.from(new Set(inside.flatMap((s) => s.veh ?? []))), mode);
     const worst = forMode.reduce(heavier);
     return impactVerdict(worst.imp, worst.veh, item, mode, d, per);
   }
@@ -383,7 +428,8 @@ function join(...parts: (string | undefined)[]): string | undefined {
  * The verdict of one item for one vehicle mode.
  *
  * 1. `veh` present and the mode's groups are not in it → `nvt` ("Geldt niet voor auto's"),
- *    with a detail naming who it IS for ("alleen voor het fietspad").
+ *    with a detail naming who it IS for ("alleen voor het fietspad"); a list that names cars but
+ *    not the mode says only that ("Fietsers niet genoemd").
  * 2. Recurring periods known and a moment given, moment outside every period → `geen`
  *    ("Geen hinder · buiten werktijden (ma–vr 22:00–05:00)").
  * 3. Otherwise `imp` decides; `per` appends the pattern ("alleen ma–vr 22:00–05:00") or the
@@ -404,9 +450,7 @@ export function verdictFor(item: VerdictInput, mode: VehicleMode, d: VerdictDeta
   // `veh` on the item is everyone the measure concerns in any of its stretches, so a mode outside
   // it is `nvt` at every moment — also past the end of what the timeline knows.
   const veh = item.veh && item.veh.length > 0 ? item.veh : null;
-  if (veh && !appliesToMode(veh, mode)) {
-    return { level: 'nvt', label: MODE_NOT_FOR[mode], detail: onlyForLabel(veh) };
-  }
+  if (veh && !appliesToMode(veh, mode)) return verdictForOthers(veh, mode);
   const tlToMs = d.tlTo ? Date.parse(d.tlTo) : Number.NaN;
   const knowsUntil = Number.isFinite(tlToMs) ? tlToMs : Number.NaN;
   const askedFrom = typeof d.now === 'number' ? d.now : d.window?.from;

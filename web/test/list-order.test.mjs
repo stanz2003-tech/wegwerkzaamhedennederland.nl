@@ -79,7 +79,8 @@ describe('windowOrder (/vandaag/, /dit-weekend/)', () => {
 
   it('renames the weekend groups to what they mean', () => {
     assert.equal(listSummary.LIST_TITLES.weekend.active, 'Loopt al en duurt dit weekend door');
-    assert.equal(listSummary.LIST_TITLES.weekend.upcoming, 'Begint dit weekend');
+    // On a Wednesday the works of Thursday are in it too: "Begint dit weekend" over "begint do 24 sep 21:00".
+    assert.equal(listSummary.LIST_TITLES.weekend.upcoming, 'Begint voor of in dit weekend');
   });
 });
 

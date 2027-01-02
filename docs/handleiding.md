@@ -620,6 +620,13 @@ toont de site weer gewoon wat de wegbeheerder meldt; in het rapport hierboven st
 "Correctie vervallen", zodat je hem kunt opruimen. Op de site staat bij een gecorrigeerde melding
 altijd *Door Wegwerk gecorrigeerd* met de reden.
 
+**Zelf iets bij een pagina zetten.** Soms staat iets belangrijks niet in de gegevens. Zo mag je van
+11 januari tot half mei 2027 alleen met een ontheffing door de Westerscheldetunnel. Zulke
+mededelingen staan in `web/src/data/page-notices.json`: op welke pagina's (van een weg, brug of
+tunnel), tot en met welke dag, de tekst, een link en de openbare bron. Na die dag verdwijnt de
+mededeling vanzelf. Gaat de tunnel eerder open of duurt het langer, dan moet iemand dat daar
+aanpassen (vraag het Claude).
+
 **Namen en telefoonnummers.** Wegbeheerders zetten soms de naam, het telefoonnummer of het mailadres
 van een medewerker in de omschrijving. De site laat die zoveel mogelijk weg, op de kaart, op de pagina's
 en in de databestanden (`pipeline/src/contact.js`). Staat er tóch nog een naam, bijvoorbeeld zonder nummer of

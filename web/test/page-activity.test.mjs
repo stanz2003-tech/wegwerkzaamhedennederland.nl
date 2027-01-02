@@ -92,6 +92,13 @@ describe('buildActivity', () => {
     assert.equal(isThinPage(bridge('NIET_IN_BESTAND'), activity), true);
   });
 
+  it('a bridge without openings is active too when the road over it is shut for a while', () => {
+    // 24 December 2026: the N3 was shut at the Merwedebrug bij Papendrecht until 21 April, and the page that says so stood outside Google: no ship had asked for an opening.
+    const activity = { ...buildActivity({ index: index([]), bridges: BRIDGES }, { warn: quiet }), closureOn: (page) => page.entity.id === 'BRUG_LEEG' };
+    assert.equal(isThinPage(bridge('BRUG_LEEG'), activity), false);
+    assert.equal(isThinPage(bridge('NIET_IN_BESTAND'), activity), true);
+  });
+
   it('a road page is thin without works or closures on that road; a queue or a breakdown does not count', () => {
     const rows = [
       row({ id: 'w', cat: 'werk', road: 'N57' }),

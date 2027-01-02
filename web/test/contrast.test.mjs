@@ -123,8 +123,32 @@ describe('the pill CSS uses the fill tokens', () => {
     assert.doesNotMatch(COMPONENTS, /--vpill-text:\s*#ffffff/);
   });
 
+  // On 25 December 2026 it still did: the pill stands inside the line that was faded, 3.5:1 for 12 px.
   it('a faded nvt row no longer fades the pill', () => {
     assert.doesNotMatch(COMPONENTS, /\.item\[data-verdict='nvt'\]\s*\{\s*opacity/);
+    const faded = [...COMPONENTS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\[data-verdict='nvt'\][^{}]*)\{[^}]*opacity:/g)].map((m) => m[1]);
+    assert.ok(faded.length > 0, 'the row is faded somewhere');
+    assert.ok(faded.every((selector) => !/\.item__where\b|\.item__body\b/.test(selector)), 'what holds the pill keeps its full contrast');
+  });
+});
+
+describe('the badge of a bridge page (pages.css)', () => {
+  const PAGES = readFileSync(new URL('../src/styles/pages.css', import.meta.url), 'utf8');
+  const [, fill, ink] = /\.entity-hero \.badge--brug \{ background: var\((--[\w-]+)\); color: var\((--[\w-]+)\); \}/.exec(PAGES) ?? [];
+  for (const [theme, tokens] of Object.entries(THEMES)) {
+    // White on the lighter teal of the dark theme was 2.55:1 (25 December 2026).
+    it(`${theme}: its text on its fill ≥ ${AA}:1`, () => {
+      const c = contrast(hex(tokens, ink), hex(tokens, fill));
+      assert.ok(c >= AA, `${theme}: ${c.toFixed(2)}:1`);
+    });
+  }
+});
+
+describe('the question in the answer card at a large text size', () => {
+  it('breaks a long name instead of running out of the card', () => {
+    // "Kan ik nu over de Buitenrustbr" at 200% on a phone of 390 px.
+    const CARD = readFileSync(new URL('../src/styles/answer-card.css', import.meta.url), 'utf8');
+    assert.match(CARD, /\.answer__kicker\s*\{[^}]*overflow-wrap:\s*anywhere/);
   });
 });
 

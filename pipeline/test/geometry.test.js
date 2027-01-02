@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bboxOf, buildGeometry, inNl, metersApart, midpoint, NL_BBOX, parsePosList, round5, roundCoord } from '../src/geometry.js';
+import { bboxOf, buildGeometry, inNl, metersApart, midpoint, NL_BBOX, parsePosList, round5, roundCoord, runsAlong } from '../src/geometry.js';
 import { createVild } from '../src/vild.js';
 import { VILD_SAMPLE } from './helpers.js';
 
@@ -141,4 +141,24 @@ test('metersApart measures to the line, not to its vertices', () => {
   assert.equal(m({ type: 'MultiLineString', coordinates: [[[6, 52], [6.1, 52]], [[5, 52.9], [5.1, 52.9]]] }), 0, 'the nearest part counts');
   assert.equal(Math.round(metersApart({ type: 'Point', coordinates: [5, 52.4] }, road)), 0, 'either way round');
   assert.equal(m({ type: 'LineString', coordinates: [[4.9, 53.001], [5, 53.001]] }), 111, 'beyond the end');
+});
+
+test('metersApart copes with a line of thousands of points', () => {
+  const long = { type: 'LineString', coordinates: Array.from({ length: 5000 }, (_, i) => [5 + i / 1e5, 52]) };
+  const parts = { type: 'MultiLineString', coordinates: Array.from({ length: 30 }, (_, i) => [[5, 52.01 + i / 1000], [5.05, 52.01 + i / 1000]]) };
+  assert.equal(Math.round(metersApart(long, parts) / 10), 111);
+});
+
+test('how much of one line runs along another: a shared stretch, not the junction where two meet', () => {
+  const at = (/** @type {number} */ km, east = 0) => [4.9 + east / 68.6, 51.7 + km / 111.32];
+  const line = (/** @type {number} */ a, /** @type {number} */ b, east = 0) => ({ type: 'LineString', coordinates: [at(a, east), at(b, east)] });
+  const near = (/** @type {any} */ a, /** @type {any} */ b) => runsAlong(a, b, 60).metres;
+  assert.equal(near(line(0, 10), line(0, 10)), 10_000);
+  assert.deepEqual(runsAlong(line(0, 10), line(5, 20), 20), { metres: 5_000, share: 0.5 });
+  assert.deepEqual(runsAlong(line(5, 20), line(0, 10), 20), { metres: 5_000, share: 50 / 150 });
+  assert.equal(near(line(0, 10), line(6, 20, 0.03)), 4_100, 'the other carriageway, 30 m to the east; its end counts with what lies within 60 m');
+  assert.equal(near(line(0, 10), line(0, 10, 0.1)), 0, '100 m to the east');
+  assert.equal(near(line(0, 10), line(10, 20)), 100, 'they meet');
+  assert.equal(near({ type: 'Point', coordinates: at(3) }, line(0, 10)), 100, 'a point is one step');
+  assert.equal(near({ type: 'MultiLineString', coordinates: [line(0, 1).coordinates, line(2, 3).coordinates] }, line(0, 10)), 2_000);
 });

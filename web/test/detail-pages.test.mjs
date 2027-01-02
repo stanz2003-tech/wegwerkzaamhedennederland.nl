@@ -40,6 +40,31 @@ function render(extra = {}, propsExtra = {}) {
   return root.innerHTML;
 }
 
+describe('the source of a melding', () => {
+  const footer = (d) => /<footer class="detail__source">([\s\S]*?)<\/footer>/.exec(render({ detail: { ...detail, ...d } }))[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // 24 Dec 2026: "Bron: BMS01" under an open bridge names nobody.
+  it('is named the way people know it, and left out when it is only a code', () => {
+    assert.match(footer({ src: 'NLRWS', upd: '2026-11-16T08:00:00Z' }), /^Bron: Rijkswaterstaat · bijgewerkt ma 16 nov 09:00/);
+    assert.match(footer({ src: 'BMS01', upd: '2026-11-16T08:00:00Z' }), /^Bijgewerkt ma 16 nov 09:00/);
+    assert.doesNotMatch(footer({ src: 'BMS01', upd: undefined }), /Bron|Bijgewerkt/);
+  });
+
+  it('lists the vehicles of the melding, not those of the cycle path beside it', () => {
+    assert.doesNotMatch(render({ detail: { ...detail, vehicles: ['bicycle', 'moped'] } }), /Geldt voor/);
+    assert.match(render({ detail: { ...detail, vehicles: ['bicycle'] } }, { veh: ['bicycle'] }), /Geldt voor<\/dt><dd>fietsers/);
+  });
+});
+
+describe('the title of a melding', () => {
+  // 24 Dec 2026, Zeist: a name with a mobile number, in the row and in the panel it opens.
+  it('stops where it says whom to call', () => {
+    const html = render({}, { title: 'Dorpsstraat 12, Almkerk Contactpersoon: Karel Voorbeeld (06-12345678)' });
+    assert.match(html, /id="detail-title">Dorpsstraat 12, Almkerk<\/h2>/);
+    assert.doesNotMatch(html, /Voorbeeld|12345678/);
+  });
+});
+
 /** The block with the page links, or '' when there is none. */
 function pagesBlock(html) {
   const m = /<nav class="detail__pages"[\s\S]*?<\/nav>/.exec(html);

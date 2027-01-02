@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { filter, format, listSummary as summaryModule, time } from './helpers/src.mjs';
+import { entityFile, filter, format, listSections, listSummary as summaryModule, time } from './helpers/src.mjs';
 
 const { groupByWindow } = filter;
 const { backgroundPhrase } = format;
@@ -168,7 +168,41 @@ describe('/files/ shows what is running now and nothing stale', () => {
       listSummary('files', { changes: 1, active: 1, upcoming: 0, background: 2 }),
       '1 file op dit moment · 2 langdurige maatregelen lopen al langer',
     );
-    assert.equal(listSummary('files', { changes: 0, active: 0, upcoming: 0, background: 0 }), 'Op dit moment zijn er geen files gemeld');
+    assert.equal(listSummary('files', { changes: 0, active: 0, upcoming: 0, background: 0 }), 'Op dit moment zijn er geen files of incidenten gemeld');
+  });
+});
+
+// 2 January 2027, 01:25: "Geen files of incidenten gemeld", while the feed that the page had just loaded held 20 of them.
+describe('/files/ has the incidents too, as its title says', () => {
+  const row = (id, cat, sub) =>
+    entityFile.indexItemFromFeature(
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [5.1, 52.1] }, properties: { id, cat, sub, sev: 2, title: `A2 · ${id}`, road: 'A2', roadType: 'A', imp: 'hinder', src: 'Rijkswaterstaat', start: iso(WED - 20 * MS.minute) } },
+      WED,
+    );
+  const jam = row('file', 'file', 'stationaryTraffic');
+  const breakdown = row('pech', 'incident', 'brokenDownVehicle');
+  const crash = row('ongeval', 'incident', 'accident');
+  const arrowBoard = row('pijlwagen', 'incident', 'roadCrewVehicle');
+  const works = row('werk', 'werk', 'roadworks');
+  const filled = (rows) => listSections.listView('files', rows, WED).sections.filter((s) => s.items.length > 0).map((s) => [s.title, ids(s.items).sort()]);
+
+  it('each under a heading of its own: a car that broke down is not a traffic jam', () => {
+    assert.deepEqual(filled([works, breakdown, jam, crash]), [['Files op dit moment', ['file']], ['Incidenten op dit moment', ['ongeval', 'pech']]]);
+    assert.deepEqual(filled([breakdown]), [['Incidenten op dit moment', ['pech']]]);
+  });
+
+  it('with both numbers above the list', () => {
+    const line = (...rows) => listSections.listView('files', rows, WED).summary;
+    assert.equal(line(jam, breakdown, crash), '1 file en 2 incidenten op dit moment');
+    assert.equal(line(breakdown), 'Op dit moment geen files, wel 1 incident');
+    // 2 January 2027: 11 of the 16 "incidenten" were arrow boards of road crews, some parked since early December.
+    assert.equal(line(breakdown, arrowBoard), 'Op dit moment geen files, wel 1 incident');
+    assert.equal(line(jam), '1 file op dit moment');
+    assert.equal(line(works), 'Op dit moment zijn er geen files of incidenten gemeld');
+  });
+
+  it('and the map that a row opens shows both kinds', () => {
+    assert.equal(listSections.listView('files', [breakdown], WED).linkQuery, 'cat=file,incident');
   });
 });
 
@@ -181,5 +215,81 @@ describe('backgroundPhrase', () => {
 
   it('is the same sentence the closures summary ends with', () => {
     assert.ok(listSummary('afsluitingen', { changes: 1, active: 1, upcoming: 0, background: 12 }).endsWith(backgroundPhrase(12)));
+  });
+});
+
+describe('the rows of /dit-weekend/ seen from a day before it', () => {
+  const row = (id, now, props) =>
+    entityFile.indexItemFromFeature(
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [5.1, 52.1] }, properties: { id, sev: 3, title: `A2 · ${id}`, road: 'A2', roadType: 'A', gemeente: 'Utrecht', src: 'Rijkswaterstaat', ...props } },
+      now,
+    );
+  const shut = { cat: 'afsluiting', sub: 'roadClosed', imp: 'dicht', closed: true };
+  const queue = (now) => row('file', now, { cat: 'file', sub: 'stationaryTraffic', imp: 'hinder', start: iso(now - MS.hour) });
+  const bridge = (now) => row('brug', now, { cat: 'brug', sub: 'bridgeSwingInOperation', imp: 'dicht', start: iso(now - 600_000) });
+  const weekend = (now) => row('weekend', now, { ...shut, start: '2026-09-11T20:00:00Z', end: '2026-09-13T04:00:00Z' });
+  const sectionsOf = (rows, now) => Object.fromEntries(listSections.listView('weekend', rows, now).sections.map((s) => [s.title, ids(s.items)]));
+
+  // 23 September 2026: the queues of that Wednesday evening stood in the list of the weekend, and put
+  // their motorways in "Snelwegen dit weekend" and in the title.
+  it('leaves out the queue and the open bridge of this hour until the weekend is there', () => {
+    const before = listSections.listView('weekend', [queue(WED), bridge(WED), weekend(WED)], WED);
+    assert.deepEqual(before.sections.flatMap((s) => ids(s.items)), ['weekend']);
+    const during = listSections.listView('weekend', [queue(SAT), bridge(SAT), weekend(SAT)], SAT);
+    assert.deepEqual(during.sections.flatMap((s) => ids(s.items)).sort(), ['brug', 'file', 'weekend']);
+  });
+
+  // 2 January 2027: with the Haringvlietbrug open for some minutes, the A29 was shut "het hele weekend".
+  it('an open bridge does not shut its motorway for a weekend or a day', () => {
+    const open = (now) => row('brug', now, { cat: 'brug', sub: 'bridgeSwingInOperation', imp: 'dicht', road: 'A29', start: iso(now - 600_000) });
+    const viewAt = (list, now) => listSections.listView(list, [open(now), weekend(now)], now);
+    const FRIDAY = Date.parse('2026-09-11T17:05:00Z'); // 19:05, the weekend starts at 20:00
+    assert.deepEqual(viewAt('weekend', FRIDAY).sections.flatMap((s) => ids(s.items)), ['weekend']);
+    for (const now of [FRIDAY, FRIDAY + MS.hour, SAT]) assert.equal(viewAt('weekend', now).motorwayAnswer, 'Dit weekend is op de A2 een stuk dicht, in één of beide richtingen.', iso(now));
+    const today = viewAt('vandaag', SAT);
+    assert.equal(today.motorwayAnswer, 'Vandaag is op de A2 een stuk dicht, in één of beide richtingen.');
+    assert.ok(today.sections.some((s) => ids(s.items).includes('brug')), 'the list does show it');
+  });
+
+  it('an accident that shuts a motorway counts for today, as "nu", and not for the weekend', () => {
+    const accident = row('ongeval', SAT, { cat: 'incident', sub: 'accident', imp: 'dicht', road: 'A29', start: iso(SAT - MS.hour) });
+    const whens = (list) => listSections.listView(list, [accident], SAT).motorways.map((l) => `${l.road} ${l.when}`);
+    assert.deepEqual(whens('vandaag'), ['A29 nu']);
+    assert.deepEqual(whens('weekend'), []);
+  });
+
+  // That evening 21 closures that had yet to begin stood in the fold "Loopt al langer".
+  it('what has yet to begin stands above the fold, under a heading that is true of it', () => {
+    const thursday = row('donderdag', WED, { ...shut, start: '2026-09-10T05:00:00Z', end: '2026-12-10T15:00:00Z' });
+    const years = row('jaren', WED, { ...shut, start: iso(WED - 900 * MS.day), end: iso(WED + 900 * MS.day) });
+    assert.deepEqual(sectionsOf([thursday, years, weekend(WED)], WED), {
+      [LIST_TITLES.weekend.active]: [],
+      [LIST_TITLES.weekend.upcoming]: ['donderdag', 'weekend'],
+      [BACKGROUND_TITLE]: ['jaren'],
+    });
+    const { counts, summary } = listSections.listView('weekend', [thursday], WED);
+    assert.deepEqual(counts, { changes: 1, active: 0, upcoming: 1, background: 0 });
+    assert.match(summary, /^Hieronder wat dit weekend/);
+  });
+
+  // For the weekend of 9 October 2026 the page named the A7, shut from Monday 06:00, and gave that hour for the A6 a week earlier.
+  it('leaves out what starts the moment the weekend is over', () => {
+    const monday = row('maandag', WED, { ...shut, road: 'A7', start: '2026-09-14T04:00:00Z', end: '2026-09-14T16:00:00Z' });
+    for (const now of [WED, SAT]) {
+      const view = listSections.listView('weekend', [monday, weekend(now)], now);
+      assert.deepEqual(view.sections.flatMap((s) => ids(s.items)), ['weekend'], iso(now));
+      assert.deepEqual(view.motorways.map((l) => l.road), ['A2'], iso(now));
+    }
+  });
+
+  // 2 January 2027, 07:00: 221 works of weeks ago stood under "Begint voor of in dit weekend", because
+  // works by day are not active at that hour; 190 of them were off all weekend.
+  it('works that began long ago and pause at this hour stay in the fold', () => {
+    const byDay = row('overdag', WED, { ...shut, start: iso(WED - 50 * MS.day), end: iso(WED + 90 * MS.day) });
+    assert.deepEqual(sectionsOf([{ ...byDay, active: false }, weekend(WED)], WED), {
+      [LIST_TITLES.weekend.active]: [],
+      [LIST_TITLES.weekend.upcoming]: ['weekend'],
+      [BACKGROUND_TITLE]: ['overdag'],
+    });
   });
 });

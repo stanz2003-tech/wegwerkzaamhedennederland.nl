@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { closesBothWays } from '../../pipeline/src/both-ways-mark.js';
 import { fixtureFiles, readJson } from './helpers/fixtures.mjs';
 import { forecast, periods as periodsMod, time, verdict } from './helpers/src.mjs';
 
@@ -117,6 +118,16 @@ describe('live snapshots', () => {
     assert.deepEqual(selectAtMoment([incident], 'auto', NOW, NOW).items.map((x) => x.item.f.properties.id), ['inc']);
     assert.deepEqual(selectAtMoment([incident], 'auto', NOW + MS.day, NOW).items, []);
     assert.deepEqual(selectInWindow([incident], 'auto', startOfDay(NOW, 1), startOfDay(NOW, 2) - 1, NOW).items, []);
+  });
+
+  // At 23:30 the strip had the bridge that was open then in "morgen", and the answer for that day too.
+  it('a window on another day is not about what happens now, also when that day begins within the hour', () => {
+    const late = Date.parse('2026-09-09T21:30:00Z');
+    const open = item('open', { cat: 'brug', sub: 'bridgeOpening', imp: 'dicht', start: '2026-09-09T21:25:00Z', end: undefined });
+    const inWindow = (from, to) => selectInWindow([open], 'auto', from, to, late).items.map((x) => x.item.f.properties.id);
+    assert.deepEqual(inWindow(startOfDay(late, 1), startOfDay(late, 2) - 1), []);
+    assert.deepEqual(inWindow(late, startOfDay(late, 1) - 1), ['open'], 'the rest of today');
+    assert.deepEqual(selectAtMoment([open], 'auto', late + 40 * 60_000, late).items.length, 1, 'ten past twelve is soon');
   });
 
   it('a live item with an end date and every planned item follow their span', () => {
@@ -261,20 +272,17 @@ describe('constantIds: the measures that are the same every day, all day (voorui
 describe('dayParts', () => {
   const items = gorinchemItems();
   const cells = dayStrip(items, 'auto', NOW, PAGE_STRIP_DAYS);
-  const constants = new Set(constantIds(cells, items, 'auto', NOW).map((c) => c.id));
 
   it('today: parts that are over are not judged; the evening carries the nightly closure', () => {
-    const parts = dayParts(items, 'auto', cells[0], NOW, constants);
+    const parts = dayParts(items, 'auto', cells[0], NOW);
     assert.deepEqual(parts.map((p) => p.ahead), [false, false, true, true]);
     assert.equal(parts[0].worst, null);
     assert.equal(parts[3].worst, 'dicht');
   });
 
-  it('without the constants the parts differ between days', () => {
-    const fri = dayParts(items, 'auto', cells[2], NOW, constants).map((p) => p.worst);
-    assert.deepEqual(fri, ['dicht', 'hinder', 'hinder', 'dicht']);
-    const later = dayParts(items, 'auto', cells[10], NOW, constants).map((p) => p.worst);
-    assert.deepEqual(later, ['dicht', null, null, 'dicht']);
+  it('the nights are heavier than the closure that is there all day', () => {
+    const fri = dayParts(items, 'auto', cells[2], NOW).map((p) => p.worst);
+    assert.deepEqual(fri, ['dicht', 'rijbaan', 'rijbaan', 'dicht']);
   });
 });
 
@@ -297,29 +305,19 @@ describe('no day or day part is ever lighter than an item in it', () => {
   ];
 
   for (const mode of ['auto', 'vracht', 'fiets']) {
-    it(`${mode}: cell headline, parts and the constant edge`, () => {
+    it(`${mode}: cell headline and parts`, () => {
       let parts = 0;
       for (const { name, items, now } of SETS) {
         const cells = dayStrip(items, mode, now, PAGE_STRIP_DAYS);
-        const constants = constantIds(cells, items, mode, now);
-        const excluded = new Set(constants.map((c) => c.id));
-        const edge = constants[0]?.level ?? null;
         for (const cell of cells) {
           const label = `${name} ${mode} ${new Date(cell.from).toISOString()}`;
           assert.equal(cell.worst, heaviestIn(items, mode, Math.max(cell.from, now), cell.to, now), `${label}: the cell headline is its heaviest item`);
-          const all = dayParts(items, mode, cell, now);
-          const shown = dayParts(items, mode, cell, now, excluded);
-          all.forEach((part, i) => {
+          dayParts(items, mode, cell, now).forEach((part) => {
             if (!part.ahead) return;
             const from = Math.max(part.from, now);
             const truth = heaviestIn(items, mode, from, part.to, now);
             assert.equal(part.worst, truth, `${label} ${part.part}: the part is its heaviest item`);
             assert.ok(RANK(cell.worst) <= RANK(part.worst), `${label} ${part.part}: the cell is never lighter than a part`);
-            // Exclusion may only remove: the bar without the constants is never heavier...
-            assert.ok(RANK(shown[i].worst) >= RANK(part.worst), `${label} ${part.part}: exclusion only removes`);
-            // ...and bar plus top edge together are never lighter than what is really there.
-            const drawn = RANK(shown[i].worst) <= RANK(edge) ? shown[i].worst : edge;
-            assert.ok(RANK(drawn) <= RANK(truth), `${label} ${part.part}: bar + edge ${drawn} lighter than ${truth}`);
             parts += 1;
           });
         }
@@ -381,12 +379,64 @@ describe('2026-11-12: closed both ways, read from the quoted sentence', () => {
     assert.equal(closedBothWays(withQuote('De N33 is volledig afgesloten')), true);
   });
 
+  // RWS01_SP465027_D2, the page of the Ir. Hamersbrug in October 2026: "Ir. Hamersbrug dicht, richting Waspik".
+  it('so does a quote that says it in more words', () => {
+    assert.equal(closedBothWays(withQuote('dient de A59 in beide richtingen te worden afgesloten tussen knooppunt Zonzeel en Waalwijk')), true);
+    assert.equal(closedBothWays(withQuote('blijkt de N57 in beide richtingen te zijn gestremd')), true);
+  });
+
   it('"beide richtingen" about something else than the closure does not', () => {
     assert.equal(closedBothWays(withQuote('De weg is dicht, verkeer in beide richtingen wordt omgeleid')), false);
+    assert.equal(closedBothWays(withQuote('De weg is dicht, verkeer in beide richtingen dient te worden omgeleid')), false);
   });
 
   it('a quote about one direction does not', () => {
     assert.equal(closedBothWays(withQuote('De A15 is afgesloten tussen Gorinchem en Deil')), false);
     assert.equal(closedBothWays(withQuote('De A4 is volledig afgesloten richting Den Haag')), false);
+  });
+
+  // The map has no detail and goes by `both` of the feature; the page of the same road has the detail.
+  it('the pipeline reads the same in it, for the map', () => {
+    const quotes = [
+      'N57 in beide richtingen afgesloten',
+      'De N33 is volledig afgesloten',
+      'De N33 is volledig afgesloten richting Assen',
+      'dient de A59 in beide richtingen te worden afgesloten tussen knooppunt Zonzeel en Waalwijk',
+      'De weg is dicht, verkeer in beide richtingen dient te worden omgeleid',
+      'De A15 is afgesloten tussen Gorinchem en Deil',
+      'De brug is dicht in beide rijrichtingen',
+    ];
+    for (const q of quotes) {
+      for (const dir of [undefined, 'positive']) {
+        const d = { ...withQuote(q), dir };
+        assert.equal(closesBothWays({ props: { imp: 'dicht' }, detail: d }), closedBothWays(d), `${dir}: ${q}`);
+      }
+    }
+  });
+});
+
+describe('reading the times of a melding', () => {
+  const nights = Array.from({ length: 20 }, (_, i) => [new Date(Date.UTC(2027, 0, 4 + i, 20)).toISOString(), new Date(Date.UTC(2027, 0, 5 + i, 4)).toISOString()]);
+  const properties = { id: 'n', cat: 'afsluiting', sev: 4, imp: 'dicht', title: 'Dorpsstraat, Ede', start: nights[0][0], end: nights[19][1], per: true };
+
+  it('happens once: the fourteen days of the strip asked for them again and again', () => {
+    // Rotterdam, 2026-12-24: 420 meldingen, and most of the time of the strip went to Date.parse.
+    for (const d of [{ periods: nights }, { tl: nights.map(([s, e]) => [s, e, 'dicht']) }]) {
+      const item = { f: { properties }, d };
+      forecast.dayStrip([item], 'auto', Date.UTC(2027, 0, 3, 11), 14);
+      const real = Date.parse;
+      let asked = 0;
+      Date.parse = (s) => {
+        asked += 1;
+        return real(s);
+      };
+      try {
+        const cells = forecast.dayStrip([item], 'auto', Date.UTC(2027, 0, 3, 11), 14);
+        assert.deepEqual(cells.map((c) => c.worst).slice(0, 3), [null, 'dicht', 'dicht']);
+      } finally {
+        Date.parse = real;
+      }
+      assert.ok(asked <= 14, `${asked} times parsed for fourteen days`);
+    }
   });
 });

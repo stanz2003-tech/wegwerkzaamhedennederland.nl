@@ -1,5 +1,5 @@
 /* answer-card.css — the answer card ("Kan ik over de A27?", "Kan ik door Almkerk?") of the map
-   panel and the entity pages, the planning-horizon line and the stale-data banner above it.
+   panel and the entity pages, and the planning-horizon line.
    Split from components.css; every entry imports it right after components.css, so the cascade
    order is unchanged. */
 
@@ -38,6 +38,8 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-2);
+  /* "Kan ik nu over de Buitenrustbr" at a text size of 200%: the card hides what sticks out. */
+  overflow-wrap: anywhere;
 }
 
 .answer__mode {
@@ -170,9 +172,9 @@
   text-align: center;
 }
 
-/* Past the planning horizon: "werk na 21 oktober is nog niet aangemeld" — in the 'onbekend'
+/* Past the planning horizon: "werk vanaf 21 oktober is nog niet allemaal aangemeld" — in the 'onbekend'
    colours, the verdict for "not known", so it never reads as an all-clear. */
-.answer__horizon {
+.answer__caution {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--s-2);
@@ -187,7 +189,7 @@
   line-height: 1.4;
 }
 
-.answer__horizon svg { width: 16px; height: 16px; margin-top: 2px; color: var(--v-onbekend); }
+.answer__caution svg { width: 16px; height: 16px; margin-top: 2px; color: var(--v-onbekend); }
 
 /* "Planning bekend tot 21 oktober" under both date inputs (when-control, forecast block). */
 .when__horizon {
@@ -200,9 +202,3 @@
 }
 
 .when__horizon[hidden] { display: none; }
-
-/* The stale-data warning above the answer (ui/stale-banner.ts). */
-.stale-banner { margin: 0; }
-.stale-banner .banner__title { font-weight: 600; line-height: 1.4; }
-
-

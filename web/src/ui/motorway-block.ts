@@ -8,6 +8,7 @@
  * rather than claiming that the motorways are open.
  */
 import { roadKey } from '../data/entity';
+import { LIVE_CATEGORIES } from '../data/forecast';
 import type { IndexItem } from '../data/index';
 import { localDateKey, toMs } from '../data/time';
 import { slugify } from '../data/types';
@@ -36,11 +37,13 @@ function isMotorway(it: IndexItem): boolean {
 
 /**
  * When a row applies inside [from, to], clipped to the window. `whole` names the whole window
- * ("het hele weekend"). Recurring work gets "op bepaalde tijden": the index has no periods.
+ * ("het hele weekend"). Recurring work gets "op bepaalde tijden": the index has no periods. An
+ * accident of which nobody knows the end is "nu".
  */
-export function whenInWindow(it: Pick<IndexItem, 'start' | 'end' | 'per'>, from: number, to: number, whole: string): string {
+export function whenInWindow(it: Pick<IndexItem, 'start' | 'end' | 'per'> & { cat?: IndexItem['cat'] }, from: number, to: number, whole: string): string {
   const s = toMs(it.start);
   const endMs = toMs(it.end);
+  if (Number.isNaN(endMs) && it.cat && LIVE_CATEGORIES.has(it.cat)) return 'nu';
   const e = Number.isNaN(endMs) ? Number.POSITIVE_INFINITY : endMs;
   let text: string;
   if (s <= from && e >= to) text = whole;
@@ -102,32 +105,22 @@ function namesList(roads: readonly string[]): string {
 }
 
 /** "op de A2" for one road, "op 3 snelwegen" for more; the names follow after a colon. */
-function onRoads(roads: readonly string[], other = false): { on: string; names: string } {
+function onRoads(roads: readonly string[]): { on: string; names: string } {
   if (roads.length === 1) return { on: `op de ${roads[0]}`, names: '' };
-  return { on: `op ${roads.length} ${other ? 'andere ' : ''}snelwegen`, names: `: ${namesList(roads)}` };
+  return { on: `op ${roads.length} snelwegen`, names: `: ${namesList(roads)}` };
 }
 
 /**
  * The motorway block in one sentence, for the top of /dit-weekend/ and /vandaag/ and the words a
- * searcher recognises (groei-onderzoek 2026-11 §2.3): "Dit weekend is op 3 snelwegen een stuk
- * helemaal dicht: A2, A7 en A15. Op 2 andere snelwegen is één richting dicht: A1 en A4." From the
- * same lines as the block, so the two never disagree; '' when the block is left out.
+ * searcher recognises (groei-onderzoek 2026-11 §2.3): "Dit weekend is op 3 snelwegen een stuk dicht,
+ * in één of beide richtingen: A2, A7 en A15." From the same lines as the block, so the two never
+ * disagree; '' when the block is left out. Which direction is for the page of the road: an index row
+ * has none. "Weg dicht" can be one carriageway, and two rows of one carriageway each both directions.
  */
 export function motorwaySentence(lines: readonly MotorwayLine[], when: 'dit weekend' | 'vandaag'): string {
-  const closed = lines.filter((l) => l.level === 'dicht').map((l) => l.road);
-  const oneWay = lines.filter((l) => l.level === 'rijbaan').map((l) => l.road);
-  if (closed.length === 0 && oneWay.length === 0) return '';
-  const When = when.charAt(0).toUpperCase() + when.slice(1);
-  const sentences: string[] = [];
-  if (closed.length > 0) {
-    const { on, names } = onRoads(closed);
-    sentences.push(`${When} is ${on} een stuk helemaal dicht${names}.`);
-  }
-  if (oneWay.length > 0) {
-    const { on, names } = onRoads(oneWay, closed.length > 0);
-    sentences.push(closed.length > 0 ? `${on.charAt(0).toUpperCase()}${on.slice(1)} is één richting dicht${names}.` : `${When} is ${on} één richting dicht${names}.`);
-  }
-  return sentences.join(' ');
+  if (lines.length === 0) return '';
+  const { on, names } = onRoads(lines.map((l) => l.road));
+  return `${when.charAt(0).toUpperCase()}${when.slice(1)} is ${on} een stuk dicht, in één of beide richtingen${names}.`;
 }
 
 /** The block above the list; '' when no motorway has a closure. */

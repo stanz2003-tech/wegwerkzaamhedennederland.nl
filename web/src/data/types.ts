@@ -67,6 +67,9 @@ export type DelayBand =
 /** Melvin hindrance category: A = most hindrance … E = least. */
 export type Hindrance = 'A' | 'B' | 'C' | 'D' | 'E';
 
+/** What comes and goes within the hour; everything else is a measure that lasts. */
+export const PASSING_CATEGORIES: ReadonlySet<Category> = new Set<Category>(['file', 'incident', 'brug']);
+
 /**
  * What the measure means for someone who wants to drive there, computed by the pipeline
  * (`pipeline/src/impact.js`) from the DATEX records of the whole situation:
@@ -175,6 +178,12 @@ export interface ItemProperties {
   spd?: number;
   /** Number of lanes closed, when known (> 0). */
   lc?: number;
+  /**
+   * Nobody gets through either way (pipeline/src/both-ways-mark.js, since January 2027): `melding` = this measure
+   * shuts both directions, what the detail says too (`closedBothWays`); `samen` = it shuts one, and another measure
+   * shuts the other direction of the same stretch in the same hours. Absent = one direction, or not known.
+   */
+  both?: 'melding' | 'samen';
 }
 
 /** Full details, loaded on demand from detail/<shard>.json. */

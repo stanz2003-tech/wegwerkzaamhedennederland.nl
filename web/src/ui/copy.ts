@@ -8,6 +8,11 @@ import { modeNoun, type VehicleMode } from '../data/verdict';
 /** The one word for items the relevance switch takes out of the list and the map. */
 export const HIDDEN_WORD = 'verborgen';
 
+/** After "noemt auto's, maar geen fietsers": what the reader still does not know. */
+export function unnamedNote(mode: VehicleMode): string {
+  return `Of je er ${mode === 'fiets' ? 'met de fiets' : 'met een vrachtwagen'} langs kunt, is niet gemeld.`;
+}
+
 /** The relevance switch: "Alleen wat voor auto's geldt". */
 export function relevanceLabel(mode: VehicleMode): string {
   return `Alleen wat voor ${modeNoun(mode)} geldt`;

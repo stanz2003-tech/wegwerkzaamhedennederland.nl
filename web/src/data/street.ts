@@ -11,7 +11,7 @@
  * street too. Pure, no DOM.
  */
 import { normalizeText } from './filter';
-import type { EntityItem, ItemProperties } from './types';
+import type { EntityItem, ItemDetail, ItemProperties } from './types';
 import { slugify } from './types';
 
 /**
@@ -64,8 +64,14 @@ export function streetKey(street: string): string {
   return squash(street);
 }
 
+/** What `namesStreet` reads of a melding: its title and its description. */
+export interface StreetText {
+  f: { properties: Pick<ItemProperties, 'title'> };
+  d?: Pick<ItemDetail, 'desc'> | null;
+}
+
 /** True when the melding's title or description names this street as whole words. */
-export function namesStreet(it: Pick<EntityItem, 'f' | 'd'>, street: string): boolean {
+export function namesStreet(it: StreetText, street: string): boolean {
   const needle = squash(street);
   if (needle === '') return false;
   const text = ` ${squash(`${it.f.properties.title} ${it.d?.desc ?? ''}`)} `;

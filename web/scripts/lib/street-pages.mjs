@@ -18,12 +18,10 @@
 
 import { provinceHref, provinceLabel } from './province-pages.mjs';
 import { escapeHtml } from './render.mjs';
-import { FRESHNESS, fitText, fitTitle, mapHref } from './text.mjs';
+import { FRESHNESS, NO_CLOSURES, fitText, fitTitle, mapHref } from './text.mjs';
 
 /** Close enough to see the street and its side streets. */
 export const STREET_ZOOM = 15;
-/** Street links on one gemeente page; the rest is reachable through its woonplaats pages. */
-export const MAX_STREET_LINKS = 100;
 /** Other closed streets of the same woonplaats, at the foot of a street page. */
 const MAX_SIBLING_STREETS = 12;
 /** A slug becomes a folder name; the longest real one on 2026-12-04 has 51 characters. */
@@ -87,19 +85,11 @@ export function streetRoutes(streets) {
   return streets.map((s) => ({ type: 'street', path: `/straat/${s.slug}/`, entity: s, sitemap: true, priority: 0.5, changefreq: 'daily' }));
 }
 
-/** The streets per gemeente slug and per woonplaats slug, for the links on those pages. */
-export function streetIndex(streets) {
-  const byGemeente = new Map();
+/** The streets per woonplaats slug, for "Ook afgesloten in De Meern" at the foot of a street page. */
+export function streetsByPlace(streets) {
   const byPlace = new Map();
-  const push = (map, key, s) => {
-    if (!map.has(key)) map.set(key, []);
-    map.get(key).push(s);
-  };
-  for (const s of streets) {
-    push(byGemeente, s.gemeenteSlug, s);
-    push(byPlace, s.placeSlug, s);
-  }
-  return { byGemeente, byPlace };
+  for (const s of streets) byPlace.set(s.placeSlug, [...(byPlace.get(s.placeSlug) ?? []), s]);
+  return byPlace;
 }
 
 /**
@@ -114,14 +104,17 @@ export function streetTitle(street, { hasDetour = false } = {}) {
   return fitTitle([...tails.map((t) => `${base} ${t}`), base]);
 }
 
-/** The answer of this street, with the moment of its data; without data what the page offers. */
-export function streetDescription(street, snap) {
+/**
+ * Until when, as long as that still holds a week from now (src/data/lasting.ts); else what the page
+ * offers. The detour is only promised when the melding has one, as in the title.
+ */
+export function streetDescription(street, { closures = NO_CLOSURES, hasDetour = false } = {}) {
   const question = `Is ${street.named} in ${street.woonplaats} afgesloten?`;
-  const answer = String(snap?.howLong ?? '').trim();
-  if (!answer) return fitText([`${question} Bekijk tot wanneer de straat dicht is en hoe je omrijdt. ${FRESHNESS}`, question]);
-  const stamp = snap.asOf ? ` Stand ${snap.asOf}.` : '';
-  // The answer names the street itself ("Nedereindseweg dicht: tot …"), so it can stand alone.
-  return fitText([`${question} ${answer}${stamp}`, `${question} ${answer}`, `${answer}${stamp}`, answer]);
+  const [closure] = closures.named;
+  const detour = hasDetour ? ' en hoe je omrijdt' : '';
+  if (!closure) return fitText([`${question} Bekijk tot wanneer de straat dicht is${detour}. ${FRESHNESS}`, question]);
+  const answers = [...(closure.tail ? [`${closure.when}, ${closure.tail}`] : []), closure.when].map((when) => `${question} Dicht ${when}.`);
+  return fitText(answers.flatMap((answer) => [`${answer} Bekijk welk deel dicht is${detour}. ${FRESHNESS}`, `${answer} ${FRESHNESS}`, answer]));
 }
 
 /** "/plaats/de-meern/", or the gemeente page for a woonplaats that only repeats its gemeente. */
@@ -129,43 +122,6 @@ function placeHrefOf(model, street) {
   const w = model.index.woonplaatsBySlug.get(street.placeSlug);
   const owner = w ? model.index.merged.get(w) : null;
   return owner || !w ? `/gemeente/${street.gemeenteSlug}/` : `/plaats/${w.slug}/`;
-}
-
-/**
- * The closed streets a gemeente or woonplaats page links to: `{ name, href }`, by name. On a
- * gemeente page a street in another woonplaats carries that name ("Meerndijk, De Meern").
- * @returns {{ links: { name: string, href: string }[], total: number }}
- */
-export function streetLinks(model, page) {
-  const isGemeente = page.kind === 'gemeente';
-  const all = (isGemeente ? model.index.streetsByGemeente : model.index.streetsByPlace).get(page.entity.slug) ?? [];
-  // A woonplaats page only lists its own gemeente's streets: two woonplaatsen never share a slug,
-  // but the check costs nothing and a wrong link would be a wrong answer.
-  const own = isGemeente ? all : all.filter((s) => !page.entity.gemeente || s.gemeente === page.entity.gemeente);
-  const links = own.slice(0, MAX_STREET_LINKS).map((s) => ({
-    name: isGemeente && s.woonplaats !== page.entity.naam ? `${s.street}, ${s.woonplaats}` : s.street,
-    href: `/straat/${s.slug}/`,
-  }));
-  return { links, total: own.length };
-}
-
-/** Detour lines shown on a page: one per direction is the rule, a few more happen. */
-const MAX_DETOUR_LINES = 4;
-
-/**
- * The lines of the publisher's detour that describe a route ("Het verkeer wordt omgeleid via
- * Structuurbaan en Galecopperlaan."), each on its own line. Half of the detour texts are only the
- * name of a sign route ("Omleiding 1", "Volg route A", "B": 2,708 of 5,423 lines on 2026-12-04);
- * those say nothing without the signs, so they are left out and the title promises no detour.
- */
-export function detourHtml(detour) {
-  const lines = String(detour ?? '')
-    .split(/\r?\n/)
-    // "nn" is Melvin's name for a road without one: "via nn, Oosterhoutseweg" reads as a typo.
-    .map((l) => l.replace(/\bnn, /g, '').replace(/(,| en) nn\b/g, '').trim())
-    // A line with a phone number or an e-mail address is a contact line, not ours to publish.
-    .filter((l) => /\bomgeleid via\b/i.test(l) && !/\d(?:[ -]?\d){7,}/.test(l) && !/\S@\S/.test(l));
-  return [...new Set(lines)].slice(0, MAX_DETOUR_LINES).map(escapeHtml).join('<br>');
 }
 
 /**
@@ -177,8 +133,7 @@ export function streetContext(model, page, { base, snapshotVarsOf }) {
   const href = mapHref(s.lon, s.lat, STREET_ZOOM);
   const snap = model.snapshotFor ? model.snapshotFor(page, { mapHref: href }) : null;
   const snapVars = snapshotVarsOf(snap);
-  const closure = snap?.closure ?? null;
-  const detour = detourHtml(closure?.detour);
+  const hasDetour = snap?.hasDetour === true;
   const placeHref = placeHrefOf(model, s);
   const gemeenteHref = `/gemeente/${s.gemeenteSlug}/`;
   const provHref = model.byPath.has(provinceHref(s.prov)) ? provinceHref(s.prov) : '';
@@ -193,19 +148,18 @@ export function streetContext(model, page, { base, snapshotVarsOf }) {
     .filter((o) => o.slug !== s.slug && o.gemeenteSlug === s.gemeenteSlug)
     .slice(0, MAX_SIBLING_STREETS)
     .map((o) => ({ name: o.street, href: `/straat/${o.slug}/` }));
-  const count = snapVars.snapshotCount;
   return {
     ...snapVars,
     emptyHtml: `<p><strong>Geen afsluiting meer gemeld.</strong> Voor ${escapeHtml(where)} is bij NDW op dit moment geen afsluiting of werk bekend. Kijk op de pagina van <a href="${escapeHtml(placeHref)}">${escapeHtml(s.woonplaats)}</a> wat er nu speelt.</p>`,
     ...base(model, page, {
-      title: streetTitle(s, { hasDetour: detour !== '' }),
-      description: streetDescription(s, snap),
+      title: streetTitle(s, { hasDetour }),
+      description: streetDescription(s, { closures: snap?.closures, hasDetour }),
       crumbs,
       current: s.street,
       ogType: 'article',
     }),
     // The closure ended between two builds: no advertisement next to "Niets gemeld".
-    adsOff: snapVars.snapshotLasting === 0,
+    adsOff: snapVars.snapshotCount === 0,
     street: s.street,
     named: s.named,
     namedCap: s.named.charAt(0).toUpperCase() + s.named.slice(1),
@@ -220,15 +174,6 @@ export function streetContext(model, page, { base, snapshotVarsOf }) {
     lat: s.lat,
     heading: `${s.street} in ${s.woonplaats} afgesloten?`,
     kicker: ['Straat', s.woonplaats !== s.gemeente ? s.woonplaats : '', `gemeente ${s.gemeente}`, s.prov].filter(Boolean).join(' · '),
-    hasClosure: Boolean(closure),
-    closurePeriod: closure?.period ?? '',
-    closureKind: closure?.kind ?? '',
-    closureSrc: closure?.src ?? '',
-    hasDetour: detour !== '',
-    detourHtml: detour,
-    /** More than one melding on the street: the facts are those of the closure, the list shows all. */
-    severalMeldingen: Number.isFinite(count) && count > 1,
-    meldingCount: count ?? 0,
     siblings,
     hasSiblings: siblings.length > 0,
     siblingsTitle: `Ook afgesloten in ${s.woonplaats}`,

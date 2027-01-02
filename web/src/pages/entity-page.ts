@@ -6,22 +6,24 @@
 import type { AnswerSubject } from '../data/answer';
 import { featureFromIndexItem, splitForEntity } from '../data/entity';
 import { indexItemFromFeature, loadEntityFile } from '../data/entity-file';
-import { aheadWindow, type ForecastItem } from '../data/forecast';
+import type { ForecastItem } from '../data/forecast';
 import type { IndexItem } from '../data/index';
 import type { EntityItem, ItemDetail, ItemFeature, RoadType } from '../data/types';
-import { readStoredMode, setWhenParams, storeMode, type UrlState } from '../data/url-state';
+import { readStoredMode, setWhenParams, storeMode, withoutPast, type UrlState } from '../data/url-state';
 import { verdictFor, type VehicleMode } from '../data/verdict';
 import type { EntityMap, EntityView } from '../map/entity-map';
 import { mountPageMap, upgradeMapGeometry } from '../ui/entity-map-mount';
 import { mountAnswerBar } from '../ui/answer-bar';
 import { roadBadge } from '../ui/badge';
-import { renderEntityList, renderEntityNotice } from '../ui/entity-list';
+import { renderEntityList, renderEntityNotice, type EntityListOptions } from '../ui/entity-list';
+import { judgedStretch, saidByPage } from '../ui/entity-row';
 import { entitySections } from '../ui/entity-sections';
 import { mountForecastBlock, type ForecastState } from '../ui/forecast-block';
-import { fmtDay } from '../ui/format';
 import { focusMelding, meldingFromHash } from '../ui/melding-focus';
 import { cameraParams, dayFromUrl, entityMapHref, mapContextQuery, mapHashHref, whenParamsOf, type MapTarget } from '../ui/map-link';
+import { openFirstRow, rememberOpen, restoreOpen, type OpenState } from '../ui/open-rows';
 import { setEmptyVisible } from '../ui/page-boot';
+import { nothingReported, pickedTitle } from '../ui/when-words';
 
 export interface EntitySource {
   /** Items with geometry and detail (EntityFile) or index points and no detail (fallback). */
@@ -76,6 +78,8 @@ export interface EntityPageOptions {
   linkQuery?: string;
   /** A bridge page: the bridge with its article, for the question of the answer card. */
   bridge?: string;
+  /** The place of a street page's street: its rows need not repeat it. */
+  place?: string;
   /** What "Op de grote kaart" opens: road mode, or place mode for a woonplaats / gemeente. */
   mapTarget?: MapTarget;
   /** "20:17" while the data is stale: the answer for "nu" then names that moment. */
@@ -97,27 +101,45 @@ function syncPageUrl(state: ForecastState): void {
   if (next !== current) window.history.replaceState(null, '', next);
 }
 
+/** What the list and the map are asked: with a day or moment picked about then, else also ahead. */
+function questionOf(state: ForecastState): Pick<EntityListOptions, 'mode' | 'at' | 'window' | 'coming'> {
+  return { mode: state.mode, at: state.at, coming: state.items === null, ...(state.window ? { window: state.window } : {}) };
+}
+
 /**
  * The feature the entity map draws: the item plus its verdict level for the paint expressions.
  * Uses the same inputs as the list (timeline, the day window when a day is picked, a planned
- * measure over its own run), so the map and the list next to it never disagree about the same item.
+ * measure over its own run, a running one over its next closure), so the map and the list next to
+ * it never disagree about the same item.
  */
-function judged(items: readonly ForecastItem[], mode: VehicleMode, at: number, window?: { from: number; to: number }): ItemFeature[] {
+function judged(items: readonly ForecastItem[], state: ForecastState, now: number): ItemFeature[] {
   return items.map((it) => {
-    const asked = window ?? aheadWindow(it.f.properties, at, it.d?.tlTo);
+    const asked = state.window ?? judgedStretch(it, now, questionOf(state));
     return {
       ...it.f,
       properties: {
         ...it.f.properties,
-        v: verdictFor(it.f.properties, mode, {
+        v: verdictFor(it.f.properties, state.mode, {
           periods: it.d?.periods ?? null,
           ...(it.d?.tl ? { tl: it.d.tl } : {}),
           ...(it.d?.tlTo ? { tlTo: it.d.tlTo } : {}),
-          ...(asked ? { window: asked } : { now: at }),
+          ...(asked ? { window: asked } : { now: state.at }),
         }).level,
       } as ItemFeature['properties'],
     };
   });
+}
+
+/** The street pages the build made for this page: it links to each of them (ui/entity-row.ts). */
+function streetPageHrefs(): ReadonlySet<string> {
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/straat/"]'), (a) => a.getAttribute('href') ?? '');
+  return new Set(links.filter((href) => href !== '' && href !== window.location.pathname));
+}
+
+/** The melding whose row in this list has the keyboard focus. */
+function focusedRow(listEl: HTMLElement): string | null {
+  const row = document.activeElement?.closest<HTMLElement>('summary[data-id]');
+  return row && listEl.contains(row) ? (row.dataset.id ?? null) : null;
 }
 
 /**
@@ -135,16 +157,19 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
 
   let map: EntityMap | null = null;
   const byId = new Map(rows.map((r) => [r.id, r]));
+  // Read before the first render: the list the build wrote holds some of these links.
+  const streetHrefs = streetPageHrefs();
 
-  /** Renders the list for `state`; returns the ids it lists (also those behind "Toon meer"). */
-  const renderList = (state: ForecastState): ReadonlySet<string> => {
-    if (!listEl) return new Set();
-    const listOpts = {
-      mode: state.mode,
-      at: state.at,
-      ...(state.window ? { window: state.window } : {}),
+  /** Fills the list for `state`; returns the ids it lists (also those behind its buttons). */
+  const fillList = (listEl: HTMLElement, state: ForecastState, asked: OpenState['rows']): ReadonlySet<string> => {
+    const listOpts: EntityListOptions = {
+      ...questionOf(state),
       details,
+      disclosure: true,
       revealClosures: true,
+      asked,
+      streetHrefs,
+      ...saidByPage(opts.subject, opts),
       mapQuery: mapContextQuery(state.mode, state.selection),
       ...(opts.linkQuery ? { linkQuery: opts.linkQuery } : {}),
     };
@@ -154,15 +179,19 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
       return new Set(sections.flatMap((s) => s.items.map((it) => it.id)));
     }
     const listed = state.items.map((it) => byId.get(it.f.properties.id)).filter((it): it is IndexItem => it !== undefined);
-    const title =
-      state.selection.kind === 'day'
-        ? `Op ${state.whenLabel === 'vandaag' || state.whenLabel === 'morgen' ? state.whenLabel : fmtDay(state.selection.cell.from)}`
-        : `Op ${state.whenLabel}`;
-    renderEntityList(listEl, [{ title, items: listed }], now, listOpts);
-    if (listed.length === 0) {
-      renderEntityNotice(listEl, `Niets gemeld ${title.toLowerCase()} voor ${state.mode === 'auto' ? "auto's" : state.mode === 'vracht' ? 'vrachtverkeer' : 'fietsers'}.`);
-    }
+    renderEntityList(listEl, [{ title: pickedTitle(state.whenLabel), items: listed }], now, listOpts);
+    if (listed.length === 0) renderEntityNotice(listEl, nothingReported(state.whenLabel, state.mode));
     return new Set(listed.map((it) => it.id));
+  };
+
+  let opened: OpenState | null = null;
+  /** Renders the list for `state`; what the reader had opened stays open. */
+  const renderList = (state: ForecastState): ReadonlySet<string> => {
+    if (!listEl) return new Set();
+    opened = rememberOpen(listEl, focusedRow(listEl), opened);
+    const ids = fillList(listEl, state, opened.rows);
+    restoreOpen(listEl, opened);
+    return ids;
   };
 
   // "Op de grote kaart" next to the small map: the same question on the big map (zoek-10).
@@ -184,17 +213,18 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
     state = next;
     storeMode(next.mode);
     renderList(next);
-    map?.setItems(judged(source.items, next.mode, next.at, next.window));
+    map?.setItems(judged(source.items, next, now));
     syncPageUrl(next);
     syncMapLink(next);
     syncBar(next);
   };
 
   const mode = initialMode(opts.url);
+  const url = withoutPast(opts.url, now);
   state = {
     mode,
-    selection: opts.url.moment ? { kind: 'moment', at: opts.url.moment } : { kind: 'all' },
-    at: opts.url.moment ?? now,
+    selection: url.moment ? { kind: 'moment', at: url.moment } : { kind: 'all' },
+    at: url.moment ?? now,
     items: null,
     whenLabel: 'nu',
   };
@@ -206,15 +236,17 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
       roadType: opts.roadType ?? null,
       ...(opts.bridge ? { bridge: opts.bridge } : {}),
       mode: state.mode,
-      moment: opts.url.moment,
+      moment: url.moment,
       // `?dag=` (+ `&deel=`), or the strip day of the map's `?t=vandaag` / `?t=morgen`.
-      day: dayFromUrl(opts.url, now),
+      day: dayFromUrl(url, now),
       ...(opts.dataAsOf ? { dataAsOf: opts.dataAsOf } : {}),
       onChange: onState,
     });
     state = block.getState();
   }
   const shown = renderList(state);
+  if (listEl && opts.subject.kind === 'straat') openFirstRow(listEl);
+  if (url !== opts.url) syncPageUrl(state);
   syncMapLink(state);
   syncBar(state);
   // Came from "Meer over deze werkzaamheden" on the map (#melding=<id>): open on that melding.
@@ -222,7 +254,7 @@ export async function runEntityPage(opts: EntityPageOptions): Promise<void> {
   const fromMap = meldingFromHash(location.hash);
   if (fromMap && listEl && shown.has(fromMap)) focusMelding(listEl, fromMap);
 
-  map = await mountPageMap(judged(source.items, state.mode, state.at, state.window), opts.view, {
+  map = await mountPageMap(judged(source.items, state, now), opts.view, {
     contextQuery: () => mapContextQuery(state.mode, state.selection),
   });
   if (map && !source.fromEntityFile) {

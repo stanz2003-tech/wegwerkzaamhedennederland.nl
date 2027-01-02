@@ -70,10 +70,14 @@ describe('checkNotes', () => {
     assert.match(note.text, /niet elke korte afsluiting staat in de gegevens\. Let ter plaatse op de borden\.$/);
   });
 
-  it('knows which notes belong wherever the verdict stands: the ones of a road we show lighter than it was filed', () => {
-    const chk = ['correctie', 'langs-werk', 'langs-werk-project', 'gevolg-dicht', 'gevolg-geen'].map((c) => ({ c, q: 'x' }));
-    assert.deepEqual(checkNotes.lighterNotes(chk, null).map((n) => n.title), ['Door Wegwerk gecorrigeerd', 'Waarom niet dicht?', 'Waarom niet dicht?']);
-    assert.deepEqual(checkNotes.lighterNotes(undefined, null), []);
+  it('has a short reason for a row, only for a road we show lighter than it was filed', () => {
+    const reason = (...chk) => checkNotes.lighterReason(chk);
+    assert.equal(reason({ c: 'gevolg-geen', q: 'x' }, { c: 'correctie', q: 'De brug is niet dicht.' }), 'De brug is niet dicht.');
+    for (const c of ['langs-werk', 'langs-werk-project']) {
+      assert.match(reason({ c }), /^Rijkswaterstaat meldt een rijbaan als afgesloten, maar leidt het verkeer erlangs\. .*wel dicht zijn\.$/, c);
+    }
+    assert.equal(reason({ c: 'gevolg-dicht', q: 'x' }, { c: 'gevolg-geen', q: 'x' }), null, 'the stricter reading needs no excuse');
+    assert.equal(checkNotes.lighterReason(undefined), null);
   });
 
   it('notes the contradicting labels and skips unknown codes and missing input', () => {

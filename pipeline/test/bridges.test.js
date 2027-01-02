@@ -389,6 +389,29 @@ test('registryEntry: VILD name wins, road/water come along, place from the geoco
   assert.equal(repaired.slug, 'brug-in-de-ringersbrug-bij-alkmaar', 'the indexed slug survives the rename');
 });
 
+test('registryEntry: a name and a road that were set by hand stay', () => {
+  const existing = { id: 'NLX', slug: 'calandbrug', name: 'Calandbrug', road: 'N15', hand: true, lon: 4.2264, lat: 51.90114 };
+  const entry = registryEntry({ obs: { id: 'NLX', lon: 4.2275, lat: 51.9013 }, vild: { id: 'VILD-1', name: 'Calandkanaal', road: 'A15', lon: 4.2275, lat: 51.9013 }, existing });
+  assert.deepEqual([entry.name, entry.road, entry.hand], ['Calandbrug', 'N15', true]);
+});
+
+test('registryEntry: the railway bridge over the Spaarne stays out of the N200 beside it', () => {
+  const existing = loadRegistry().bridges.find((b) => b.id === 'NLHAA002020469800079');
+  const geo = { straat: 'Friese Varkenmarkt', woonplaats: 'Haarlem', gemeente: 'Haarlem', prov: 'Noord-Holland' };
+  const entry = registryEntry({ obs: { id: existing.id, lon: existing.lon, lat: existing.lat }, risRoad: 'N200', geo, existing });
+  assert.deepEqual([entry.name, entry.road, entry.slug], ['Spaarnespoorbrug, Haarlem', undefined, existing.slug]);
+});
+
+test('registryEntry: the Schipholbrug in the Schipholweg does not get the number of the A9 beside it', () => {
+  // VILD 10575 is the bridge in the A9, 94 metres away: in the weekends that only the A9 was shut (September 2026) both were called shut.
+  const inTheA9 = { id: 'VILD-10575', nr: '10575', nrs: ['10575'], name: 'Schipholbrug', road: 'A9', water: 'Ringvaart Haarlemmermeer', lon: 4.81586, lat: 52.31247 };
+  const geo = { straat: 'Schipholweg', woonplaats: 'Schiphol', gemeente: 'Haarlemmermeer', prov: 'Noord-Holland', at: '2026-09-09T00:00:00Z' };
+  const entry = registryEntry({ obs: { id: 'NLSPL002120533100119', lon: 4.81528, lat: 52.3117 }, vild: inTheA9, geo });
+  assert.deepEqual([entry.name, entry.water, 'road' in entry], ['Schipholbrug', 'Ringvaart Haarlemmermeer', false]);
+  assert.equal(registryEntry({ obs: { id: 'NLSPL002120532600117', lon: 4.81586, lat: 52.31247 }, vild: inTheA9, geo }).road, 'A9');
+  assert.equal(loadRegistry(DEFAULT_REGISTRY_PATH).bridges.find((b) => b.id === 'NLSPL002120533100119')?.road, undefined);
+});
+
 test('slugs of bridges already in the registry are frozen, new ones stay unique', () => {
   const bridges = [
     { id: 'NLALK002340558400407', name: 'Ringersbrug, Alkmaar', woonplaats: 'Alkmaar' },

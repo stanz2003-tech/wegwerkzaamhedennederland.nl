@@ -1,11 +1,10 @@
 /**
- * Server-visible content: at build time, road, place and street pages get the answer card, the count, the
- * first 20 roadworks and the question block ("Is de A2 vandaag dicht?", "Is er morgen een weg dicht
- * in Mildam?"), from the same data files the pages load in
- * the browser (`DATA_BASE` roads/<slug>.json and gemeenten/<slug>.json), computed with the same
- * TypeScript functions (web/src/ui/entity-snapshot.ts, ui/road-questions.ts). The lists
- * /afsluitingen/, /vandaag/ and /dit-weekend/ get their summary and first rows (ui/list-sections.ts),
- * bridge pages their openings of the coming week (ui/bridge-openings.ts).
+ * Server-visible content: at build time, road, place and street pages get the answer card, the
+ * coming days and every melding, from the same data files the pages load in the browser
+ * (`DATA_BASE` roads/<slug>.json and gemeenten/<slug>.json), computed with the same TypeScript
+ * functions (web/src/ui/entity-snapshot.ts). The lists /afsluitingen/, /vandaag/ and /dit-weekend/
+ * get their summary and first rows (ui/list-sections.ts), bridge pages their openings of the coming
+ * week (ui/bridge-openings.ts).
  *
  * Why: search engines and AI crawlers read the HTML as served. Until 2026-10 that held only
  * template text and a hidden "Geen meldingen voor …", while ~90% of the clicks come from searches
@@ -17,7 +16,6 @@
  */
 
 import { fingerprint, itemsFingerprint } from './lastmod.mjs';
-import { factsTitle, meldingFactsHtml, meldingSummary, summaryHtml } from './melding-facts.mjs';
 import { importSrc } from './ts-loader.mjs';
 
 const FETCH_TIMEOUT_MS = 30_000;
@@ -92,9 +90,8 @@ export async function loadEntityFiles({ dataBase, roads, gemeenten, fetchImpl = 
 
 /** The TypeScript modules the snapshots are computed with. */
 export async function loadSnapshotModules() {
-  const [snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail, checkNotes] = await Promise.all([
+  const [snapshot, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, lasting, safeText, detour, time] = await Promise.all([
     importSrc('ui/entity-snapshot.ts'),
-    importSrc('ui/road-questions.ts'),
     importSrc('data/entity.ts'),
     importSrc('data/entity-file.ts'),
     importSrc('data/index.ts'),
@@ -107,12 +104,16 @@ export async function loadSnapshotModules() {
     importSrc('ui/bridge-openings.ts'),
     importSrc('data/bridge-select.ts'),
     importSrc('data/street.ts'),
-    importSrc('data/forecast.ts'),
-    importSrc('ui/detail.ts'),
-    importSrc('ui/check-notes.ts'),
+    importSrc('data/lasting.ts'),
+    importSrc('data/safe-text.ts'),
+    importSrc('data/detour.ts'),
+    importSrc('data/time.ts'),
   ]);
-  return { snapshot, questions, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, forecast, detail, checkNotes };
+  return { snapshot, entity, entityFile, index, filter, types, format, load, listSections, entityList, bridgeOpenings, bridgeSelect, street, lasting, safeText, detour, time };
 }
+
+/** A build this shortly before the weekend ends is read mostly after it: the next deploy is hours away. */
+const WEEKEND_TAIL_MS = 6 * 3_600_000;
 
 /** The list pages with a snapshot; /files/ has none: a traffic jam of 06:41 says nothing later. */
 const SNAPSHOT_LISTS = new Set(['afsluitingen', 'vandaag', 'weekend']);
@@ -211,9 +212,39 @@ export function createFingerprinter({ mods, live, files, now }) {
   };
 }
 
+/** `meta.json` horizon.until as epoch ms: how far ahead the planning is published. */
+function horizonOf(live) {
+  const horizon = Date.parse(live.meta?.horizon?.until ?? '');
+  return Number.isFinite(horizon) ? horizon : undefined;
+}
+
 /**
- * Builds `snapshotFor(page, { mapHref })` for buildModel: the snapshot of a road, place, list or
- * bridge page, or null when there is nothing to base it on.
+ * Builds `closureOn(page)` for the noindex rule (activity.mjs): whether a closure that still holds a
+ * week from now lies on or near a bridge or tunnel in a road. The page of the Merwedebrug bij
+ * Papendrecht said "dicht tot wo 21 apr" and stood outside Google, like 17 others, because only ship
+ * openings counted (24 December 2026).
+ * @param {object} p   as for createSnapshotter
+ */
+export function createClosureCheck({ mods, live, files, now }) {
+  if (!live) return null;
+  const { bridgeItems } = createItemSource({ mods, live, files });
+  const known = new Map();
+  const look = (page) => {
+    const { profile, items } = bridgeItems(page);
+    const { named, others } = mods.lasting.lastingClosures(items, 'auto', mods.bridgeSelect.bridgeSubject(profile), now, horizonOf(live));
+    return named.length + others > 0;
+  };
+  return (page) => {
+    if (!isRoadBridgePage(page)) return false;
+    if (!known.has(page.path)) known.set(page.path, look(page));
+    return known.get(page.path);
+  };
+}
+
+/**
+ * Builds `snapshotFor(page, { mapHref, streetHrefs })` for buildModel: the snapshot of a road,
+ * place, list or bridge page, or null when there is nothing to base it on. `streetHrefs` are the
+ * street pages of this build, for the rows that lie on one.
  * @param {object} p
  * @param {Awaited<ReturnType<typeof loadSnapshotModules>>} p.mods
  * @param {{ index: any, meta: any } | null} p.live   loadLiveFiles() result
@@ -225,15 +256,27 @@ export function createSnapshotter({ mods, live, files, now }) {
   const { rows, itemsFor, bridgeItems } = createItemSource({ mods, live, files });
   const generated = Date.parse(live.meta?.generated ?? live.index?.generated ?? '');
   const asOf = mods.format.fmtDayTime(Number.isFinite(generated) ? generated : now);
-  const horizon = Date.parse(live.meta?.horizon?.until ?? '');
-  const horizonMs = Number.isFinite(horizon) ? horizon : undefined;
+  const horizonMs = horizonOf(live);
 
-  const listSnapshot = (list, listRows = rows, mapHref = '/') => {
+  /** The closures a meta description may name: they still hold a week from now (src/data/lasting.ts). */
+  const lastingOf = (items, subject) => mods.lasting.lastingClosures(items, 'auto', subject, now, horizonMs);
+
+  /** The moment a list is asked about: on Monday before 06:00 /dit-weekend/ is about the next one, as in its title (text.mjs weekendLabel). */
+  const listMoment = (list) => {
+    if (list !== 'weekend') return now;
+    const { from, to } = mods.time.timeWindowBounds('weekend', now);
+    return now >= from && to - now <= WEEKEND_TAIL_MS ? to + 1 : now;
+  };
+
+  /** Without queues, accidents and open bridges, as on a road page: this HTML stands for hours. */
+  const listSnapshot = (list, among = rows, mapHref = '/') => {
+    const listRows = among.filter((it) => !mods.types.PASSING_CATEGORIES.has(it.cat));
     if (!SNAPSHOT_LISTS.has(list) || listRows.length === 0) return null;
-    const view = mods.listSections.listView(list, listRows, now);
+    const view = mods.listSections.listView(list, listRows, listMoment(list));
     const listOpts = view.linkQuery ? { linkQuery: view.linkQuery } : {};
     const { html, more } = mods.entityList.renderSectionsHtml(view.sections, now, listOpts, mods.snapshot.SNAPSHOT_ROWS);
-    const stamp = `<p class="entity-snapshot__stamp">Stand van ${escapeHtml(asOf)}: ${escapeHtml(listStampText(list, view, mods.format))}</p>`;
+    const leftOut = listRows.length < among.length ? ' (zonder files, ongevallen en brugopeningen)' : '';
+    const stamp = `<p class="entity-snapshot__stamp">Stand van ${escapeHtml(asOf)}: ${escapeHtml(listStampText(list, view, mods.format))}${leftOut}</p>`;
     const moreLine = more > 0 ? `<p class="entity-snapshot__more">En nog ${more === 1 ? '1 melding' : `${mods.format.formatCount(more)} meldingen`}: <a href="${escapeHtml(mapHref)}">bekijk ze op de kaart</a>.</p>` : '';
     return { summary: view.summary, listHtml: `${stamp}${view.motorwayHtml}${html}${moreLine}`, asOf, motorways: view.motorways, motorwayAnswer: view.motorwayAnswer };
   };
@@ -263,58 +306,33 @@ export function createSnapshotter({ mods, live, files, now }) {
   };
 
   /** The answer card and list of a bridge in a road, plus its openings when it has any. */
-  const roadBridgeSnapshot = (page, mapHref) => {
+  const roadBridgeSnapshot = (page, mapHref, streetHrefs) => {
     const { profile, items } = bridgeItems(page);
     const roadType = ['A', 'N', 'S', 'E', 'lokaal'].includes(page.roadType) ? page.roadType : null;
     const bridge = mods.bridgeSelect.bridgeWithArticle(page.entity.name);
-    const snap = mods.snapshot.entitySnapshot({ items, subject: mods.bridgeSelect.bridgeSubject(profile), roadType, now, horizonMs, asOf, mapHref, bridge });
+    const subject = mods.bridgeSelect.bridgeSubject(profile);
+    const snap = mods.snapshot.entitySnapshot({ items, subject, roadType, now, horizonMs, asOf, mapHref, streetHrefs, bridge });
     const openings = bridgeSnapshot(page);
-    return { ...snap, openingsHtml: openings?.openingsHtml ?? '', opening: openings?.opening ?? null, asOf };
+    return { ...snap, closures: lastingOf(items, subject), openingsHtml: openings?.openingsHtml ?? '', opening: openings?.opening ?? null, asOf };
   };
 
-  /** "vr 20 nov 07:00 – vr 18 dec 17:00"; with the year when it is not this one. */
-  const spanLabel = (p) => {
-    const start = mods.format.fmtDayTimeYear(Date.parse(p.start), now);
-    const end = Date.parse(p.end ?? '');
-    return Number.isFinite(end) ? `${start} – ${mods.format.fmtDayTimeYear(end, now)}` : `vanaf ${start}, einde niet opgegeven`;
-  };
-
-  /**
-   * A street page (street-pages.mjs): the card asks about the street, the block answers the four
-   * questions about it, and `closure` holds the facts of the melding the page exists for.
-   */
+  /** A street page (street-pages.mjs): the card asks about the street, and its title promises a detour only when the row names one. */
   const streetSnapshot = (page, mapHref) => {
     const e = page.entity;
     const items = itemsFor(page);
-    const snap = mods.snapshot.entitySnapshot({ items, subject: { kind: 'straat', name: e.street }, roadType: null, now, horizonMs, asOf, mapHref, bridge: `${e.named} in ${e.woonplaats}` });
-    const questions = mods.questions.streetQuestions(items, e.street, e.named, now, horizonMs);
-    const answerOf = (id) => questions.find((q) => q.id === id)?.a ?? '';
-    const main = items.find((it) => mods.street.earnsStreetPage(it.f.properties, now)) ?? items[0] ?? null;
-    const closure = main
-      ? {
-          period: spanLabel(main.f.properties),
-          kind: mods.format.kindLabel(main.f.properties.cat, main.f.properties.sub),
-          src: String(main.d?.src ?? main.f.properties.src ?? '').trim(),
-          detour: typeof main.d?.detour === 'string' ? main.d.detour.trim() : '',
-        }
-      : null;
-    return {
-      ...snap,
-      questionsHtml: mods.questions.renderRoadQuestions(questions, `stand van ${asOf}`),
-      todayAnswer: answerOf('vandaag'),
-      howLong: answerOf('hoelang'),
-      weekend: { q: questions.find((q) => q.id === 'weekend')?.q ?? '', a: answerOf('weekend') },
-      closure,
-      asOf,
-    };
+    const subject = { kind: 'straat', name: e.street };
+    const snap = mods.snapshot.entitySnapshot({ items, subject, roadType: null, now, horizonMs, asOf, mapHref, bridge: `${e.named} in ${e.woonplaats}`, place: e.woonplaats });
+    const main = items.find((it) => mods.street.earnsStreetPage(it.f.properties, now)) ?? items[0];
+    const hasDetour = Boolean(main && (mods.safeText.safeDetour(main.d?.detour) || mods.detour.detourRoute(main.d)));
+    return { ...snap, closures: lastingOf(items, subject), hasDetour, asOf };
   };
 
-  return (page, { mapHref }) => {
+  return (page, { mapHref, streetHrefs }) => {
     if (page.type === 'list') return listSnapshot(page.list);
     if (page.type === 'street') return streetSnapshot(page, mapHref);
     // A province page is /vandaag/ for the rows of its province (province-pages.mjs).
     if (page.type === 'province') return listSnapshot('vandaag', rows.filter((it) => it.prov === page.entity.name), mapHref);
-    if (isRoadBridgePage(page)) return roadBridgeSnapshot(page, mapHref);
+    if (isRoadBridgePage(page)) return roadBridgeSnapshot(page, mapHref, streetHrefs);
     if (page.type === 'bridge') return bridgeSnapshot(page);
     if (page.type !== 'road' && page.type !== 'place') return null;
     const items = itemsFor(page);
@@ -322,24 +340,7 @@ export function createSnapshotter({ mods, live, files, now }) {
     const e = page.entity;
     const subject = page.type === 'road' ? { kind: 'road', name: e.road } : { kind: page.kind, name: e.naam };
     const roadType = page.type === 'road' && ['A', 'N', 'S', 'E', 'lokaal'].includes(e.type) ? e.type : null;
-    const snap = mods.snapshot.entitySnapshot({ items, subject, roadType, now, horizonMs, asOf, mapHref });
-    // A place with nothing reported gets no question block: its card already says "Niets gemeld",
-    // and four times "Nee, … in <plaats>" would be the same sentences on ~2,000 pages again.
-    const questions =
-      page.type === 'road'
-        ? mods.questions.roadQuestions(items, e.road, now, horizonMs)
-        : snap.count > 0
-          ? mods.questions.placeQuestions(items, subject, now, horizonMs)
-          : [];
-    const questionsHtml = questions.length > 0 ? mods.questions.renderRoadQuestions(questions, `stand van ${asOf}`) : '';
-    // "Ja. Rijbaan dicht bij …" for the meta description of a motorway page (text.mjs roadDescription).
-    const todayAnswer = page.type === 'road' ? questions.find((q) => q.id === 'vandaag')?.a ?? '' : '';
-    // The weekend question and answer, for the line under the answer card (groei-onderzoek 2026-11 §2.3).
-    const weekendQ = questions.find((q) => q.id === 'weekend');
-    const weekend = weekendQ ? { q: weekendQ.q, a: weekendQ.a } : null;
-    const factsHtml = meldingFactsHtml(items, { mods, now, title: factsTitle(subject), asOf });
-    const here = page.type === 'road' ? `op de ${e.road}` : page.kind === 'gemeente' ? `in de gemeente ${e.naam}` : `in ${e.naam}`;
-    const summary = summaryHtml(meldingSummary(items, { mods, now }), { mods, now, here, asOf, count: snap.count });
-    return { ...snap, questionsHtml, todayAnswer, weekend, factsHtml, summaryHtml: summary, asOf };
+    const snap = mods.snapshot.entitySnapshot({ items, subject, roadType, now, horizonMs, asOf, mapHref, streetHrefs });
+    return { ...snap, closures: lastingOf(items, subject), asOf };
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Bridges in a road (/brug/<slug>/ for the 286 registry bridges with a road number): the copy,
+ * Bridges in a road (/brug/<slug>/ for the 284 registry bridges with a road number): the copy,
  * the template variables and the links from road, place and list pages.
  *
  * Stan, 2026-11-04: googling "Merwedebrug" or "Gorkumse brug" found nothing on the site, while
@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { escapeHtml } from './render.mjs';
-import { FRESHNESS, fitText, fitTitle, joinDutch, waterWithArticle } from './text.mjs';
+import { FRESHNESS, NO_CLOSURES, closuresDescription, fitText, fitTitle, joinDutch, waterWithArticle } from './text.mjs';
 
 const FALLBACK_EXTRAS = { defaultRadiusKm: 1.2, bridges: {} };
 
@@ -119,71 +119,43 @@ export function roadBridgeTitle(b, variant = '', movable = isMovableBridge(b)) {
 }
 
 /**
- * "Kan ik over de Merwedebrug bij Gorinchem (A27)? Stand wo 4 nov 16:53: Rijbaan dicht …": the
- * question people type, the build's answer (so the description is never the same template text
- * on every bridge), what the page holds, an alias when it fits.
+ * "Is de Merwedebrug bij Gorinchem (A27) dicht? Afgesloten: …": the question in the word that people
+ * type ("noordtunnel dicht", "… afgesloten"), which a page without a closure had nowhere, with the
+ * closures on and around it that still hold a week from now (text.mjs closuresDescription); without
+ * one what the page holds, and an alias when it fits.
  */
-export function roadBridgeDescription(b, { variant = '', aliases = [], headline = '', asOf = '', movable = isMovableBridge(b) } = {}) {
+export function roadBridgeDescription(b, { variant = '', aliases = [], closures = NO_CLOSURES, movable = isMovableBridge(b) } = {}) {
   const w = crossingWords(b);
-  const ask = `Kan ik ${w.prep} ${bridgeWithArticle(b.name)}${roadParen(b, variant)}?`;
-  const now = headline ? ` Stand ${asOf ? `${asOf}: ` : ''}${headline.replace(/[.\s]+$/, '')}.` : '';
+  const ask = `Is ${bridgeWithArticle(b.name)}${roadParen(b, variant)} dicht?`;
+  const answered = closuresDescription(ask, closures, ['plek', 'plekken']);
+  if (answered) return answered;
   const what = movable
     ? ` Afsluitingen, werk en brugopeningen ${w.around} de brug, vandaag en de komende 30 dagen.`
     : ` Afsluitingen en werk ${w.around} de ${w.noun}, vandaag en de komende 30 dagen.`;
-  const short = ` Afsluitingen en werk ${w.around} de ${w.noun}.`;
   const aka = aliases.length ? ` Ook: ${aliases[0]}.` : '';
-  return fitText([
-    `${ask}${now}${what}${aka} ${FRESHNESS}`,
-    `${ask}${now}${what} ${FRESHNESS}`,
-    `${ask}${now}${what}`,
-    `${ask}${now}${short}`,
-    // A long headline: the verdict matters more than the description of the page.
-    ...(now ? [`${ask}${now}`, `${b.name}${roadParen(b, variant)}.${now}`] : []),
-    `${ask}${what} ${FRESHNESS}`,
-  ]);
+  return fitText([`${ask}${what}${aka} ${FRESHNESS}`, `${ask}${what} ${FRESHNESS}`, `${ask}${what}`, `${ask} Afsluitingen en werk ${w.around} de ${w.noun}.`]);
 }
 
-/** Where the bridge is and what the page answers. */
-export function roadBridgeIntro(b, movable = isMovableBridge(b)) {
-  const bits = [`in de ${escapeHtml(b.road)}`];
-  if (b.water) bits.push(`${crossingWords(b).under} ${escapeHtml(waterWithArticle(b.water))}`);
-  let where = bits.join(' ');
-  const place = b.woonplaats && b.woonplaats !== b.gemeente ? `bij ${escapeHtml(b.woonplaats)}, gemeente ${escapeHtml(b.gemeente)}` : b.gemeente ? `in ${escapeHtml(b.gemeente)}` : '';
-  const paren = [place, b.prov ? escapeHtml(b.prov) : ''].filter(Boolean).join(', ');
-  if (paren) where += ` (${paren})`;
-  const opens = movable
-    ? ' Het is een beweegbare brug: gaat hij open voor de scheepvaart, dan staat het verkeer erover stil. De aangemelde openingen staan onder de meldingen.'
-    : '';
-  return `<p>${escapeHtml(capitalize(bridgeWithArticle(b.name)))} ligt ${where}. Hieronder zie je of je er nu en de komende twee weken ${crossingWords(b).through} kunt, met de auto, met vrachtverkeer of op de fiets.${opens}</p>`;
+const linked = (name, href) => (href ? `<a href="${escapeHtml(href)}">${escapeHtml(name)}</a>` : escapeHtml(name));
+
+/** ", in Gorinchem", ", bij Dalem in de gemeente Gorinchem" or ", in de gemeente Amsterdam". */
+function bridgePlace(b, { placeHref = '', gemeenteHref = '' }) {
+  const gemeente = b.gemeente ? linked(b.gemeente, gemeenteHref) : '';
+  const inGemeente = gemeente ? `in de gemeente ${gemeente}` : '';
+  if (!b.woonplaats) return inGemeente && `, ${inGemeente}`;
+  if (b.woonplaats === b.gemeente) return `, in ${gemeente}`;
+  return `, bij ${[linked(b.woonplaats, placeHref), inGemeente].filter(Boolean).join(' ')}`;
 }
 
-/** The sentence that says plainly what counts: also work just before or after the bridge. */
-export function roadBridgeScope(b, radiusKm) {
-  const n = crossingWords(b).noun;
-  return `Werk vlak voor en na de ${n} telt mee: alle meldingen op de ${escapeHtml(b.road)} binnen ${radiusText(radiusKm)} van de ${n}, en meldingen die de ${n} bij naam noemen. Zo mis je ook een dichte op- of afrit of een afgesloten rijbaan in de aanloop naar de ${n}.`;
-}
-
-/** Questions about the bridge itself; a movable bridge keeps its two questions about openings. */
-export function roadBridgeFaq(b, { radiusKm, roadHref = '', movable = isMovableBridge(b), openingsFaq = [] }) {
-  const the = bridgeWithArticle(b.name);
+/** Under the meldingen: where the bridge is, with a link to its road and place, and what counts. */
+export function roadBridgeIntro(b, { radiusKm, movable = isMovableBridge(b), links = {} }) {
   const w = crossingWords(b);
-  const r = escapeHtml(b.road);
-  const authority = /^A/i.test(b.road)
-    ? isTunnel(b)
-      ? `De ${r} is een rijksweg; Rijkswaterstaat is de wegbeheerder. Vragen over de weg kun je kwijt bij de gratis Landelijke Informatielijn 0800-8002.`
-      : `De ${r} is een rijksweg; de brug is in beheer bij Rijkswaterstaat. Vragen over de brug zelf kun je kwijt bij de gratis Landelijke Informatielijn 0800-8002.`
-    : `Bij elke melding staat welke wegbeheerder haar heeft aangemeld; bij hem kun je terecht met vragen over de uitvoering.`;
-  return [
-    {
-      q: `Is ${the} dicht?`,
-      a: `Het antwoord staat bovenaan deze pagina, voor nu en voor elke dag van de komende twee weken. Een afsluiting van de ${w.noun} zelf telt mee, ook als maar één richting dicht is. Is alleen een op- of afrit vlak ervoor dicht, dan staat dat er apart bij en kun je ${w.prep} de ${w.noun} zelf gewoon door. ${authority}`,
-    },
-    {
-      q: `Welke meldingen tellen mee voor ${the}?`,
-      a: `Alle meldingen op de ${r} binnen ${radiusText(radiusKm)} van de ${w.noun}, gemeten tot de dichtstbijzijnde plek van het traject, en meldingen die ${escapeHtml(the)} bij naam noemen. Werk op een andere weg vlakbij telt niet mee.${roadHref ? ` De hele ${r} staat op <a href="${escapeHtml(roadHref)}">de pagina van de ${r}</a>.` : ''}`,
-    },
-    ...(movable ? openingsFaq : []),
-  ];
+  const the = capitalize(escapeHtml(bridgeWithArticle(b.name)));
+  const water = b.water ? ` ${w.under} ${escapeHtml(waterWithArticle(b.water))}` : '';
+  const prov = b.prov ? ` (${escapeHtml(b.prov)})` : '';
+  const opens = movable ? ' Het is een beweegbare brug: gaat hij open voor de scheepvaart, dan staat het verkeer erover stil.' : '';
+  return `<p>${the} ligt in de ${linked(b.road, links.roadHref)}${water}${bridgePlace(b, links)}${prov}.${opens}</p>
+<p>Werk vlak voor en na de ${w.noun} telt mee: alle meldingen op de ${escapeHtml(b.road)} binnen ${radiusText(radiusKm)} van de ${w.noun}, en meldingen die de ${w.noun} bij naam noemen.</p>`;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -238,14 +210,13 @@ export function bridgesInPlace(model, page) {
 
 /**
  * The extra variables of a road bridge's page (templates/bridge.html `isRoadBridge`). `snap` is
- * the build's snapshot (snapshot.mjs) or null.
+ * the build's snapshot (snapshot.mjs) or null, `links` the pages of its road, place and gemeente.
  */
-export function roadBridgeVars(model, page, { variant, snap, href, roadEntry }) {
+export function roadBridgeVars(model, page, { variant, snap, href, roadEntry, links }) {
   const b = page.entity;
   const extras = model.index.bridgeExtras;
   const movable = isMovableBridge(b);
   const aliases = bridgeAliases(b, extras);
-  const radiusKm = bridgeRadiusKm(b, extras);
   const the = bridgeWithArticle(b.name);
   const gem = b.gemeente ? model.index.gemeenteByName.get(b.gemeente.toLowerCase()) : null;
   const openings = snap?.openingsHtml ?? '';
@@ -263,15 +234,14 @@ export function roadBridgeVars(model, page, { variant, snap, href, roadEntry }) 
     theName: the,
     hasAliases: aliases.length > 0,
     aliasText: joinDutch(aliases),
-    intro: roadBridgeIntro(b, movable),
-    scopeHtml: roadBridgeScope(b, radiusKm),
+    intro: roadBridgeIntro(b, { radiusKm: bridgeRadiusKm(b, extras), movable, links }),
     hasSnapshot: Boolean(snap?.answerHtml),
     snapshotAnswer: snap?.answerHtml ?? '',
+    snapshotAgenda: snap?.agendaHtml ?? '',
     snapshotList: snap?.listHtml ?? '',
     hasOpeningsSnapshot: openings !== '',
     snapshotOpenings: openings,
     emptyHtml: `<p><strong>Geen meldingen voor ${escapeHtml(the)}.</strong> Op dit moment zijn er bij NDW geen actuele of geplande werkzaamheden, afsluitingen of files ${crossingWords(b).on} de ${crossingWords(b).noun} of op de ${escapeHtml(b.road)} vlak ervoor en erna bekend. Kijk op <a href="${escapeHtml(href)}">de kaart</a> voor de omgeving.</p>`,
-    radiusKm,
     aliases,
   };
 }

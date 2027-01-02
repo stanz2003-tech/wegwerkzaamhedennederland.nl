@@ -23,6 +23,8 @@ export const SEVERITY = Object.freeze({
   highest: 4,
 });
 
+/** What comes and goes within the hour; the site has the same list (web/src/data/types.ts `PASSING_CATEGORIES`). */
+export const LIVE_CATS = new Set(['file', 'incident', 'brug']);
 export const CLOSURE_TYPES = new Set(['roadClosed', 'carriagewayClosures']);
 const INCIDENT_TYPES = new Set(['Accident', 'VehicleObstruction', 'GeneralObstruction', 'EnvironmentalObstruction']);
 const WORK_PARENT_TYPES = new Set(['MaintenanceWorks', 'ConstructionWorks']);
@@ -46,6 +48,9 @@ export const KNOWN_TYPES = new Set([
   'GeneralObstruction',
   'EnvironmentalObstruction',
 ]);
+
+/** What a road crew puts on the road to warn for its works; the whole text of the "obstruction" says so. */
+const ROAD_CREW_VEHICLE_RE = /^\s*(?:pijlwagen|botsabsorber|voorwaarschuwing|chevron)\s*$/i;
 
 /** Records that only describe consequences and never carry the main story. */
 const SECONDARY_TYPES = new Set(['ReroutingManagement', 'SpeedManagement', 'RoadOrCarriagewayOrLaneManagement', 'GeneralNetworkManagement']);
@@ -93,7 +98,7 @@ export function classify(situation, role) {
     // "other" says nothing; fall back to the record type (accident, vehicleObstruction …)
     const specific = incident.accident ?? incident.vehObs ?? incident.obstruction ?? incident.envObs;
     const sub = specific && specific !== 'other' ? specific : lowerFirst(incident.type);
-    return { cat: 'incident', sub, sev, closed, unknown };
+    return { cat: 'incident', sub: isRoadCrewVehicle(incident) ? 'roadCrewVehicle' : sub, sev, closed, unknown };
   }
 
   const bridge = recs.find((r) => r.gnm === 'bridgeSwingInOperation');
@@ -116,6 +121,11 @@ export function classify(situation, role) {
   }
 
   return { cat: 'overig', sub: otherSub(recs, main), sev, closed, unknown };
+}
+
+/** @param {import('./parse.js').SituationRecord} record */
+function isRoadCrewVehicle({ type, comments }) {
+  return type === 'VehicleObstruction' && (comments ?? []).some(({ text }) => ROAD_CREW_VEHICLE_RE.test(text));
 }
 
 /**

@@ -28,9 +28,7 @@
     </div>
   </header>
 
-  <section class="entity-forecast" id="entity-forecast" {{#if hasSnapshot}}data-reserve{{else}}data-pending{{/if}} aria-label="Kan ik door {{name}}?">{{#if hasSnapshot}}<div class="forecast__answer forecast-snapshot">{{{snapshotAnswer}}}</div>{{else}}<div class="forecast-pending" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only">Het antwoord wordt geladen.</p>{{/if}}</section>
-
-  {{#if weekendA}}<p class="weekend-line"><strong class="weekend-line__q">{{weekendQ}}</strong> <span data-weekend-answer>{{weekendA}}</span> <a class="weekend-line__link" href="/dit-weekend/">Alle afsluitingen dit weekend</a></p>{{/if}}
+  <section class="entity-forecast" id="entity-forecast" {{#if hasSnapshot}}data-reserve{{else}}data-pending{{/if}} aria-label="Kan ik door {{name}}?">{{#if hasSnapshot}}<div class="forecast__answer forecast-snapshot">{{{snapshotAnswer}}}</div><div class="agenda">{{{snapshotAgenda}}}</div>{{else}}<div class="forecast-pending" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only">Het antwoord wordt geladen.</p>{{/if}}</section>
 
   {{#if hasQuickLinks}}<nav class="quick-links" aria-labelledby="quick-links-title">
     <p class="quick-links__label" id="quick-links-title">{{quickLinksTitle}}</p>
@@ -55,41 +53,13 @@
     <div id="entity-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
   </section>
 
-  {{#if hasQuestions}}<section class="road-questions" id="road-questions" aria-labelledby="rq-title">
-    <h2 class="road-questions__title" id="rq-title">Is er iets dicht in {{#if isGemeente}}de gemeente {{/if}}{{name}}?</h2>
-    <div id="road-questions-body">{{{questionsHtml}}}</div>
-  </section>{{/if}}
-
-  {{{factsHtml}}}
-
-  {{#if hasClosedStreets}}<nav class="closed-streets" aria-labelledby="closed-streets-title">
-    <h2 class="closed-streets__title" id="closed-streets-title">{{closedStreetsTitle}}</h2>
-    <p class="closed-streets__note">Een maand of langer dicht voor auto's. Elke straat heeft een eigen pagina: tot wanneer ze dicht is en hoe je omrijdt.</p>
-    <ul class="chips">
-      {{#each closedStreets}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
-      {{/each}}
-    </ul>
-    {{#if hasClosedStreetsMore}}<p class="closed-streets__note">En nog {{closedStreetsMore}} straten: kijk op de pagina van de plaats zelf.</p>{{/if}}
-  </nav>{{/if}}
-
   <div class="ad-slot ad-slot--article" data-ad-slot="article" aria-hidden="true"></div>
 
   <article class="prose prose--entity">
-    <div class="prose__body">
     <section class="entity-about" aria-labelledby="over-title">
       <h2 id="over-title">Over {{#if isGemeente}}de gemeente {{/if}}{{name}}</h2>
       <div class="entity-about__intro">{{{intro}}}</div>
-    </section>
-    <p>Wat <strong>weg dicht</strong>, <strong>dicht in één richting</strong> en <strong>doorrijden mogelijk</strong> betekenen en hoe je een melding leest, staat in de <a href="/uitleg/meldingen-lezen/">uitleg</a>; hoe je het best omrijdt, in <a href="/uitleg/omrijden/">omrijden bij een afsluiting</a>. Waarom een afsluiting soms niet op de kaart staat, lees je bij de <a href="/veelgestelde-vragen/">veelgestelde vragen</a>.</p>
-    </div>
-
-    <section class="faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">Veelgestelde vragen over {{#if isGemeente}}de gemeente {{/if}}{{name}}</h2>
-      {{#each faq}}<details class="faq__item">
-        <summary>{{q}}</summary>
-        <div class="faq__answer"><p>{{{a}}}</p></div>
-      </details>
-      {{/each}}
+      <p class="entity-about__help"><a href="/uitleg/meldingen-lezen/">Zo lees je een melding</a> · <a href="/uitleg/omrijden/">Omrijden bij een afsluiting</a> · <a href="/veelgestelde-vragen/">Veelgestelde vragen</a></p>
     </section>
   </article>
 
@@ -115,7 +85,7 @@
       {{#each relatedPlaces}}<li><a class="chip" href="{{href}}">{{name}}</a></li>
       {{/each}}
     </ul>{{/if}}
-    <p class="related__more"><a href="/plaatsen/">Alle plaatsen en gemeenten</a> · <a href="/wegen/">wegen</a> · <a href="/afsluitingen/">actuele afsluitingen</a></p>
+    <p class="related__more"><a href="/plaatsen/">Alle plaatsen en gemeenten</a> · <a href="/wegen/">wegen</a> · <a href="/afsluitingen/">actuele afsluitingen</a> · <a href="/dit-weekend/">dit weekend</a></p>
   </section>
 </main>
 <!-- @footer -->

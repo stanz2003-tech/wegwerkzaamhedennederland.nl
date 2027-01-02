@@ -48,7 +48,7 @@ describe('tunnel pages', () => {
     assert.equal(titleOf(page), 'Coentunnel (A10): afsluitingen en werk');
     assert.match(page, /<h1>Coentunnel<\/h1>/);
     assert.match(page, /aria-label="Kan ik door de Coentunnel\?"/);
-    assert.match(descriptionOf(page), /^Kan ik door de Coentunnel \(A10\)\?/);
+    assert.match(descriptionOf(page), /^Is de Coentunnel \(A10\) dicht\?/);
     assert.match(page, /data-crossing="tunnel"/);
     assert.match(page, /data-road="A10" data-road-type="A" data-road-slug="a10"/);
     const hero = heroOf(page);
@@ -56,7 +56,8 @@ describe('tunnel pages', () => {
     assert.match(hero, /badge--tunnel/);
     assert.doesNotMatch(hero, /brug|Vaarweg/i, 'no bridge words in the head of a tunnel page');
     assert.match(page, /Werk vlak voor en na de tunnel telt mee: alle meldingen op de A10 binnen [\d,]+ km van de tunnel/);
-    assert.match(page, /Is de Coentunnel dicht\?/);
+    assert.match(page, /De Coentunnel ligt in de <a href="\/weg\/a10\/">A10<\/a> onder het IJ, in de gemeente <a href="\/gemeente\/amsterdam\/">Amsterdam<\/a> \(Noord-Holland\)\./);
+    assert.doesNotMatch(page, /class="faq/, 'no question that the card already answers');
     assert.doesNotMatch(page, /id="bridge-openings-block"/, 'a tunnel never opens for ships');
   });
 
@@ -79,6 +80,8 @@ describe('tunnel pages', () => {
       if (extra.radiusKm) assert.ok(extra.radiusKm > 1.2 && extra.radiusKm <= 4, slug);
     }
     assert.match(html('/tunnel/westerscheldetunnel/'), /binnen 4 km van de tunnel/);
+    // "tunnel terneuzen dicht" is searched more often than the tunnel's own name (Search Console, December 2026).
+    assert.match(html('/tunnel/westerscheldetunnel/'), /Ook bekend als tunnel Terneuzen</);
     assert.match(html('/tunnel/koning-willem-alexandertunnel/'), /Ook bekend als KWA-tunnel/);
   });
 
@@ -111,6 +114,12 @@ describe('tunnel words in the shared code', () => {
     assert.equal(bridgeSelect.textNamesBridge('Verkeer wordt omgeleid via de Velsertunnel', terms), false);
     assert.equal(bridgeSelect.textNamesBridge('Velsertunnel afgesloten, verkeer via de Wijkertunnel', terms), true);
     assert.equal(bridgeSelect.textNamesBridge('Via pont Velsen. Velsertunnel richting Beverwijk dicht', terms), true, 'a second, real mention still counts');
+    // September 2026, 7 km from the Coentunnel on the same A10: the Zeeburgertunnel was shut.
+    const coen = ['coentunnel'];
+    assert.equal(bridgeSelect.textNamesBridge('A10 Zeeburgertunnel Oostbuis dicht, verkeer wordt omgeleid via de ring A10/Coentunnel', coen), false);
+    assert.equal(bridgeSelect.textNamesBridge('Verkeer via de A8 en de Coentunnel richting Zaandam', coen), false);
+    assert.equal(bridgeSelect.textNamesBridge('Omleiding via de A8, Coentunnel afgesloten', coen), true, 'the next clause is about the tunnel itself');
+    assert.equal(bridgeSelect.textNamesBridge('Via de A8 Coentunnel dicht', coen), true, 'shut, whatever comes before it');
     const velsertunnel = bridgeSelect.bridgeProfile({ slug: 'velsertunnel', name: 'Velsertunnel', road: 'A22', lon: 4.65397, lat: 52.46355 });
     const lockRoad = {
       f: { type: 'Feature', geometry: { type: 'LineString', coordinates: [[4.60546, 52.4692], [4.60401, 52.46627]] }, properties: { id: 'NDW03_605995_c2119', title: 'Middensluisweg, IJmuiden', roadType: 'lokaal' } },

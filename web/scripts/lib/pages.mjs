@@ -12,21 +12,22 @@ import { escapeHtml, protectEmails } from './render.mjs';
 import { isThinPage, normalizeName } from './activity.mjs';
 import { decideThin } from './index-state.mjs';
 import { loadLists, nearestByCentroid, nearestRoads } from './lists.mjs';
+import { loadPageNotices, noticeHtml } from './page-notices.mjs';
 import { renderBruggenList, renderPlaatsenList, renderWegenList } from './fragments.mjs';
 import { placesAlongRoad, roadPlacesFor, roadsThroughPlace } from './road-places.mjs';
 import { MAX_QUICK_ROADS, placeQuickLinks, roadQuickLinks } from './quick-links.mjs';
 import { provinceContext, provinceHref, provinceLabel, provinceRoutes, provincesFrom, renderProvinceNav } from './province-pages.mjs';
-import { streetContext, streetIndex, streetLinks, streetRoutes } from './street-pages.mjs';
+import { streetContext, streetRoutes, streetsByPlace } from './street-pages.mjs';
 import { MAX_REDIRECT_LINES, capStreetRedirects, decideStreetRedirects, streetRedirectTarget } from './street-redirects.mjs';
 import {
-  alwaysIndexedBridge, bridgesInPlace, bridgesOnRoad, crossingHref, isRoadBridge, isTunnel, loadBridgeExtras, roadBridgeDescription, roadBridgeFaq, roadBridgeTitle, roadBridgeVars,
+  alwaysIndexedBridge, bridgesInPlace, bridgesOnRoad, crossingHref, isRoadBridge, isTunnel, loadBridgeExtras, roadBridgeDescription, roadBridgeTitle, roadBridgeVars,
 } from './bridge-pages.mjs';
 import {
   PLANNING_REFRESH_MINUTES,
   bridgeDescription, bridgeFaq, bridgeIntro, bridgeTitle, bridgeVariants,
   clampText, fmtDate, fmtDateTime, hasSameNameKern, mapHref,
-  placeDescription, placeFaq, placeHeading, placeIntro, placeTitle, publisherVars,
-  roadDescription, roadFaq, roadIntro, roadKind, roadTitle, todayLabel, waterWithArticle, weekendLabel, weekendListDescription, weekendListTitle,
+  placeDescription, placeHeading, placeIntro, placeTitle, publisherVars,
+  roadDescription, roadIntro, roadKind, roadTitle, todayLabel, waterWithArticle, weekendLabel, weekendListDescription, weekendListTitle,
 } from './text.mjs';
 
 export const PAGE_TYPES = ['road', 'place', 'province', 'bridge', 'street', 'list', 'static'];
@@ -235,16 +236,15 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
   };
 
   // Which roads run through which places (road-places.mjs): worked out on first use, once per process.
-  const streetsBy = streetIndex(streets);
   const roadPlaces = () => roadPlacesFor({ dir: join(webRoot, 'public', 'road-lines'), roads: lists.roads, woonplaatsen: lists.woonplaatsen, warn });
 
   return {
-    site, now, buildIso: now.toISOString(), lists, content, pages, counts, redirects, lastActive, streetMemory: ended.memory, snapshotFor,
+    site, now, buildIso: now.toISOString(), lists, content, pages, counts, redirects, lastActive, streetMemory: ended.memory, snapshotFor, notices: loadPageNotices(webRoot, warn),
     byPath: new Map(pages.map((p) => [p.path, p])),
     index: {
       woonplaatsenByGemeente, woonplaatsBySlug: new Map(lists.woonplaatsen.map((w) => [w.slug, w])), gemeenteByCode, gemeenteByName, roadBySlug, roadByNumber,
       bridgesByGemeente, bridgesByProv, bridgeVariants: bridgeVariants(lists.bridges), bridgeExtras, merged, roadPlaces, provinces,
-      streetsByGemeente: streetsBy.byGemeente, streetsByPlace: streetsBy.byPlace,
+      streetsByPlace: streetsByPlace(streets), streetHrefs: new Set(streetPages.map((p) => p.path)),
     },
     warn,
   };
@@ -418,37 +418,28 @@ function baseContext(model, page, { title, description, crumbs, current, ogType 
     year: new Date(model.buildIso).getFullYear(),
     refreshMinutes: site.refreshMinutes ?? 5,
     planningMinutes: site.planningRefreshMinutes ?? PLANNING_REFRESH_MINUTES,
+    /** What the data does not say (page-notices.mjs), above the answer of a road, bridge or tunnel page. */
+    notice: noticeHtml(model.notices, page.path, model.buildIso),
   };
 }
 
 /** Server-visible content of a road or place page (snapshot.mjs); empty fields without one. */
 function snapshotVars(model, page, mapHrefValue) {
-  return snapshotVarsOf(model.snapshotFor ? model.snapshotFor(page, { mapHref: mapHrefValue }) : null);
+  return snapshotVarsOf(model.snapshotFor ? model.snapshotFor(page, { mapHref: mapHrefValue, streetHrefs: model.index.streetHrefs }) : null);
 }
 
 /** The template fields of a snapshot; of `null` the empty ones. */
 function snapshotVarsOf(snap) {
   return {
     hasSnapshot: Boolean(snap),
-    /** Meldingen now and in the next 30 days; null without data (then nothing is decided from it). */
+    /** Works, closures and events now and in the next 30 days; null without data (then nothing is decided from it). */
     snapshotCount: snap && Number.isFinite(snap.count) ? snap.count : null,
-    /** Works, closures and events among them: what lasts longer than a queue or a breakdown. */
-    snapshotLasting: snap && Number.isFinite(snap.lasting) ? snap.lasting : null,
     snapshotAnswer: snap?.answerHtml ?? '',
+    /** Today, tomorrow, the weekend and what follows (ui/agenda-block.ts), under the answer. */
+    snapshotAgenda: snap?.agendaHtml ?? '',
     snapshotList: snap?.listHtml ?? '',
-    hasQuestions: Boolean(snap?.questionsHtml),
-    questionsHtml: snap?.questionsHtml ?? '',
-    /** "Wat er speelt": the main closures with what, when, delay, detour and who (melding-facts.mjs). */
-    factsHtml: snap?.factsHtml ?? '',
-    /** The page's own numbers for its intro, in place of the general sentence (melding-facts.mjs summaryHtml). */
-    summaryHtml: snap?.summaryHtml ?? '',
-    /** "Is de A2 dit weekend dicht?" and its answer, for the line under the answer card; '' without data. */
-    weekendQ: snap?.weekend?.q ?? '',
-    weekendA: snap?.weekend?.a ?? '',
-    /** Who reported this page's meldingen, with the moment of the data (roadFaq / placeFaq); null without data. */
-    faqData: snap ? { authorities: snap.authorities ?? [], asOf: snap.asOf ?? '', count: Number.isFinite(snap.count) ? snap.count : null } : null,
-    /** Today's answer on a road page, for its meta description (text.mjs roadDescription); null without data. */
-    descriptionData: snap ? { todayAnswer: snap.todayAnswer ?? '', count: Number.isFinite(snap.count) ? snap.count : null, asOf: snap.asOf ?? '' } : null,
+    /** The closures its meta description may name (text.mjs closuresDescription). */
+    lastingClosures: snap?.closures,
   };
 }
 
@@ -481,7 +472,7 @@ function roadContext(model, page) {
     emptyHtml: emptyHtml(`Geen meldingen voor de ${r.road}.`, 'Op dit moment zijn er bij NDW geen actuele of geplande werkzaamheden, afsluitingen of files op deze weg bekend.', href),
     ...baseContext(model, page, {
       title: roadTitle(r),
-      description: roadDescription(r, snapVars.descriptionData),
+      description: roadDescription(r, snapVars.lastingClosures),
       crumbs,
       current: `Wegwerkzaamheden ${r.road}`,
       ogType: 'article',
@@ -490,7 +481,7 @@ function roadContext(model, page) {
     // (AdSense: no ads on screens without publisher content). A queue or a broken-down vehicle alone
     // does not count: it is gone within the hour, and on 2026-11-12 one stale incident switched ads
     // on for three N-road pages that had nothing else. Without a snapshot the index decides (quiet).
-    adsOff: snapVars.snapshotLasting === null ? page.quiet === true : snapVars.snapshotLasting === 0,
+    adsOff: snapVars.snapshotCount === null ? page.quiet === true : snapVars.snapshotCount === 0,
     road: r.road,
     slug: r.slug,
     roadType: r.type,
@@ -500,8 +491,7 @@ function roadContext(model, page) {
     lat: r.lat,
     bbox,
     heading: `Wegwerkzaamheden ${r.road}`,
-    intro: roadIntro(r, snapVars.summaryHtml),
-    faq: roadFaq(r, snapVars.faqData),
+    intro: roadIntro(r),
     related,
     hasRelated: related.length > 0,
     quickLinks,
@@ -558,7 +548,6 @@ function placeContext(model, page) {
   const ownPlaces = isGemeente ? (model.index.woonplaatsenByGemeente.get(p.code) ?? []) : [];
   const naming = { sameNameKern: isGemeente && hasSameNameKern(p, ownPlaces) };
   const placeSnap = snapshotVars(model, page, href);
-  const closedStreets = streetLinks(model, page);
   return {
     ...placeSnap,
     emptyHtml: emptyHtml(
@@ -569,7 +558,7 @@ function placeContext(model, page) {
     ),
     ...baseContext(model, page, {
       title: placeTitle(p, kind, naming),
-      description: placeDescription(p, kind, naming),
+      description: placeDescription(p, kind, { ...naming, closures: placeSnap.lastingClosures }),
       crumbs,
       current: placeHeading(p, kind),
       ogType: 'article',
@@ -587,8 +576,7 @@ function placeContext(model, page) {
     lon: p.lon,
     lat: p.lat,
     zoom,
-    intro: placeIntro(p, kind, siblings, placeSnap.summaryHtml),
-    faq: placeFaq(p, kind, placeSnap.faqData),
+    intro: placeIntro(p, kind, siblings),
     quickLinks,
     hasQuickLinks: quickLinks.length > 0,
     quickLinksTitle: 'Ook in de buurt',
@@ -604,12 +592,6 @@ function placeContext(model, page) {
     placeBridges,
     hasPlaceBridges: placeBridges.length > 0,
     placeBridgesTitle: isGemeente ? `${crossingsTitle(placeBridges)} in de gemeente ${p.naam}` : `${crossingsTitle(placeBridges)} bij ${p.naam}`,
-    // Streets closed for 30 days or longer, each with a page of its own (street-pages.mjs).
-    closedStreets: closedStreets.links,
-    hasClosedStreets: closedStreets.links.length > 0,
-    closedStreetsTitle: `Langer afgesloten straten in ${isGemeente ? 'de gemeente ' : ''}${p.naam}`,
-    closedStreetsMore: closedStreets.total - closedStreets.links.length,
-    hasClosedStreetsMore: closedStreets.total > closedStreets.links.length,
     mapHref: href,
   };
 }
@@ -638,7 +620,7 @@ function bridgeContext(model, page) {
     ? [{ name: 'Kaart', href: '/' }, { name: 'Wegen', href: '/wegen/' }, { name: b.road, href: `/weg/${road.slug}/` }]
     : [{ name: 'Kaart', href: '/' }, { name: 'Bruggen', href: '/bruggen/' }];
   const href = mapHref(b.lon, b.lat, 14);
-  const snap = model.snapshotFor ? model.snapshotFor(page, { mapHref: href }) : null;
+  const snap = model.snapshotFor ? model.snapshotFor(page, { mapHref: href, streetHrefs: model.index.streetHrefs }) : null;
   // Its own openings answer "Wanneer gaat … open?" (text.mjs bridgeFaq); without data the general sentence.
   const faq = bridgeFaq(b, snap ? { opening: snap.opening ?? null, asOf: snap.asOf ?? '' } : null);
   const common = {
@@ -661,13 +643,14 @@ function bridgeContext(model, page) {
     mapHref: href,
   };
   if (isRoadBridge(b)) {
-    const vars = roadBridgeVars(model, page, { variant, snap, href, roadEntry: road });
+    const { roadHref, placeHref, gemeenteHref } = common;
+    const vars = roadBridgeVars(model, page, { variant, snap, href, roadEntry: road, links: { roadHref, placeHref, gemeenteHref } });
     return {
       ...common,
       ...vars,
       ...baseContext(model, page, {
         title: roadBridgeTitle(b, variant),
-        description: roadBridgeDescription(b, { variant, aliases: vars.aliases, headline: snap?.headline ?? '', asOf: snap?.asOf ?? '' }),
+        description: roadBridgeDescription(b, { variant, aliases: vars.aliases, closures: snap?.closures }),
         crumbs,
         current: vars.heading,
         ogType: 'article',
@@ -675,9 +658,11 @@ function bridgeContext(model, page) {
       // A bridge in a road shows the meldingen on and around it, like a road page: ads follow those,
       // not the openings. On 2026-11-12 the Merwedebrug page (29 meldingen, no openings) had ads off
       // while a page with one opening and nothing else had them on.
-      adsOff: snap && Number.isFinite(snap.lasting) ? snap.lasting === 0 : page.quiet === true,
-      kicker: [isTunnel(b) ? `Tunnel in de ${b.road}` : `Brug in de ${b.road}`, b.water ? (isTunnel(b) ? `onder ${waterWithArticle(b.water)}` : `over ${b.water}`) : '', variant ? variant.charAt(0).toUpperCase() + variant.slice(1) : '', b.prov ?? ''].filter(Boolean).join(' · '),
-      faq: roadBridgeFaq(b, { radiusKm: vars.radiusKm, roadHref: common.roadHref, openingsFaq: faq }),
+      adsOff: snap && Number.isFinite(snap.count) ? snap.count === 0 : page.quiet === true,
+      kicker: [`${isTunnel(b) ? 'Tunnel' : 'Brug'} in de ${b.road}`, b.water ? `${isTunnel(b) ? 'onder' : 'over'} ${waterWithArticle(b.water)}` : '', variant ? variant.charAt(0).toUpperCase() + variant.slice(1) : '', b.prov ?? ''].filter(Boolean).join(' · '),
+      // The card answers "is hij dicht?"; only when a bridge opens for ships is a question left.
+      hasFaq: vars.isMovable,
+      faq: vars.isMovable ? faq : [],
     };
   }
   return {
@@ -701,6 +686,7 @@ function bridgeContext(model, page) {
       b.prov ?? '',
     ].filter(Boolean).join(' · '),
     intro: bridgeIntro(b),
+    hasFaq: true,
     faq,
   };
 }

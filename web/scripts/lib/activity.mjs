@@ -11,7 +11,8 @@
  * of the 550 N-road pages had nothing to report and were about 90% the same text. A road page is
  * now judged like a place page, on works, closures and events on that road. A-roads stay indexed
  * whatever happens (pages.mjs): "is er iets op de A28?" is a real question, also when the answer
- * is no. A data outage must never take pages out of Google, so nothing is thin without data (no
+ * is no. A bridge or tunnel in a road counts as active with a planned opening or with a closure on
+ * it that lasts (since 2026-12-25). A data outage must never take pages out of Google, so nothing is thin without data (no
  * DATA_BASE, a failed fetch), with an index that looks broken (too few rows, a failed planning
  * source), and no bridge is thin when the bridge source failed or listed no bridge at all. The
  * page model adds one more guard: if most gemeenten would be thin, the data is not believed
@@ -76,6 +77,7 @@ export function woonplaatsKey(gemeente, woonplaats) {
  * @property {Set<string>} woonplaatsen       `woonplaatsKey()`s with at least one lasting item
  * @property {Set<string>} roads              `roadKey()`s with at least one lasting item
  * @property {Set<string> | null} bridges     bridge ids open now or with a planned opening; null = unknown
+ * @property {((page: any) => boolean) | null} [closureOn]   whether a closure on this bridge lasts (snapshot.mjs createClosureCheck)
  */
 
 /** `meta.json` says whether a source failed in the run that wrote the files (pipeline.js). */
@@ -136,7 +138,7 @@ export function buildActivity({ index, bridges, meta }, { warn = console.warn } 
 }
 
 /**
- * True when the page would show no roadworks (road, place) or no openings (bridge) today.
+ * True when the page would show no roadworks (road, place) or no openings and no lasting closure (bridge) today.
  * @param {{ type: string, kind?: string, entity?: any }} page  a page from buildModel()
  * @param {Activity | null} activity
  */
@@ -146,7 +148,7 @@ export function isThinPage(page, activity) {
   if (page.type === 'place' && page.kind === 'woonplaats') {
     return !activity.woonplaatsen.has(woonplaatsKey(page.entity.gemeente ?? '', page.entity.naam));
   }
-  if (page.type === 'bridge') return activity.bridges !== null && !activity.bridges.has(page.entity.id);
+  if (page.type === 'bridge') return activity.bridges !== null && !activity.bridges.has(page.entity.id) && activity.closureOn?.(page) !== true;
   if (page.type === 'road') {
     // An entry that is not a road number (should not occur) is left alone rather than judged empty.
     const key = roadKey(page.entity?.road);

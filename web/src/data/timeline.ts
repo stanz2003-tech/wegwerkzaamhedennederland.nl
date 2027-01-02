@@ -11,6 +11,7 @@
  *
  * Pure; unit-tested in web/test/timeline.test.mjs.
  */
+import { perObject } from './lazy';
 import type { Impact, Vehicle } from './types';
 
 export interface TimeSegment {
@@ -43,11 +44,9 @@ function rankOf(imp: Impact): number {
   return i < 0 ? IMPACT_ORDER.length : i;
 }
 
-/** Validated, sorted segments; [] when there is no (usable) timeline. */
-export function parseTimeline(tl: unknown): TimeSegment[] {
-  if (!Array.isArray(tl)) return [];
+const readTimeline = perObject((tl: readonly unknown[]): readonly TimeSegment[] => {
   const out: TimeSegment[] = [];
-  for (const row of tl as unknown[]) {
+  for (const row of tl) {
     if (!Array.isArray(row) || row.length < 3) continue;
     const [s, e, imp, veh] = row as unknown[];
     if (typeof s !== 'string' || typeof e !== 'string' || !isImpact(imp)) continue;
@@ -57,6 +56,11 @@ export function parseTimeline(tl: unknown): TimeSegment[] {
     out.push({ start, end, imp, veh: cleanVehicles(veh) });
   }
   return out.sort((a, b) => a.start - b.start || a.end - b.end);
+});
+
+/** Validated, sorted segments; [] when there is no (usable) timeline. */
+export function parseTimeline(tl: unknown): readonly TimeSegment[] {
+  return Array.isArray(tl) ? readTimeline(tl) : [];
 }
 
 /** The stretch that covers `at` (start inclusive, end exclusive), or null in a gap. */
@@ -89,12 +93,12 @@ export function heavier(a: TimeSegment, b: TimeSegment): TimeSegment {
  * written as '' (the convention of `periods`): leaving it out made the item look inactive during
  * its last block, which is the one that runs on.
  */
-export function periodsFromTimeline(segments: readonly TimeSegment[]): [string, string][] {
+export const periodsFromTimeline: (segments: readonly TimeSegment[]) => readonly (readonly [string, string])[] = perObject((segments: readonly TimeSegment[]) => {
   const merged: { start: number; end: number }[] = [];
   for (const s of segments) {
     const last = merged[merged.length - 1];
     if (last && last.end === s.start) last.end = s.end;
     else merged.push({ start: s.start, end: s.end });
   }
-  return merged.map((p) => [new Date(p.start).toISOString(), Number.isFinite(p.end) ? new Date(p.end).toISOString() : '']);
-}
+  return merged.map((p) => [new Date(p.start).toISOString(), Number.isFinite(p.end) ? new Date(p.end).toISOString() : ''] as const);
+});

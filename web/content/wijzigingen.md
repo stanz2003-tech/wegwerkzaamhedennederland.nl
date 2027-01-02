@@ -6,20 +6,34 @@ description: Logboek van Wegwerk: nieuwe functies, verbeterde oordelen en herste
 heading: Wijzigingen
 kicker: Over deze site
 lead: Wegwerk wordt elke week beter. Hier staan de belangrijkste veranderingen, de nieuwste bovenaan. De verkeersgegevens zelf worden los daarvan elke {{refreshMinutes}} minuten (actueel beeld) en ongeveer elk kwartier (planning) vernieuwd; de pagina's per weg, plaats en brug twee keer per dag.
-updated: 2026-12-25
+updated: 2027-01-02
 ---
+
+## Januari 2027
+
+**2 januari** — De pagina's van wegen, plaatsen, bruggen en tunnels zijn **korter en beginnen met het antwoord**. Bovenaan staat wat er nu dicht is, waar en tot wanneer. Daaronder zie je in een paar regels wat er vandaag, morgen, dit weekend en later dichtgaat. In de lijst staan afsluitingen voorop: **tik op een regel** en je ziet de richting, de omleiding en wie het gemeld heeft, zonder naar de kaart te gaan. Heeft een straat een eigen pagina, dan staat de link daar ook. Werk waarbij je kunt doorrijden, staat onderaan, ingeklapt als het er veel zijn.
+
+**2 januari** — Staat een **brug open voor de scheepvaart**, dan zie je dat nu ook op de pagina van de weg waar hij in ligt, met de naam erbij. Bij de [Steekterbrug](/brug/steekterbrug/) in de N207 telde een afgesloten zijstraat mee als een dichte brug; dat is hersteld.
+
+**2 januari** — Door de [Westerscheldetunnel](/tunnel/westerscheldetunnel/) mag je van 11 januari tot half mei alleen met een ontheffing. Dat staat nu boven aan de pagina, met een link naar de aanvraag.
+
+**2 januari** — Een spitsstrook die gewoon open is, staat niet meer als hinder op de site. Een omleiding van maar een paar meter, of een die helemaal over de afgesloten weg loopt, laten we weg.
+
+**2 januari** — Sluiten twee verschillende meldingen samen beide kanten van een weg af, dan zegt het antwoord bovenaan de pagina niet meer "in één richting". En bij [files](/files/) staan nu ook de ongevallen, pechgevallen en obstakels van dit moment.
 
 ## December 2026
 
-**25 december** — De [A7 over de Afsluitdijk](/weg/a7/) stond ten onrechte op dicht. Bij werk van weken zet Rijkswaterstaat de rijbaan soms op afgesloten, terwijl het verkeer over verlegde rijstroken doorrijdt. Wegwerk herkent dat nu, ook op de A15 en de A67, en legt het uit bij de melding.
+**25 december** — De [A7 over de Afsluitdijk](/weg/a7/) stond ten onrechte op dicht. Bij werk van weken zet Rijkswaterstaat de rijbaan soms op afgesloten, terwijl het verkeer over verlegde rijstroken doorrijdt. Wegwerk herkent dat nu, ook op de A15, en legt het uit bij de melding.
 
 **25 december** — Zeven werken stonden op de site als "stilstaand verkeer", onder meer op de [A44](/weg/a44/) en de [A9](/weg/a9/). Dat waren geen files; ze staan er nu als werk of als dichte op- of afrit.
 
 **25 december** — Namen, telefoonnummers en mailadressen van medewerkers, die wegbeheerders soms in de omschrijving van een melding zetten, laten we nu zoveel mogelijk weg.
 
+**24 december** — Wegwerk kijkt preciezer naar **tot wanneer** een weg dicht is. Sluit een volgende afsluiting direct aan, dan noemt het antwoord die einddatum; gaat maar een deel van de weg eerder open, dan staat dat erbij. Een melding die voor een heel jaar is aangevraagd zonder dat de werktijden bekend zijn, staat nu als "gevolgen onduidelijk" in plaats van als dicht.
+
 **19 december** — Een straat krijgt nu pas een eigen pagina als ze **een maand of langer dicht is voor auto's** (was twee weken). Zo blijven de pagina's langer bestaan en vind je ze ook via Google terug. Is een afsluiting voorbij, dan kom je via het adres van de straatpagina voortaan op de pagina van de plaats, waar staat wat er nu speelt, in plaats van op een foutmelding.
 
-**19 december** — Een plaats met dezelfde naam als haar gemeente, zoals Utrecht, Amsterdam of Aalten, heeft geen aparte pagina meer naast die van de gemeente: beide lieten bijna dezelfde lijst zien. Wie de plaatspagina opent, komt nu op de [gemeentepagina](/gemeente/utrecht/), met alles van de plaats zelf en van de andere kernen erbij. Plaatsen als De Meern of Bredevoort houden hun eigen pagina. Verder kan een andere website onze pagina's niet meer binnen de eigen pagina tonen.
+**19 december** — Een plaats met dezelfde naam als haar gemeente, zoals Utrecht, Amsterdam of Aalten, heeft geen aparte pagina meer naast die van de gemeente: beide lieten bijna dezelfde lijst zien. Wie de plaatspagina opent, komt nu op de [gemeentepagina](/gemeente/utrecht/), met alles van de plaats zelf en van de andere kernen erbij. Plaatsen als De Meern of Bredevoort houden hun eigen pagina. Verder kan een andere website onze pagina's niet meer binnen de eigen pagina tonen (sinds 21 december weer wel).
 
 **15 december** — Het kaartje met het goedkoopste uur voor stroom onder de kaart van een weg of plaats is weer weg. Op de kaart staat de advertentie in een geopende melding nu verder van de knoppen, zodat je er niet per ongeluk op tikt als je "Route hiernaartoe" wilt.
 

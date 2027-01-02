@@ -7,8 +7,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createBridgeRoads } from './bridge-road.js';
 import { createBridgeBook, loadRegistry } from './bridges.js';
+import { markBothWays } from './both-ways-mark.js';
 import { raiseBothWayPairs } from './both-ways.js';
+import { LIVE_CATS } from './classify.js';
 import { annotateConsistency } from './consistency.js';
 import { createCorrections, loadCorrections } from './corrections.js';
 import { dedupeDoublePublications, spread } from './dedup.js';
@@ -34,10 +37,10 @@ const DEFAULT_WEGEN_PATH = fileURLToPath(new URL('../static/wegen.json', import.
  * fields, so it is not replayed on HTTP 304 — the feed is downloaded instead.
  * 2 = alternativeRoute captured as `detourLine` (contract v3).
  * 3 = every vehicleType of a forVehiclesWithCharacteristicsOf, not only the first (2026-10-16).
+ * 4 = a line of any length: one of more than 8,000 characters lost its end, also of a detour (2027-01-02).
  */
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 const CATEGORIES = ['werk', 'afsluiting', 'file', 'incident', 'brug', 'evenement', 'overig'];
-const LIVE_CATS = new Set(['file', 'incident', 'brug']);
 
 /**
  * @typedef {object} RunOptions
@@ -86,7 +89,8 @@ export async function runPipeline(options) {
     nowMs,
     log,
   });
-  const bridges = createBridgeBook({ registry: loadRegistry(options.registryPath), seenPath: join(cacheDir, 'bruggen-seen.json'), nowMs, vild });
+  const registry = loadRegistry(options.registryPath);
+  const bridges = createBridgeBook({ registry, seenPath: join(cacheDir, 'bruggen-seen.json'), nowMs, vild });
   const etags = readEtags(cacheDir);
 
   /** @type {import('./item.js').Item[]} */
@@ -147,7 +151,7 @@ export async function runPipeline(options) {
   const longClosures = openLongClosures(items, nowMs);
   if (longClosures.opened > 0) log.info('long closures with the traffic led past them', longClosures);
 
-  await geocodeItems(items, geocoder, nowMs);
+  await geocodeItems(items, geocoder, nowMs, createBridgeRoads({ registry }));
   await geocodeBridges(bridges, geocoder);
   await geocoder.flush();
   const bridgeEntries = bridges.build((lon, lat) => geocoder.cached(lon, lat));
@@ -188,6 +192,9 @@ export async function runPipeline(options) {
   // A correction whose melding changed no longer applies; it shows up in the report to be removed.
   if (corrected.expired.length > 0) consistency.counts['correctie-verlopen'] = corrected.expired.length;
   log.info('consistency check', { ...consistency.counts, corrected: corrected.applied.length, expired: corrected.expired });
+
+  // Needs the verdicts and the checks of every item; only adds `props.both`.
+  log.info('closed both ways', markBothWays(deduped.items, nowMs));
 
   const actueel = deduped.items.filter((i) => i.state === 'active' && !LIVE_CATS.has(i.cat));
   const live = deduped.items.filter((i) => LIVE_CATS.has(i.cat));
@@ -414,13 +421,14 @@ async function ingestSource(def, ctx) {
  * @param {import('./item.js').Item[]} items
  * @param {import('./geocode.js').Geocoder} geocoder
  * @param {number} nowMs
+ * @param {ReturnType<typeof createBridgeRoads>} bridgeRoads
  */
-async function geocodeItems(items, geocoder, nowMs) {
+async function geocodeItems(items, geocoder, nowMs, bridgeRoads) {
   const rank = (/** @type {import('./item.js').Item} */ i) => (LIVE_CATS.has(i.cat) ? 0 : i.state === 'active' ? 1 : 2);
   const ordered = [...items].sort((a, b) => rank(a) - rank(b));
   for (const item of ordered) {
     const geo = await geocoder.lookup(item.mid[0], item.mid[1], { live: LIVE_CATS.has(item.cat) });
-    finalizeItem(item, geo, nowMs);
+    finalizeItem(item, geo, nowMs, item.cat === 'brug' ? bridgeRoads.at(item.mid, item.raw.merged.ris) : undefined);
   }
 }
 

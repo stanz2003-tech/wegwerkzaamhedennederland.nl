@@ -14,6 +14,7 @@ import { crossingHref } from '../data/crossing';
 import { detourRoute } from '../data/detour';
 import type { BridgePage, EntityPages } from '../data/entity-pages';
 import { aheadWindow, closedBothWays, itemVerdict, type ForecastItem } from '../data/forecast';
+import { withoutContact } from '../data/safe-text';
 import { toMs } from '../data/time';
 import { OPEN_END_PHRASE, closesLaterPhrase, factAt, factPhrase, phraseAt, phraseIn } from '../data/time-phrase';
 import { parseTimeline, segmentAt } from '../data/timeline';
@@ -108,8 +109,9 @@ function impactRows(p: ItemProperties, d: ItemDetail | null): Row[] {
     push(ICONS.timer, 'Vertraging', delayLabel(d.delay, d.delaySec));
     push(ICONS.carFront, 'Filelengte', queueLabel(d.queueM));
     push(ICONS.route, 'Traject', directionLabel(d.dir, d.from, d.to));
-    // As filed: `p.veh` can come from a related melding, or from our own correction.
-    push(ICONS.truck, 'Geldt voor', vehiclesLabel(d.vehicles));
+    // As filed, also after our own correction. Only beside a verdict for some vehicles: without `veh` it is the
+    // list of a cycle path next to a closure that holds for everyone.
+    push(ICONS.truck, 'Geldt voor', p.veh ? vehiclesLabel(d.vehicles) : null);
     push(ICONS.construction, 'Soort werk', subLabel(d.works) ?? (d.works && !/^[a-z]+([A-Z][a-z]+)*$/.test(d.works) ? d.works : null));
   } else {
     push(ICONS.gauge, 'Maximumsnelheid', typeof p.spd === 'number' ? `${p.spd} km/u` : null);
@@ -126,6 +128,14 @@ function impactRows(p: ItemProperties, d: ItemDetail | null): Row[] {
   const prob = p.prob && p.prob !== 'certain' ? probabilityLabel(p.prob) : null;
   push(ICONS.info, 'Zekerheid', prob);
   return rows;
+}
+
+/** "Bron: Gemeente Utrecht · bijgewerkt do 24 dec 08:00"; a source that is only a code names nobody. */
+function sourceLine(p: ItemProperties, d: ItemDetail | null, now: number): string {
+  const source = sourceLabel(d?.src ?? p.src);
+  const updated = d?.upd ? `<time datetime="${esc(d.upd)}">${esc(fmtDayTimeYear(toMs(d.upd), now))}</time>` : '';
+  if (!source) return updated ? `<p>Bijgewerkt ${updated}</p>` : '';
+  return `<p>Bron: <strong>${esc(source)}</strong>${updated ? ` · bijgewerkt ${updated}` : ''}</p>`;
 }
 
 function routeUrl(center: [number, number] | null): string | null {
@@ -294,8 +304,9 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
   // An "overig" melding without a sub type or a description said only "OVERIG"; say that the
   // wegbeheerder gave no explanation instead of leaving the reader to guess (taal-7).
   const noDescription = d !== null && !desc && p.cat === 'overig' && !subLabel(p.sub);
-  // An open end is said once, in the "Wanneer" status line under the title (taal-7).
-  const bannerWhen = phrase && phrase !== OPEN_END_PHRASE ? [phrase] : [];
+  // An open end is said once, in the "Wanneer" status line under the title (taal-7); and this is the
+  // detail that the hint of a row points at.
+  const bannerWhen = phrase && phrase !== OPEN_END_PHRASE && phrase !== PERIOD_HINT ? [phrase] : [];
 
   // The pages about this road, place and road bridges, right under the title: the map is
   // where people click, the pages hold the day-by-day view and every other melding. The bridges
@@ -329,7 +340,7 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
         ${badge}
         <div>
           <p class="detail__cat" style="--cat-color: var(${meta.color})">${meta.icon}<span>${esc(kindLine(p, d, verdict, ref))}</span></p>
-          <h2 class="detail__title" id="detail-title">${esc(p.title)}</h2>
+          <h2 class="detail__title" id="detail-title">${esc(withoutContact(p.title))}</h2>
         </div>
       </header>
       ${pagesNav(pageLinks.top, p.id, p.cat)}
@@ -381,7 +392,7 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
       ${desc || noDescription ? `<section class="detail__section"><h3 class="detail__h">Toelichting</h3><p class="detail__desc">${esc(desc || NO_DESCRIPTION)}</p></section>` : ''}
       ${links.length ? `<div class="detail__actions">${links.join('')}</div>` : ''}
       <footer class="detail__source">
-        <p>Bron: <strong>${esc(sourceLabel(d?.src ?? p.src))}</strong>${d?.upd ? ` · bijgewerkt <time datetime="${esc(d.upd)}">${esc(fmtDayTimeYear(toMs(d.upd), now))}</time>` : ''}</p>
+        ${sourceLine(p, d, now)}
         <p class="detail__id">Melding ${esc(p.id)}${mergedIds.length ? ` (ook ${esc(mergedIds.join(', '))})` : ''}</p>
         ${merged ? `<p class="detail__merged">${esc(merged)}</p>` : ''}
       </footer>

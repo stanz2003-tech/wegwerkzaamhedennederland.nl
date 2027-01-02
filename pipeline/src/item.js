@@ -9,12 +9,12 @@
 import { classify } from './classify.js';
 import { gevolgOf } from './consistency.js';
 import { withoutContactDetails } from './contact.js';
-import { chooseDetour } from './detour.js';
+import { chooseDetour, leadsAround } from './detour.js';
 import { buildGeometry, midpoint, orientAlong } from './geometry.js';
 import { impactOf, labelClosesRoad, sideSubOf } from './impact.js';
 import { ledPast } from './long-closures.js';
 import { mergeSituation } from './merge.js';
-import { detectRoad } from './roads.js';
+import { detectRoad, roadTypeOf } from './roads.js';
 import { friendlySource, normalizeProvince } from './sources-friendly.js';
 import { isCalendarYear, toMinuteIso, windowState } from './time.js';
 import { activityUnion, buildTimeline } from './timeline.js';
@@ -111,8 +111,9 @@ export function buildItem(situation, role, ctx, filed) {
  * @param {Item} item
  * @param {import('./geocode.js').GeoEntry | undefined} geo
  * @param {number} nowMs
+ * @param {import('./bridge-road.js').BridgeInRoad=} bridge   of an opening: the numbered road it is in, and its name
  */
-export function finalizeItem(item, geo, nowMs) {
+export function finalizeItem(item, geo, nowMs, bridge) {
   const { cls, merged, alertC, source, filed } = item.raw;
   const gemeente = geo?.gemeente ?? item.raw.gemeente;
   const woonplaats = geo?.woonplaats;
@@ -120,13 +121,18 @@ export function finalizeItem(item, geo, nowMs) {
   const prov = provNorm?.name ?? geo?.prov ?? item.raw.prov;
   item.provCode = geo?.provCode ?? provNorm?.code ?? item.provCode;
 
-  const road = detectRoad({
+  const filedRoad = detectRoad({
     roadNr: merged.roadNr,
     vildRoad: alertC?.road,
     texts: [merged.comment, merged.desc, merged.causeDesc, merged.src],
-    street: geo?.straat,
+    // The nearest street is no proof that an open bridge lies in it: beside the Botlekbrug that is the
+    // "Rijksweg A15", which goes on through the tunnel. `bridge` has the road it does lie in.
+    street: cls.cat === 'brug' ? undefined : geo?.straat,
     publisher: source.src,
   });
+  // A location of its own that lies in a street is one too: the Lage Euvelgunnerbrug, 14 metres from the N7.
+  const isFiled = Boolean(filedRoad.road ?? alertC?.road);
+  const road = isFiled || !bridge?.road ? filedRoad : { road: bridge.road, roadType: roadTypeOf(bridge.road) };
 
   // The verdict needs the road type (A/N have two carriageways), which is only
   // known here: detectRoad() may rest on the geocoded street name.
@@ -160,7 +166,7 @@ export function finalizeItem(item, geo, nowMs) {
     causeDesc: withoutContactDetails(merged.causeDesc),
     road: road.road,
     roadName: alertC?.roadName,
-    from: alertC?.from,
+    from: alertC ? alertC.from : bridge?.name,
     to: alertC?.to,
     street: geo?.straat,
     place: woonplaats ?? gemeente,
@@ -224,7 +230,8 @@ export function finalizeItem(item, geo, nowMs) {
   // heaviest stretch alone: a lighter phase for all traffic must keep the item visible to everyone.
   const verdict = timeline.heaviest ? { imp: timeline.heaviest.imp, veh: timeline.veh } : { imp: impact.imp, veh: impact.veh };
   const periods = timeline.periods;
-  const detour = chooseDetour(merged.detourRoutes ?? [], verdict.veh);
+  const closedRoad = verdict.imp === 'dicht' || verdict.imp === 'rijbaan' ? item.geometry : undefined;
+  const detour = chooseDetour((merged.detourRoutes ?? []).filter((r) => leadsAround(r.line, closedRoad)), verdict.veh);
   item.props = compact({
     id: item.id,
     cat: cls.cat,

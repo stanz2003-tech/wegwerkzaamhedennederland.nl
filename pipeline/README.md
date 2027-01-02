@@ -34,6 +34,8 @@ bin/run.js                CLI: flags → runPipeline(), one summary line, exit c
     ├── src/output.js          writes every output file, hashes them, manifest last
     ├── src/slug.js            slugify(), identical to the frontend implementation
     ├── src/bridges.js         bridge registry lookup, naming rules, VILD merge, openings, seen ids
+    ├── src/bridge-road.js     road number and bridge name for an opening the feed gives none for
+    ├── src/both-ways-mark.js  which closures leave nobody through either way (`props.both`), for the words of the site
     ├── src/dedup.js           folds the RWS/Melvin double publication into one item
     ├── src/long-closures.js   carriageways filed as closed for weeks while the traffic is led past them
     ├── src/contact.js         names, phone numbers and addresses out of every published text
@@ -194,7 +196,7 @@ First match wins, per situation (`src/classify.js`, see `docs/onderzoek.md` §2.
 | # | Category | Condition | `sub` |
 |---|----------|-----------|-------|
 | 1 | `file` | an `AbnormalTraffic` record **and** the situation comes from `actueel_beeld`, and none of its measures is caused by roadworks | `abnormalTrafficType` (`stationaryTraffic`, `slowTraffic` …) |
-| 2 | `incident` | `Accident`, `VehicleObstruction`, `GeneralObstruction` or `EnvironmentalObstruction` | the specific type, or the record type when it is `other` |
+| 2 | `incident` | `Accident`, `VehicleObstruction`, `GeneralObstruction` or `EnvironmentalObstruction` | the specific type, or the record type when it is `other`; `roadCrewVehicle` for a vehicle the publisher calls "Pijlwagen", "Botsabsorber", "Voorwaarschuwing" or "Chevron": it guards road works and did not break down, so /files/ leaves it out |
 | 3 | `brug` | `generalNetworkManagementType = bridgeSwingInOperation` | `bridgeSwingInOperation` |
 | 4 | `evenement` | main record is `PublicEvent`, or any record has `causeType = publicEvent` | `publicEventType` |
 | 5 | `afsluiting` | any record closes a whole road or carriageway (`roadClosed`, `carriagewayClosures`) | that closure type |
@@ -226,8 +228,8 @@ parent with a `roadClosed` child is `dicht`), first match wins:
 |-------|------|
 | `dicht` | a `roadClosed` record; `carriagewayClosures` on a road that is **not** A or N (local streets and stadsroutes have one carriageway, so "rijbaan dicht" closes the street); or cat `brug` |
 | `rijbaan` | `carriagewayClosures` on an A- or N-road — one direction is closed, the other may be open |
-| `hinder` | `laneClosures`, `lanesDeviated`, `narrowLanes`, `useOfSpecifiedLanesOrCarriagewaysAllowed`, `hardShoulderRunningInOperation`, a `SpeedManagement` record or `temporarySpeedLimit`, `lanes.closed > 0`, cat `file` / `incident`, a delay band of `upToTenMinutes` or worse on a `werk` item |
-| `geen` | delay band `negligible` and none of the above; events without any traffic measure |
+| `hinder` | `laneClosures`, `lanesDeviated`, `narrowLanes`, `useOfSpecifiedLanesOrCarriagewaysAllowed`, a `SpeedManagement` record or `temporarySpeedLimit`, `lanes.closed > 0`, cat `file` / `incident`, a delay band of `upToTenMinutes` or worse on a `werk` item |
+| `geen` | delay band `negligible`, or an extra lane that is open (`hardShoulderRunningInOperation`, a spitsstrook; `hinder` until 2027-01-02), and none of the above; events without any traffic measure |
 | `onbekend` | nothing applies |
 
 Interpretation decisions that go beyond the literal list (all in the module
@@ -413,14 +415,17 @@ is only for others; when there is no such route, `ItemDetail.detourVeh` says
 whom the published one is for (`['bicycle']`). On 24 December 2026 that was
 the case for 109 of the 1,839 closures for cars with a route. A measure that
 leaves cars alone (`ItemProps.veh`, a cycle path) takes the route for its own
-traffic first.
+traffic first. A route that leads nobody around anything is left out (`leadsAround`,
+since 2 January 2027): shorter than 100 metres (82 of 2,478 on 25 December 2026), or
+over the closed road itself from end to end (36).
 
 The itinerary parts are concatenated, the lat-first `posList` is turned into
 `[lon, lat]`, and the line is clipped to the NL bbox, rounded to 5 decimals and
 reduced to at most 12 points — Douglas–Peucker with a doubling tolerance first, uniform thinning if
 a zigzag still does not fit; first and last point always survive. 5,337 of the
 13,713 items carry one (5,644 have detour text), 1,070 of them at the 12-point
-cap; the shards grow by 0.97 MB raw / 0.37 MB gzip (+20 % / +37 %). `PARSER_VERSION` in `src/pipeline.js` is bumped with this
+cap; the shards grow by 0.97 MB raw / 0.37 MB gzip (+20 % / +37 %). The source line may be of any length: until 2 January 2027
+one of more than 8,000 characters was cut off, and the detour ended somewhere halfway. `PARSER_VERSION` in `src/pipeline.js` is bumped with this
 kind of change, so a cached parse from an older parser is downloaded again
 instead of replayed on HTTP 304.
 
@@ -471,7 +476,13 @@ N-road of `wegen.json`: the main carriageway of that road in the NWB (PDOK WFS
 `nwbwegen:wegvakken`, CC0), selected on `wegnrHmp` (the number on the hectometre signs, so the
 A9 and the N9 stay apart) and `bstCode` HR/NRB/GRB/RB/MRB/TRB, chained end to end and simplified
 to 15 m (`src/road-lines.js`). The map draws it as a soft band in road mode. 576 of 595 roads,
-912 KB in all (2026-10-16); the 19 without a file are N-numbers the NWB no longer carries. Roads
+912 KB in all (2026-10-16); the 19 without a file are N-numbers the NWB no longer carries. Since
+2 January 2027 a run reads them as well (`src/bridge-road.js`): an open bridge within 15 m of a line gets
+that road number when the feed gives none, and the name of that bridge from `static/bruggen.json`
+("A29 · Haringvlietbrug"). Where the line has a gap (a stretch kept by a town, every s-road, the N15 over the
+Calandbrug) the number of the registry counts, and a bridge that its road runs past gets its name only: the
+A15 goes on through the tunnel beside the Botlekbrug. `"hand": true` in the registry keeps a name and a road,
+or no road, that were set by hand. Without the folder openings have no number of their own. Roads
 rarely change course: rerun it now and then; a full run (≈ 5 min) also removes stale files.
 
 ## Caches (`pipeline/cache/`)

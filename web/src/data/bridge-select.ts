@@ -1,8 +1,8 @@
 /**
  * Which meldingen count for "Kan ik over de Merwedebrug?": the item SELECTION of a road bridge's
- * page. The answer itself comes from the unchanged verdict / answer code (data/verdict.ts,
- * forecast.ts, answer.ts) over the items chosen here, so the only new decision is which items
- * touch the bridge.
+ * page. Whether a closure is on the bridge or on the road beside it, and what a melding says about
+ * the bridge in its own words, is in data/crossing-closure.ts. The answer over the items chosen
+ * here is made like that of a road (data/answer.ts).
  *
  * The site's promise is that it never says someone can pass when they cannot, so the rule leans
  * towards including: over-warning is acceptable, missing a closure on the bridge is not.
@@ -27,13 +27,19 @@
  *
  * Pure; unit-tested in web/test/bridge-select.test.mjs.
  */
+import type { AnswerSubject } from './answer';
 import { BRIDGE_EXTRAS, DEFAULT_BRIDGE_RADIUS_KM, type BridgeExtra } from './bridge-aliases';
 import { crossingKind } from './crossing';
+import { asOnCrossing, closedPathName, crossingSpot, hasOtherWayThrough } from './crossing-closure';
+import { distanceToGeometryKm } from './crossing-geometry';
 import { matchesRoad, roadKey } from './entity';
 import { normalizeText } from './filter';
 import type { ForecastItem } from './forecast';
+import { perObject } from './lazy';
 import { isRoadNumberName } from './street';
-import type { Category, ItemGeometry } from './types';
+import type { Category } from './types';
+
+export { distanceToGeometryKm };
 
 /** A name match on the same road beyond this distance is another bridge of that name. */
 export const NAME_MAX_KM = 15;
@@ -98,52 +104,6 @@ export function hasBridgeExtra(slug: string, extras: Readonly<Record<string, Bri
   return Object.prototype.hasOwnProperty.call(extras, slug);
 }
 
-/* --------------------------------- geometry -------------------------------- */
-
-const KM_PER_DEG_LAT = 110.574;
-const KM_PER_DEG_LON_EQ = 111.32;
-
-type Line = readonly (readonly number[])[];
-
-function linesOf(g: ItemGeometry): Line[] {
-  if (g.type === 'Point') return [[g.coordinates]];
-  if (g.type === 'LineString') return [g.coordinates];
-  return g.coordinates;
-}
-
-/**
- * Shortest distance in km from `point` to the geometry: to any segment of a line, so a line that
- * crosses the point is at 0 whatever its vertices. Infinity for a geometry without coordinates or
- * at 0,0 (an index row without a location). Flat projection around the point: exact enough for
- * the few kilometres that matter here.
- */
-export function distanceToGeometryKm(g: ItemGeometry, point: [number, number]): number {
-  const [lon0, lat0] = point;
-  const kx = KM_PER_DEG_LON_EQ * Math.cos((lat0 * Math.PI) / 180);
-  const xy = (c: readonly number[]): [number, number] | null => {
-    const lon = c[0];
-    const lat = c[1];
-    if (typeof lon !== 'number' || typeof lat !== 'number' || !Number.isFinite(lon) || !Number.isFinite(lat)) return null;
-    if (lon === 0 && lat === 0) return null;
-    return [(lon - lon0) * kx, (lat - lat0) * KM_PER_DEG_LAT];
-  };
-  let best = Number.POSITIVE_INFINITY;
-  for (const line of linesOf(g)) {
-    const pts = line.map(xy).filter((p): p is [number, number] => p !== null);
-    if (pts.length === 1) best = Math.min(best, Math.hypot(pts[0]?.[0] ?? 0, pts[0]?.[1] ?? 0));
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const a = pts[i] as [number, number];
-      const b = pts[i + 1] as [number, number];
-      const dx = b[0] - a[0];
-      const dy = b[1] - a[1];
-      const len2 = dx * dx + dy * dy;
-      const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / len2));
-      best = Math.min(best, Math.hypot(a[0] + t * dx, a[1] + t * dy));
-    }
-  }
-  return best;
-}
-
 /* ----------------------------------- text ---------------------------------- */
 
 /** The texts of a melding that can name a bridge: title, description, from and to. */
@@ -195,10 +155,18 @@ const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * page say "Dicht tot 2031".
  */
 const DETOUR_BEFORE = /(^|[^a-z0-9])via (de |het )?$/;
+/** "omgeleid via de ring a10/coentunnel": the way round has more than one part, in one clause. */
+const DETOUR_LIST_BEFORE = /(^|[^a-z0-9])via [^.,;:!?()]+$/;
+const SHUT_AFTER = /^[^.,;:!?()]*\b(dicht|afgesloten|gesloten|gestremd|afgezet|afsluiting)\b/;
+const CLAUSE_CHARS = 60;
+
+function isWayRound(before: string, after: string): boolean {
+  return DETOUR_BEFORE.test(before) || (DETOUR_LIST_BEFORE.test(before) && !SHUT_AFTER.test(after));
+}
 
 /**
  * True when the text names one of the terms; a term must start at a word ("merwedebruggen"
- * counts). A mention right after "via" does not count; another mention in the same text does.
+ * counts). A mention as the way round ("via …") does not count; another one in the same text does.
  */
 export function textNamesBridge(text: string, terms: readonly string[]): boolean {
   const hay = normalizeText(text).replace(/\s+/g, ' ');
@@ -206,7 +174,8 @@ export function textNamesBridge(text: string, terms: readonly string[]): boolean
     const re = new RegExp(`(^|[^a-z0-9])${escapeRe(t)}`, 'g');
     for (let m = re.exec(hay); m !== null; m = re.exec(hay)) {
       const start = m.index + (m[1] ?? '').length;
-      if (!DETOUR_BEFORE.test(hay.slice(Math.max(0, start - 12), start))) return true;
+      const end = start + t.length;
+      if (!isWayRound(hay.slice(Math.max(0, start - CLAUSE_CHARS), start), hay.slice(end, end + CLAUSE_CHARS))) return true;
     }
     return false;
   });
@@ -256,7 +225,10 @@ function localMatch(item: ForecastItem, profile: BridgeProfile, km: number): Bri
   return km <= profile.radiusKm && textNamesRoad(joinTexts([title, ...detailTexts(item)]), profile.road) ? 'afstand' : null;
 }
 
-/** The items that count for the bridge, in input order, each id once. */
+/**
+ * The items that count for the bridge, in input order, each id once. One whose own words close the
+ * bridge itself counts as a closure here, one about its cycle path not (data/crossing-closure.ts).
+ */
 export function selectBridgeItems<T extends ForecastItem>(items: readonly T[], profile: BridgeProfile): T[] {
   const seen = new Set<string>();
   const out: T[] = [];
@@ -264,14 +236,38 @@ export function selectBridgeItems<T extends ForecastItem>(items: readonly T[], p
     const id = it.f.properties.id;
     if (seen.has(id) || bridgeMatch(it, profile) === null) continue;
     seen.add(id);
-    out.push(it);
+    out.push(asOnCrossing(it, profile));
   }
   return out;
 }
 
-/** The answer subject of a bridge page: its road, so headlines read "Rijbaan dicht tussen …". */
-export function bridgeSubject(profile: BridgeProfile): { kind: 'road'; name: string } {
-  return { kind: 'road', name: profile.road ?? profile.name };
+/** What the reader calls it after the headline named it: "de brug", "de tunnel", "de sluis". */
+function crossingNoun(name: string): string {
+  if (crossingKind({ name }) === 'tunnel') return 'tunnel';
+  const core = coreBridgeName(name);
+  return /sluis$/i.test(core) && !/^brug\b/i.test(core) ? 'sluis' : 'brug';
+}
+
+/**
+ * The answer subject of a bridge page: its road, and the crossing itself, so the headline reads
+ * "Merwedebrug dicht" or "A27 dicht vlak bij de brug" (data/closed-ways.ts).
+ */
+export function bridgeSubject(profile: BridgeProfile): AnswerSubject {
+  const core = coreBridgeName(profile.name);
+  const noun = crossingNoun(profile.name);
+  return {
+    kind: 'road',
+    name: profile.road ?? profile.name,
+    crossing: {
+      // "Brug over de Schipbeek" is what it is over: the question above the headline names it.
+      name: /^brug over\b/i.test(core) ? 'Brug' : core,
+      on: `${noun === 'tunnel' ? 'in' : 'op'} de ${noun}`,
+      beside: `vlak bij de ${noun}`,
+      spotOf: perObject((item: ForecastItem) => crossingSpot(item, profile)),
+      isPart: perObject(hasOtherWayThrough),
+      pathOf: perObject(closedPathName),
+    },
+  };
 }
 
 /**

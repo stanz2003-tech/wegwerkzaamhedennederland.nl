@@ -73,7 +73,7 @@ test('hinder: a temporary speed limit alone, or verkeersregelaars (and01) → hi
 });
 
 test('hinder: every lane measure type that leaves the road passable', () => {
-  for (const type of ['laneClosures', 'lanesDeviated', 'narrowLanes', 'useOfSpecifiedLanesOrCarriagewaysAllowed', 'hardShoulderRunningInOperation']) {
+  for (const type of ['laneClosures', 'lanesDeviated', 'narrowLanes', 'useOfSpecifiedLanesOrCarriagewaysAllowed']) {
     assert.equal(impactOf([lane(type)], { cat: 'overig', roadType: 'A' }).imp, 'hinder', type);
   }
   // an unknown lane measure says nothing
@@ -101,6 +101,18 @@ test('geen: negligible delay without measures; events without any traffic measur
   // … but ten minutes or more is hinder, and so is a detour
   assert.equal(impactOf([{ type: 'PublicEvent' }], { cat: 'evenement', delay: 'betweenTenMinutesAndThirtyMinutes' }).imp, 'hinder');
   assert.equal(impactOf([{ type: 'PublicEvent' }, reroute()], { cat: 'evenement', delay: 'negligible' }).imp, 'hinder');
+});
+
+// 2026-12-25: Rijkswaterstaat leaves "spitsstrook open" in the live feed for weeks (41 at once, no end), and
+// each of them read as hindrance: the Spijkenisserbrug (N492) had "Doorrijden mogelijk" for a lane more than usual.
+test('geen: an extra lane that is open is no hindrance; anything beside it still counts', () => {
+  const extra = lane('hardShoulderRunningInOperation');
+  assert.deepEqual(impactOf([extra], { cat: 'overig', roadType: 'A' }), { imp: 'geen' });
+  assert.equal(impactOf([extra, lane('laneClosures')], { cat: 'overig', roadType: 'A' }).imp, 'hinder');
+  assert.deepEqual(impactOf([extra, speed(70)], { cat: 'overig', roadType: 'A', speed: 70 }), { imp: 'hinder', spd: 70 });
+  assert.equal(impactOf([extra], { cat: 'incident', roadType: 'A' }).imp, 'hinder');
+  assert.equal(impactOf([extra], { cat: 'overig', roadType: 'A', delay: 'betweenThirtyMinutesAndOneHour' }).imp, 'hinder');
+  assert.equal(impactOf([extra, lane('carriagewayClosures')], { cat: 'afsluiting', roadType: 'A' }).imp, 'rijbaan');
 });
 
 test('onbekend: nothing applies', () => {

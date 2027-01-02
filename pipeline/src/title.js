@@ -126,6 +126,7 @@ export const TYPE_LABELS = Object.freeze({
   brokenDownVehicle: 'Pechgeval',
   objectOnTheRoad: 'Voorwerp op de weg',
   vehicleObstruction: 'Voertuig op de weg',
+  roadCrewVehicle: 'Waarschuwingswagen van wegwerkers',
   generalObstruction: 'Obstakel op de weg',
   bridgeSwingInOperation: 'Brug open',
   resurfacingWork: 'Werkzaamheden aan het wegdek',

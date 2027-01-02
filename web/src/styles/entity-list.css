@@ -1,4 +1,5 @@
 @import './when.css';
+@import './entity-rows.css';
 
 /* entity-list.css — grouped item lists on the generated SEO pages (ui/entity-list.ts).
    Imported by the road, place and list page scripts; the app panel does not use these groups.
@@ -111,6 +112,51 @@
   min-width: 0;
 }
 
+/* ------------------------------------------------------------------ the coming days */
+/* "Wanneer is de A27 dicht?" in at most four lines (ui/agenda-block.ts): a list, not a card. It
+   stands between the answer and the day strip and must not shout over either. */
+.agenda { min-width: 0; }
+.agenda:empty { display: none; }
+
+.agenda__title {
+  margin: 0 0 var(--s-1);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.agenda__list { margin: 0; }
+
+.agenda__row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 0 var(--s-3);
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.agenda__row::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: 0.42em;
+  border-radius: 50%;
+  background: var(--row-color);
+}
+
+.agenda__row dt { font-weight: 600; }
+.agenda__row dd { grid-column: 2; margin: 0; color: var(--text); overflow-wrap: break-word; }
+.agenda__date { margin-left: 2px; font-weight: 400; color: var(--text-3); }
+
+/* 15.5rem holds the longest label on one line: "Vandaag t/m zondag do 31 dec – zo 3 jan". */
+@media (min-width: 640px) {
+  .agenda__row { grid-template-columns: 8px 15.5rem minmax(0, 1fr); }
+  .agenda__row dd { grid-column: 3; }
+}
+
 .forecast__label {
   font-family: var(--font-display);
   font-weight: 800;
@@ -121,31 +167,6 @@
 }
 
 .forecast__strip { display: grid; gap: var(--s-2); min-width: 0; }
-
-/* "Elke dag, de hele dag: rijbaan dicht bij Gorinchem (einde onbekend)" — named once instead of
-   making all fourteen cells look alike (vooruit-2). The swatch is the cells' top edge colour. */
-.forecast__constants {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  color: var(--text);
-}
-
-.forecast__constants[hidden] { display: none; }
-.forecast__constants li { display: flex; align-items: baseline; gap: var(--s-2); }
-.forecast__constants-more { color: var(--text-2); padding-left: calc(14px + var(--s-2)); }
-
-.forecast__swatch {
-  flex: none;
-  width: 14px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--edge-color);
-  transform: translateY(-3px);
-}
 
 .forecast__pick {
   display: grid;
@@ -195,15 +216,6 @@
 .forecast__day.is-on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); background: color-mix(in srgb, var(--vpill-color) 12%, var(--surface)); }
 .forecast__day:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* The every-day closure in its colour along the top: no cell reads calm while it applies. */
-.forecast__day.has-edge::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--edge-color);
-}
-
 .forecast__day-name {
   font-family: var(--font-display);
   font-weight: 800;
@@ -243,16 +255,6 @@
   background: repeating-linear-gradient(135deg, var(--border) 0 2px, transparent 2px 5px);
   box-shadow: none;
 }
-
-.forecast__day-line {
-  font-size: var(--text-xs);
-  line-height: 1.3;
-  color: var(--text-2);
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-
-.forecast__day-line[hidden] { display: none; }
 
 .forecast__datepick { max-width: 34rem; }
 

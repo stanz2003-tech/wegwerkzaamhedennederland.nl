@@ -92,6 +92,13 @@ describe('summarizePeriods', () => {
     assert.equal(summarizePeriods(mixed, BEFORE).kind, 'list');
   });
 
+  // 24 Dec 2026: a street shut on 4 of the 9 days read "ma–wo 09:30–15:30".
+  it('is a list when a week is skipped: "ma–wo" would name days that are not in it', () => {
+    const day = (d) => [`2026-09-${d}T07:30:00Z`, `2026-09-${d}T13:30:00Z`];
+    assert.equal(summarizePeriods(['14', '15', '16', '21', '22', '23'].map(day), BEFORE).kind, 'pattern');
+    assert.equal(summarizePeriods(['14', '15', '16', '28', '29', '30'].map(day), BEFORE).kind, 'list');
+  });
+
   it('does not call periods longer than a day a pattern', () => {
     const long = [
       ['2026-09-07T19:00:00Z', '2026-09-09T19:00:00Z'],
@@ -128,5 +135,15 @@ describe('summarizePeriods', () => {
     const summary = summarizePeriods(nights(5), now);
     assert.equal(summary.kind, 'pattern');
     assert.equal(summary.count, 5);
+  });
+});
+
+describe('dailyWord: is it night work?', () => {
+  it('"elke nacht" for hours through the night, "elke dag" for everything else', () => {
+    assert.equal(mod.dailyWord('21:00', '05:00'), 'elke nacht');
+    assert.equal(mod.dailyWord('00:00', '05:00'), 'elke nacht', 'after midnight is night too');
+    assert.equal(mod.dailyWord('07:00', '16:00'), 'elke dag');
+    assert.equal(mod.dailyWord('11:00', '00:00'), 'elke dag', 'an end at midnight belongs to the day');
+    assert.equal(mod.dailyWord('09:00', '02:00'), 'elke dag', 'most of it is not night');
   });
 });

@@ -30,7 +30,7 @@ import { buildActivity, loadLiveFiles } from './lib/activity.mjs';
 import { INDEX_STATE_FILE, loadIndexState, serializeIndexState } from './lib/index-state.mjs';
 import { decideLastmod, pageFingerprint } from './lib/lastmod.mjs';
 import { loadLists } from './lib/lists.mjs';
-import { createFingerprinter, createSnapshotter, loadEntityFiles, loadSnapshotModules } from './lib/snapshot.mjs';
+import { createClosureCheck, createFingerprinter, createSnapshotter, loadEntityFiles, loadSnapshotModules } from './lib/snapshot.mjs';
 import { loadPartials, loadTemplates } from './lib/render.mjs';
 import { collectStreets } from './lib/street-pages.mjs';
 import { previousStreetMemory } from './lib/street-redirects.mjs';
@@ -247,6 +247,7 @@ async function loadLive(opts) {
   if (!activity) return { activity: null, ...state };
   let snapshotFor = null;
   let fingerprintFor = null;
+  let closureOn = null;
   let streets = [];
   try {
     const t0 = performance.now();
@@ -261,13 +262,14 @@ async function loadLive(opts) {
     });
     snapshotFor = createSnapshotter({ mods, live: files, files: entityFiles, now: now.getTime() });
     fingerprintFor = createFingerprinter({ mods, live: files, files: entityFiles, now: now.getTime() });
+    closureOn = createClosureCheck({ mods, live: files, files: entityFiles, now: now.getTime() });
     // Streets closed for 30 days or longer get a page of their own (lib/street-pages.mjs).
     streets = collectStreets({ mods, files: entityFiles, lists, now: now.getTime() });
     console.log(`[gen-pages] momentopname: ${lists.roads.length + lists.gemeenten.length} entiteitsbestanden in ${Math.round(performance.now() - t0)} ms (${entityFiles.failed} niet geladen)`);
   } catch (err) {
     console.warn(`[gen-pages] momentopname niet gemaakt (${err?.message ?? err}) – pagina's zonder meldingen in de HTML`);
   }
-  return { activity, snapshotFor, fingerprintFor, streets, ...state };
+  return { activity: { ...activity, closureOn }, snapshotFor, fingerprintFor, streets, ...state };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

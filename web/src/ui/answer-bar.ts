@@ -26,6 +26,25 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** Room between the days and the bottom edge of the screen. */
+const DAYS_ROOM_PX = 16;
+
+/** Where the answer and the days stand on the page, and how much of it a screen shows; in px. */
+export interface DaysPosition {
+  blockTop: number;
+  /** The bottom of the day that is chosen; undefined without buttons for the days. */
+  daysBottom: number | undefined;
+  viewport: number;
+}
+
+/**
+ * How far down the page "Andere dag" goes: to the top of the answer, and as much further as the days
+ * need to be on the screen. Both, because the answer changes when a day is tapped.
+ */
+export function dayScrollTop({ blockTop, daysBottom, viewport }: DaysPosition): number {
+  return daysBottom === undefined ? blockTop : Math.max(blockTop, daysBottom + DAYS_ROOM_PX - viewport);
+}
+
 /** Mounts the bar after `#main`; null when the browser has no IntersectionObserver. */
 export function mountAnswerBar(forecastEl: HTMLElement, badgeHtml = ''): AnswerBar | null {
   if (typeof IntersectionObserver === 'undefined') return null;
@@ -70,9 +89,14 @@ export function mountAnswerBar(forecastEl: HTMLElement, badgeHtml = ''): AnswerB
   phone.addEventListener('change', apply);
 
   btn.addEventListener('click', () => {
-    forecastEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     const day =
       forecastEl.querySelector<HTMLElement>('[data-fc-day][aria-checked="true"]') ?? forecastEl.querySelector<HTMLElement>('[data-fc-day]');
+    const top = dayScrollTop({
+      blockTop: forecastEl.getBoundingClientRect().top + window.scrollY,
+      daysBottom: day ? day.getBoundingClientRect().bottom + window.scrollY : undefined,
+      viewport: window.innerHeight - anchorPx,
+    });
+    window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     day?.focus({ preventScroll: true });
   });
 

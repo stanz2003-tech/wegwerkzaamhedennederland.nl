@@ -14,6 +14,13 @@ const rule = (source, selector) => {
   assert.ok(i >= 0, selector);
   return source.slice(i, source.indexOf('}', i));
 };
+/** The rules of chrome.css for one width of the screen. */
+const mediaBlock = (query) => {
+  const chrome = css('chrome.css').replace(/\r\n/g, '\n');
+  const at = chrome.indexOf(`@media ${query} {`);
+  assert.ok(at >= 0, query);
+  return chrome.slice(at, chrome.indexOf('\n}', at));
+};
 
 describe('tap targets on a touch screen', () => {
   it('the --touch token is 44 px', () => {
@@ -32,6 +39,27 @@ describe('tap targets on a touch screen', () => {
     assert.match(letter, /min-height:\s*var\(--touch\)/);
     assert.match(letter, /min-width:\s*var\(--touch\)/);
     assert.match(rule(css('map.css'), '.map .map__uitleg'), /min-height:\s*var\(--touch\)/);
+  });
+
+  // "Oud · 00:28" and "Geen data" are longer than the dot of a normal day: on a phone of 390 px they
+  // pushed the menu button to 393–437 px (2 January 2027). The warning stays, the name of the site goes.
+  it('the menu button stays on the screen when the data is old or missing', () => {
+    const block = mediaBlock('(max-width: 519px)');
+    // From 481 px the small "Nederland" shows too: on its own beside the mark it is no name.
+    for (const state of ['stale', 'error']) for (const part of ['word', 'sub']) assert.ok(block.includes(`.topbar:has(.live[data-state='${state}']) .brand__${part}`), `${state} ${part}`);
+    assert.match(block, /display:\s*none/);
+  });
+
+  // "Let op: gegevens van za 2 jan 07:01" in full pushed it off a phone on its side, up to 684 px.
+  it('a phone on its side gets the short warning too', () => {
+    const block = mediaBlock('(min-width: 561px) and (max-width: 699px)');
+    const [hides, shows] = block.split('}').map((part) => part.replace(/\s+/g, ' '));
+    for (const state of ['stale', 'error']) {
+      assert.ok(hides.includes(`.live[data-state='${state}'] .live__text`), state);
+      assert.ok(shows.includes(`.live[data-state='${state}'] .live__short`), state);
+    }
+    assert.match(hides, /clip: rect\(0 0 0 0\)/);
+    assert.match(shows, /display: inline/);
   });
 
   it('the topbar pads both safe-area sides', () => {

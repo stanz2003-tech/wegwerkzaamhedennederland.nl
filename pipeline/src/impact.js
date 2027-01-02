@@ -15,11 +15,12 @@
  * |            | streets and stadsroutes have one carriageway, so "rijbaan dicht" closes the street);   |
  * |            | or a bridge opening (cat `brug`)                                                        |
  * | `rijbaan`  | `carriagewayClosures` on an A- or N-road (the other direction may be open)             |
- * | `hinder`   | lane closed / deviated / narrowed, use of specified lanes, spitsstrook, a temporary     |
- * |            | speed limit, `lanes.closed > 0`, traffic lights or verkeersregelaars, a signed detour,  |
+ * | `hinder`   | lane closed / deviated / narrowed, use of specified lanes, a temporary speed limit,     |
+ * |            | `lanes.closed > 0`, traffic lights or verkeersregelaars, a signed detour,               |
  * |            | cat `file` / `incident`, a delay band of `upToTenMinutes` or worse on a `werk` item, or |
  * |            | ten minutes or more on any other item                                                   |
- * | `geen`     | delay band `negligible` and none of the above; events without any traffic measure       |
+ * | `geen`     | delay band `negligible`, or an extra lane that is open (spitsstrook), and none of the   |
+ * |            | above; events without any traffic measure                                               |
  * | `onbekend` | nothing above applies                                                                   |
  *
  * Read from the publisher's words, and only ever making the verdict heavier (`by` in the result):
@@ -110,8 +111,9 @@ const HINDER_LANE_TYPES = new Set([
   'lanesDeviated',
   'narrowLanes',
   'useOfSpecifiedLanesOrCarriagewaysAllowed',
-  'hardShoulderRunningInOperation',
 ]);
+/** A lane more than usual. */
+const EXTRA_LANE_TYPE = 'hardShoulderRunningInOperation';
 const HINDER_NETWORK_TYPES = new Set(['temporaryTrafficLights', 'trafficBeingManuallyDirected']);
 const MEASURE_TYPES = new Set(['RoadOrCarriagewayOrLaneManagement', 'SpeedManagement', 'GeneralNetworkManagement', 'ReroutingManagement']);
 const LIVE_HINDER_CATS = new Set(['file', 'incident']);
@@ -344,7 +346,7 @@ export function impactOf(recs, ctx) {
   } else if (hinderRecs.length > 0 || LIVE_HINDER_CATS.has(ctx.cat) || (ctx.lanes?.closed ?? 0) > 0 || delayIsHinder(ctx)) {
     imp = 'hinder';
     winning = hinderRecs;
-  } else if (ctx.delay === 'negligible' || (ctx.cat === 'evenement' && !recs.some((r) => MEASURE_TYPES.has(r.type)))) {
+  } else if (ctx.delay === 'negligible' || recs.some((r) => r.lane === EXTRA_LANE_TYPE) || (ctx.cat === 'evenement' && !recs.some((r) => MEASURE_TYPES.has(r.type)))) {
     imp = 'geen';
     winning = [];
   } else {

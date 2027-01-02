@@ -63,6 +63,7 @@ describe('the slot in the list', () => {
       assert.ok(read(`../templates/${name}.html`).includes(`{{{snapshotList}}}${FEED}</div>`), name);
     }
     assert.doesNotMatch(read('../templates/list.html'), /data-list-break/, 'the list pages keep their one slot');
+    assert.doesNotMatch(read('../templates/street.html'), /data-list-break/, 'a street has a handful of rows, with the ad row right under them');
   });
 
   it('it is filled on one column only: a wide screen already has two ads side by side', () => {

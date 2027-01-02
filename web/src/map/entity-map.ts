@@ -11,6 +11,7 @@ import { padBbox } from '../data/filter';
 import type { ItemFeature } from '../data/types';
 import { onThemeChange } from '../ui/theme';
 import { attributionOptions, keepAttributionCompact } from './attribution';
+import { MAP_LOCALE } from './locale';
 import { loadBasemap, renderStaticFallback, type ResolvedBasemap } from './basemap';
 import { LAYERS, ensureOverlay, setOverlayData, splitFeatures } from './layers';
 import { announceMap } from './ready';
@@ -71,6 +72,7 @@ export async function mountEntityMap(
       minZoom: 6,
       maxZoom: 17,
       attributionControl: attributionOptions(opts.attribution),
+      locale: MAP_LOCALE,
       maplibreLogo: false,
       cooperativeGestures: true,
       dragRotate: false,

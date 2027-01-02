@@ -5,9 +5,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { fixtureFiles, loadFixtureData, readJson } from './helpers/fixtures.mjs';
-import { answer as answerMod, answerCard, filter, forecast, time, verdict } from './helpers/src.mjs';
+import { answer as answerMod, answerCard, closedWays, filter, forecast, time, verdict, wayName } from './helpers/src.mjs';
 
-const { answerFor, areaSentence, hiddenSentence, itemName, itemSection, placeLabel, specificLine } = answerMod;
+const { answerFor, areaSentence, hiddenSentence, specificLine } = answerMod;
+const { placeLabel } = closedWays;
+const { itemName, itemSection } = wayName;
 
 const data = loadFixtureData();
 const NOW = data.now;
@@ -27,7 +29,10 @@ describe('the words of an answer are made when they are read', () => {
     const a = answerFor(Array.from({ length: 50 }, (_, i) => counted(i)), 'auto', nowMoment, { kind: 'gebied', name: '' });
     assert.equal(a.counts.dicht, 50);
     assert.equal(a.items.length, 50);
-    assert.equal(reads, 0, 'the counts do not need a title');
+    assert.ok(reads <= 50, `counting the streets reads each title once (${reads})`);
+    const forCounts = reads;
+    assert.equal(a.closedRoads, 50);
+    assert.equal(reads, forCounts);
     assert.equal(a.specifics.length, 3);
     assert.equal(a.moreCount, 47);
     assert.match(a.headline, /dicht/i);
@@ -42,12 +47,11 @@ describe('answerFor on the fixture roads', () => {
     const a = answerFor(road('a2'), 'auto', nowMoment, { kind: 'road', name: 'A2' });
     assert.equal(a.level, 'rijbaan');
     assert.equal(a.headline, 'Dicht in één richting tussen Hintham en Vught, richting Vught');
-    assert.equal(a.specifics.length, 2);
-    assert.equal(a.specifics[0], 'Hintham–Vught: dicht in één richting · richting Vught · tot do 10 sep 04:00');
     assert.equal(a.timePhrase, 'tot do 10 sep 04:00');
     assert.equal(a.subline, 'Rijd je richting Vught, houd dan rekening met een omleiding.');
+    assert.deepEqual(a.specifics, ['Vinkeveen → Holendrecht: 1 rijstrook dicht · max 70 km/u · 8 min vertraging'], 'the headline says the closure, the line what else is going on');
+    assert.equal(a.closedCount, 1);
     assert.equal(a.moreCount, 0);
-    assert.equal(a.specifics[1], 'Vinkeveen–Holendrecht: 1 rijstrook dicht · max 70 km/u · 8 min vertraging');
     assert.equal(a.counts.rijbaan, 1);
     assert.equal(a.counts.hinder, 1);
     assert.equal(a.hidden.length, 0);
@@ -74,8 +78,7 @@ describe('answerFor on the fixture roads', () => {
     const a = answerFor(items, 'auto', { kind: 'moment', at: inside }, { kind: 'road', name: 'A12' });
     assert.equal(a.level, 'dicht');
     assert.equal(a.headline, 'Dicht tussen Bunnik en Driebergen, richting Driebergen');
-    assert.match(a.specifics[0], /^Bunnik–Driebergen: weg dicht · richting Driebergen · elke nacht 21:00–05:00 · tot zo 13 sep 05:00$/);
-    assert.equal(a.timePhrase, 'tot zo 13 sep 05:00', 'the end of this night, not of the whole work');
+    assert.match(a.timePhrase, /^tot zo 13 sep 05:00 \(elke nacht 21:00–05:00, t\/m .+\)$/, 'the end of this night, and that it comes back');
     const noon = Date.parse(first) + 18 * 60 * 60_000; // 15:00 the next day: inside the span, between two nightly periods
     const b = answerFor(items, 'auto', { kind: 'moment', at: noon }, { kind: 'road', name: 'A12' });
     const nightly = b.items.find((x) => x.item.f.properties.id === 'NDW03_2200001');
@@ -87,7 +90,7 @@ describe('answerFor on the fixture roads', () => {
   it('a window answer includes what starts inside the window', () => {
     const a = answerFor(road('a9'), 'auto', { kind: 'window', from: NOW, to: NOW + 3 * 86_400_000 }, { kind: 'road', name: 'A9' });
     assert.equal(a.level, 'dicht');
-    assert.equal(a.headline, 'Dicht bij Badhoevedorp');
+    assert.equal(a.headline, 'Dicht ter hoogte van Badhoevedorp');
     const none = answerFor(road('a9'), 'auto', nowMoment, { kind: 'road', name: 'A9' });
     assert.equal(none.level, null);
     assert.equal(none.headline, 'Geen hinder gemeld');
@@ -116,11 +119,11 @@ describe('wording helpers', () => {
     const generic = x({ title: 'Overige', road: undefined, imp: 'dicht', woonplaats: 'Vleuten', gemeente: 'Utrecht' }).item;
     const a = answerFor([generic], 'auto', nowMoment, { kind: 'gemeente', name: 'Utrecht' });
     assert.equal(a.headline, 'Weg dicht in Vleuten');
-    assert.equal(a.specifics[0], 'Vleuten: weg dicht · einde niet opgegeven');
+    assert.equal(a.timePhrase, 'einde niet opgegeven');
+    assert.deepEqual(a.specifics, []);
     const noPlace = x({ title: 'Met name hinder', road: undefined, imp: 'dicht', woonplaats: 'Utrecht', gemeente: 'Utrecht' }).item;
     const b = answerFor([noPlace], 'auto', nowMoment, { kind: 'gemeente', name: 'Utrecht' });
     assert.equal(b.headline, 'Weg dicht in Utrecht');
-    assert.equal(b.specifics[0], 'Weg dicht · einde niet opgegeven');
   });
 
   it('itemName / itemSection', () => {
@@ -132,17 +135,21 @@ describe('wording helpers', () => {
 
   it('placeLabel prefers from–to, then the section with its arrow, then the woonplaats', () => {
     const roadS = { kind: 'road', name: 'A27' };
-    assert.equal(placeLabel(x({}, { from: 'Hank', to: 'Werkendam' }), roadS), 'Hank–Werkendam');
+    assert.equal(placeLabel(x({}, { from: 'Hank', to: 'Werkendam' }), roadS), 'Hank → Werkendam', 'the arrow says which way');
     assert.equal(placeLabel(x({ woonplaats: 'Hank' }), roadS), 'Lunetten → Utrecht-Noord', 'the arrow says where and which way');
     assert.equal(placeLabel(x({ woonplaats: 'Hank', title: 'A27 · Hank' }), roadS), 'Bij Hank');
     assert.equal(placeLabel(x({}), roadS), 'Lunetten → Utrecht-Noord');
-    assert.equal(placeLabel(x({ woonplaats: 'Hank' }), { kind: 'gebied', name: '' }), 'A27 bij Hank');
+    assert.equal(placeLabel(x({ woonplaats: 'Hank' }), { kind: 'gebied', name: '' }), 'A27 Lunetten → Utrecht-Noord');
+    assert.equal(placeLabel(x({ woonplaats: 'Hank', title: 'A27 · Hank' }), { kind: 'gebied', name: '' }), 'A27 bij Hank');
   });
 
-  it('specificLine puts the place first and capitalises a bare line', () => {
+  it('specificLine puts the place first, capitalises a bare line and says nothing twice', () => {
     assert.equal(specificLine(x({ woonplaats: 'Hank', title: 'A27 · Hank' }), { kind: 'road', name: 'A27' }), 'Bij Hank: 1 rijstrook dicht');
     assert.equal(specificLine(x({ title: 'x', road: undefined }, null, 'hinder', 'max 50 km/u'), { kind: 'road', name: 'A27' }), 'Max 50 km/u');
-    assert.equal(specificLine(x({}, { to: 'Breda' }, 'dicht', 'richting Breda'), { kind: 'road', name: 'A27' }), 'Lunetten → Utrecht-Noord: weg dicht · richting Breda');
+    const bare = x({}, null, 'hinder', '');
+    assert.equal(specificLine(bare, { kind: 'road', name: 'A27' }), 'Lunetten → Utrecht-Noord: doorrijden mogelijk');
+    assert.equal(specificLine(bare, { kind: 'road', name: 'A27' }, 'Doorrijden mogelijk'), '', 'the headline says so already');
+    assert.equal(specificLine(x({}, null, 'hinder', 'elke nacht 21:00–05:00'), { kind: 'road', name: 'A27' }), 'Lunetten → Utrecht-Noord: hinder elke nacht 21:00–05:00', 'the hours of the work, not of the open road');
   });
 });
 
@@ -174,12 +181,12 @@ describe('answer order, direction and time (zoek-11, overzicht-9, taal-1, voorui
   it('several closed places: the headline says so, the card counts what the specifics leave out', () => {
     const a = answerFor(items, 'auto', nowMoment, subject, NOW);
     // 'b' has the highest impact score among the four rijbaan items, so it leads.
-    assert.equal(a.headline, 'Dicht in één richting op meerdere plekken, o.a. tussen Werkendam en Gorinchem');
+    assert.equal(a.headline, 'Dicht in één richting op 4 plekken');
     assert.equal(a.subline, '', 'one direction would suggest the other places are open');
-    assert.equal(a.timePhrase, 'tot do 10 sep 06:00');
-    assert.equal(a.specifics[0], 'Werkendam → Gorinchem: dicht in één richting · tot do 10 sep 06:00');
-    assert.equal(a.specifics.length, 3);
-    assert.equal(a.moreCount, 2);
+    assert.equal(a.timePhrase, 'tot do 10 sep 06:00', 'the same end for all of them is said once');
+    assert.deepEqual(a.specifics, ['Werkendam → Gorinchem', 'Rijnsweerd → Eemnes', 'Bij Hilversum']);
+    assert.equal(a.closedLeft, 1);
+    assert.equal(a.moreCount, 2, 'the fourth closure and the lane at Houten');
   });
 
   it('on the map (d: null) the direction comes from the title arrow, never "niet gemeld"', () => {
@@ -244,6 +251,32 @@ describe('sentences', () => {
     const u = answerFor(readJson('gemeenten/utrecht.json').items, 'auto', nowMoment, { kind: 'gebied', name: '' });
     assert.match(hiddenSentence(u.hidden, 'auto'), /^\d+ meldingen alleen voor fietsers verborgen$/);
     assert.equal(hiddenSentence([], 'auto'), '');
+  });
+
+  // 24 Dec 2026: a road shut for cars, lorries and buses was "alleen voor ander verkeer" to a
+  // cyclist, under a green "Geen hinder gemeld". The record says nothing about cyclists.
+  it('a closure that names cars but not you is said in the card and is not "for other traffic"', () => {
+    const [first] = road('a12');
+    const closure = (id, props) => ({ f: { ...first.f, properties: { ...first.f.properties, id, cat: 'afsluiting', imp: 'dicht', per: undefined, start: '2026-09-01T06:00:00Z', end: '2026-12-01T06:00:00Z', ...props } }, d: null });
+    const card = (items, mode, hiddenNote) => {
+      const answer = answerFor(items, mode, nowMoment, { kind: 'straat', name: 'Dorpsweg' });
+      return answerCard.renderAnswerCard({ subject: 'de Dorpsweg', whenLabel: 'nu', questionWhen: 'nu', mode, answer, total: items.length, exit: false, hiddenNote }).replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
+    };
+    const cars = closure('C1', { veh: ['car', 'lorry', 'bus'] });
+    const lorries = closure('L1', { veh: ['lorry'] });
+    const lanes = closure('H1', { veh: ['car'], imp: 'hinder' });
+    assert.match(card([cars, lorries, lanes], 'fiets', false), /Geen hinder gemeld Let op: 1 afsluiting noemt auto's, maar geen fietsers\. Of je er met de fiets langs kunt, is niet gemeld\./);
+    assert.match(card([cars, closure('C2', { veh: ['car'] })], 'fiets', false), /Let op: 2 afsluitingen noemen auto's, maar geen fietsers\./);
+    assert.match(card([closure('C3', { veh: ['car', 'bicycle'] })], 'vracht', false), /Let op: 1 afsluiting noemt auto's, maar geen vrachtverkeer\. Of je er met een vrachtwagen langs kunt, is niet gemeld\./);
+    assert.doesNotMatch(card([lorries, lanes], 'fiets', false), /Let op/);
+    assert.doesNotMatch(card([closure('F1', { veh: ['bicycle'] })], 'auto', false), /Let op/);
+    // The line about what is left out, and the one under the switch of the map.
+    assert.match(card([cars, lorries], 'fiets', true), /2 meldingen noemen geen fietsers en zijn verborgen\./);
+    assert.match(card([lorries], 'fiets', true), /1 melding geldt niet voor fietsers en is verborgen\./);
+    const hiddenOf = (items) => answerFor(items, 'fiets', nowMoment, { kind: 'gebied', name: '' }).hidden;
+    assert.equal(hiddenSentence(hiddenOf([cars, lorries]), 'fiets'), '2 meldingen die geen fietsers noemen, verborgen');
+    assert.equal(hiddenSentence(hiddenOf([cars]), 'fiets'), '1 melding die geen fietsers noemt, verborgen');
+    assert.equal(hiddenSentence(hiddenOf([lorries]), 'fiets'), '1 melding alleen voor vrachtverkeer verborgen');
   });
 });
 
@@ -317,10 +350,10 @@ describe('beyond the horizon (vooruit-5)', () => {
     if (without.items.length > 0) assert.equal(past.headline, without.headline);
     const html = answerCard.renderAnswerCard({ road: 'A27', whenLabel: 'x', mode: 'auto', answer: past, total: items.length });
     if (past.headline === answerMod.BEYOND_HORIZON_HEADLINE) {
-      assert.doesNotMatch(html, /answer__horizon/, 'the empty case keeps its own note');
+      assert.doesNotMatch(html, /answer__caution/, 'the empty case keeps its own note');
     } else {
-      assert.match(html, /class="answer__horizon"/);
-      assert.match(html, new RegExp(`Let op: werk na ${answerMod.horizonDateLabel(horizon)} is nog niet aangemeld`));
+      assert.match(html, /class="answer__caution"/);
+      assert.match(html, new RegExp(`Let op: werk vanaf ${answerMod.horizonDateLabel(horizon)} is nog niet allemaal aangemeld`));
     }
   });
 
@@ -329,9 +362,24 @@ describe('beyond the horizon (vooruit-5)', () => {
     const inside = answerFor(road('a2'), 'auto', nowMoment, subject, NOW, NOW + 86_400_000);
     const past = answerFor(road('a2'), 'auto', nowMoment, subject, NOW, NOW - 1);
     const card = (answer) => answerCard.renderAnswerCard({ road: 'A2', whenLabel: 'nu', mode: 'auto', answer, total: 2 });
-    assert.doesNotMatch(card(inside), /answer__horizon/);
-    assert.match(card(past), /answer__horizon/);
+    assert.doesNotMatch(card(inside), /answer__caution/);
+    assert.match(card(past), /answer__caution/);
     assert.equal(past.level, inside.level);
+  });
+
+  // The data end halfway a day (run time + 30 days). With a horizon on 15 January at 14:52 the A27 said
+  // "Doorrijden mogelijk" for that day, while it shuts at 21:00 (25 December 2026).
+  it('the day on which the planning ends is only half known: the card says so, and an empty one stays "geen hinder"', () => {
+    const subject = { kind: 'road', name: 'A2' };
+    const wholeDay = { kind: 'window', from: NOW - 3_600_000, to: NOW + 6 * 3_600_000 };
+    const card = (answer, total) => answerCard.renderAnswerCard({ road: 'A2', whenLabel: 'x', mode: 'auto', answer, total });
+    const half = answerFor(road('a2'), 'auto', wholeDay, subject, NOW, NOW + 3_600_000);
+    assert.equal(half.beyondHorizon, true);
+    assert.match(card(half, 2), new RegExp(`Let op: werk vanaf ${answerMod.horizonDateLabel(NOW)} is nog niet allemaal aangemeld`));
+    const empty = answerFor([], 'auto', wholeDay, subject, NOW, NOW + 3_600_000);
+    assert.equal(empty.level, null);
+    assert.match(card(empty, 0), /answer__caution/);
+    assert.equal(answerFor(road('a2'), 'auto', wholeDay, subject, NOW, NOW + 7 * 3_600_000).beyondHorizon, false);
   });
 
   it('horizonDateLabel names the day and month in Dutch', () => {
@@ -472,13 +520,13 @@ describe('2026-11-12: a road that is closed both ways', () => {
     d: { id, src: 'x', upd: '2026-09-01T00:00Z', from, to, dir: 'positive', chk: [{ c: 'paar-beide', q: 'other' }] },
   });
 
-  it('the headline says both directions, and the pair is one line', () => {
+  it('the headline says both directions, and no line repeats the pair', () => {
     const now = Date.parse('2026-09-09T12:00:00Z');
     const a = answerFor([half('a', 'Harmsenbrug', 'Hellevoetsluis'), half('b', 'Hellevoetsluis', 'Harmsenbrug')], 'auto', { kind: 'moment', at: now }, subject, now);
     assert.equal(a.level, 'dicht');
     assert.match(a.headline, /^Dicht tussen .+, in beide richtingen$/);
-    assert.equal(a.specifics.length, 1);
-    assert.match(a.specifics[0], /^Harmsenbrug–Hellevoetsluis: weg dicht · beide richtingen/);
+    assert.equal(a.closedCount, 1, 'both directions of one stretch are one place');
+    assert.deepEqual(a.specifics, []);
   });
 });
 

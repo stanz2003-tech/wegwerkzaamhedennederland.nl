@@ -3,36 +3,52 @@
  *   - a series: the same stretch, direction and verdict at the same clock times on several days
  *     ("Houten | start ma 28 sep 20:00", di 29, wo 30, do 1 okt → one row "ma 28 sep – do 1 okt,
  *     4 nachten · 20:00–05:00");
- *   - parts: one street published in pieces with the same title, verdict and end, lying next to
- *     each other ("Olivier van Noortweg, Venlo" three times → "3 delen van deze straat").
+ *   - parts: one street published in pieces with the same title, verdict and end, that shut on the
+ *     same day and lie next to each other ("Olivier van Noortweg, Venlo" three times → "3 delen van
+ *     deze straat"); the part that is shut longest is the row;
+ *   - sections: one closure of a numbered road published per stretch, with the same direction,
+ *     begin and end (the A27 of 15–18 Jan 2027 came as ten meldingen → "4 wegvakken"). The row
+ *     keeps the name of its first stretch; nobody said the road is shut "from X to Y".
  *
  * Pure (no DOM). Safety rules, pinned by web/test/list-group.test.mjs:
- *   - the verdict level of the current mode and moment is part of every key, so rows with a
- *     different verdict are never folded together, and a group's level is its worst member's;
+ *   - what the pill says for the current mode and moment is part of every key, so rows with a
+ *     different verdict, or an entrance and an exit, are never folded together;
  *   - a series never mixes clock windows, and lists its real dates instead of "elke nacht", so a
  *     night without work is not implied;
  *   - every member stays in the group (`members`), in input order, so every id stays reachable.
  */
 import { haversineKm } from '../data/filter';
 import { MS, toMs, wallClockKey, zonedParts } from '../data/time';
-import { VERDICT_SEVERITY, type VerdictLevel } from '../data/verdict';
+import { VERDICT_SEVERITY, sideClosureLabel, type VerdictLevel } from '../data/verdict';
 import { fmtDay } from './format';
 
 /** The fields grouping looks at; callers map their own row type onto it. */
 export interface GroupFields {
   id: string;
   road: string | null;
+  /** Names the closed part when that is only a ramp or a connector (`SIDE_CLOSURE_SUBS`). */
+  sub?: string | null | undefined;
   title: string;
   start: string;
   end: string | null;
   /** Section from the detail, when known: "Lunetten" → "Nieuwegein". */
   from?: string | undefined;
   to?: string | undefined;
+  /** Direction of travel on a numbered road ('positive', 'negative', 'both'), when published. */
+  dir?: string | undefined;
   /** Representative point [lon, lat], when known. Rows without one are never folded as parts. */
   pos?: readonly [number, number] | null | undefined;
 }
 
-export type ListGroupKind = 'single' | 'series' | 'parts';
+/** The closure that a row is about. */
+export interface RowClosure {
+  /** When it starts; 0 when it runs at the asked moment, or when nothing is shut. */
+  from: number;
+  /** When it ends; 0 when nothing is shut. */
+  until: number;
+}
+
+export type ListGroupKind = 'single' | 'series' | 'parts' | 'sections';
 
 export interface ListGroup<T> {
   kind: ListGroupKind;
@@ -40,7 +56,7 @@ export interface ListGroup<T> {
   members: T[];
   /** The worst verdict level among the members. */
   level: VerdictLevel;
-  /** The first member with that level: the row the group shows. */
+  /** The member with that level whose row the group shows (`leadOf`). */
   lead: T;
 }
 
@@ -71,18 +87,32 @@ function dayNumber(ms: number): number {
   return Math.round(Date.UTC(p.year, p.month - 1, p.day) / MS.day);
 }
 
+/** What the pill says: its level, and which ramp is shut ("Oprit dicht" and "Afrit dicht" are both `hinder`). */
+function pillKey(f: GroupFields, level: VerdictLevel): string {
+  return level === 'hinder' ? `${level} ${sideClosureLabel(f.sub) ?? ''}` : level;
+}
+
 /** The series key, or null when the row is not one short block with a known end. */
 function seriesKey(f: GroupFields, level: VerdictLevel): string | null {
   const start = toMs(f.start);
   const end = toMs(f.end);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start >= MAX_BLOCK_MS) return null;
-  return [(f.road ?? '').toUpperCase(), sectionKey(f), f.to ?? '', level, `${wallClockKey(start)}-${wallClockKey(end)}`].join('|');
+  return [(f.road ?? '').toUpperCase(), sectionKey(f), f.to ?? '', pillKey(f, level), `${wallClockKey(start)}-${wallClockKey(end)}`].join('|');
 }
 
-function partsKey(f: GroupFields, level: VerdictLevel): string | null {
+function partsKey(f: GroupFields, level: VerdictLevel, from: number): string | null {
   if (!f.pos) return null;
   // The direction is part of the key: two directions are two carriageways, not one street in pieces.
-  return [f.title.trim().toLowerCase(), f.to ?? '', level, f.end ?? ''].join('|');
+  // So is the day on which it shuts: the row has one set of dates, and of two weeks it hid the first.
+  return [f.title.trim().toLowerCase(), f.to ?? '', pillKey(f, level), f.end ?? '', from > 0 ? dayNumber(from) : ''].join('|');
+}
+
+/** The key of one closure on a numbered road, or null for anything else. */
+function closureKey(f: GroupFields, level: VerdictLevel): string | null {
+  // Two ramps or two lane closures at the same time are two pieces of news; and without a
+  // direction two stretches may be the two sides of the road.
+  if (!f.road || !f.dir || (level !== 'dicht' && level !== 'rijbaan')) return null;
+  return [f.road.toUpperCase(), f.dir, level, f.start, f.end ?? ''].join('|');
 }
 
 /** Single-link clusters of points within PARTS_KM of each other ("adjacent or overlapping"). */
@@ -123,11 +153,48 @@ function bucket(indices: readonly number[], keyOf: (i: number) => string | null)
 }
 
 /**
+ * Whose row the group shows. The parts of one street can open at different times, and "tot vr 25
+ * dec 16:00" must not be the end of the first one while another stays shut until March: the one
+ * that is shut longest. A series starts with its first night.
+ */
+function leadOf<T>(members: readonly T[], kind: ListGroupKind, closureOf: (row: T) => RowClosure): T {
+  const [first, ...others] = members.map((row) => ({ row, until: kind === 'series' ? 0 : closureOf(row).until }));
+  return others.reduce((best, m) => (m.until > best.until ? m : best), first as { row: T; until: number }).row;
+}
+
+/** The rows that are found to belong together: where each of them is, and what kind of group it is. */
+interface Grouping {
+  groupOf: readonly (number[] | null)[];
+  kindOf: ReadonlyMap<number[], ListGroupKind>;
+}
+
+/** Every row or group once, where its first member stood. */
+function inOrder<T>(rows: readonly T[], levels: readonly VerdictLevel[], { groupOf, kindOf }: Grouping, closureOf: (row: T) => RowClosure): ListGroup<T>[] {
+  const emitted = new Set<number[]>();
+  return rows.flatMap((row, i): ListGroup<T>[] => {
+    const members = groupOf[i];
+    if (!members) return [{ kind: 'single', members: [row], level: levels[i] as VerdictLevel, lead: row }];
+    if (emitted.has(members)) return [];
+    emitted.add(members);
+    const level = worst(members.map((m) => levels[m] as VerdictLevel));
+    const kind = kindOf.get(members) ?? 'single';
+    const lead = leadOf(members.filter((m) => levels[m] === level).map((m) => rows[m] as T), kind, closureOf);
+    return [{ kind, members: members.map((m) => rows[m] as T), level, lead }];
+  });
+}
+
+/**
  * Groups `rows` (kept in their order: a group stands where its first member stood).
  * @param verdictOf  The level the row's pill shows for the current mode and moment.
  * @param fieldsOf   Maps a row onto the fields grouping reads.
+ * @param closureOf  The closure that a row is about; without it the first part of a street leads.
  */
-export function groupSeries<T>(rows: readonly T[], verdictOf: (row: T) => VerdictLevel, fieldsOf: (row: T) => GroupFields): ListGroup<T>[] {
+export function groupSeries<T>(
+  rows: readonly T[],
+  verdictOf: (row: T) => VerdictLevel,
+  fieldsOf: (row: T) => GroupFields,
+  closureOf: (row: T) => RowClosure = () => ({ from: 0, until: 0 }),
+): ListGroup<T>[] {
   const fields = rows.map(fieldsOf);
   const levels = rows.map(verdictOf);
   const groupOf = new Array<number[] | null>(rows.length).fill(null);
@@ -143,8 +210,14 @@ export function groupSeries<T>(rows: readonly T[], verdictOf: (row: T) => Verdic
     for (const i of members) groupOf[i] = members;
   }
 
+  for (const members of bucket(all.filter((i) => groupOf[i] === null), (i) => closureKey(fields[i] as GroupFields, levels[i] as VerdictLevel))) {
+    if (members.length < 2) continue;
+    kindOf.set(members, 'sections');
+    for (const i of members) groupOf[i] = members;
+  }
+
   const rest = all.filter((i) => groupOf[i] === null);
-  for (const candidates of bucket(rest, (i) => partsKey(fields[i] as GroupFields, levels[i] as VerdictLevel))) {
+  for (const candidates of bucket(rest, (i) => partsKey(fields[i] as GroupFields, levels[i] as VerdictLevel, closureOf(rows[i] as T).from))) {
     if (candidates.length < 2) continue;
     for (const members of clusters(candidates, (i) => (fields[i] as GroupFields).pos as readonly [number, number])) {
       if (members.length < 2) continue;
@@ -153,21 +226,7 @@ export function groupSeries<T>(rows: readonly T[], verdictOf: (row: T) => Verdic
     }
   }
 
-  const out: ListGroup<T>[] = [];
-  const emitted = new Set<number[]>();
-  rows.forEach((row, i) => {
-    const members = groupOf[i];
-    if (!members) {
-      out.push({ kind: 'single', members: [row], level: levels[i] as VerdictLevel, lead: row });
-      return;
-    }
-    if (emitted.has(members)) return;
-    emitted.add(members);
-    const level = worst(members.map((m) => levels[m] as VerdictLevel));
-    const leadIndex = members.find((m) => levels[m] === level) ?? (members[0] as number);
-    out.push({ kind: kindOf.get(members) ?? 'single', members: members.map((m) => rows[m] as T), level, lead: rows[leadIndex] as T });
-  });
-  return out;
+  return inOrder(rows, levels, { groupOf, kindOf }, closureOf);
 }
 
 /** Number of rows a list of groups holds (all members). */
@@ -219,10 +278,11 @@ export function seriesWhen(spans: readonly { start: string; end: string | null }
   return `${fmtDay(first.start)} – ${fmtDay(last.start)}, ${n} ${noun}, niet elke ${night ? 'nacht' : 'dag'} · ${at}`;
 }
 
-/** The summary of the disclosure under a group row: "Alle 4 nachten" / "Alle 3 delen". */
+/** The summary of the disclosure under a group row: "Alle 4 nachten" / "Alle 3 delen" / "Alle 4 wegvakken". */
 export function groupToggleLabel<T>(group: ListGroup<T>, spanOf: (row: T) => { start: string; end: string | null }): string {
   const n = group.members.length;
   if (group.kind === 'parts') return `Alle ${n} delen`;
+  if (group.kind === 'sections') return `Alle ${n} wegvakken`;
   const s = spanOf(group.lead);
   const start = toMs(s.start);
   const end = toMs(s.end);
@@ -232,4 +292,11 @@ export function groupToggleLabel<T>(group: ListGroup<T>, spanOf: (row: T) => { s
 /** The note on a parts row: "3 delen van deze straat" (or "weg" when it has a road number). */
 export function partsNote(n: number, hasRoad: boolean): string {
   return `${n} delen van deze ${hasRoad ? 'weg' : 'straat'}`;
+}
+
+/** The note on the row of a group; '' for a single row and a series, which words its dates instead. */
+export function groupNote<T extends { road: string | null }>(group: ListGroup<T>): string {
+  const n = group.members.length;
+  if (group.kind === 'sections') return `${n} wegvakken`;
+  return group.kind === 'parts' ? partsNote(n, group.lead.road !== null) : '';
 }

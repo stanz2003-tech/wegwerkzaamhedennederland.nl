@@ -161,6 +161,18 @@ export function besideLine(b: BesideNote): string {
   return `<p class="route-card__note">${esc(what + closed)}</p>`;
 }
 
+/**
+ * The places the card does not name. "+ nog" counts on from one it did name, and they are all
+ * "met hinder" only when none of them is shut or has unknown consequences.
+ */
+function moreLine(a: Answer): string {
+  if (a.moreCount <= 0) return '';
+  const isNamed = a.specifics.length > 0 || a.closedCount > 0;
+  const kind = a.closedLeft === 0 && a.counts.onbekend === 0 ? ' met hinder' : '';
+  const spots = `${a.moreCount} ${a.moreCount === 1 ? 'plek' : 'plekken'}${kind}`;
+  return `<p class="answer__more"><a href="#list-heading" data-skip>${isNamed ? '+ nog ' : ''}${spots} op je route, zie de lijst <span aria-hidden="true">↓</span></a></p>`;
+}
+
 function readyCard(m: Extract<RouteCardModel, { status: 'ready' }>): string {
   const chosen = m.choices[m.selected] ?? m.choices[0];
   if (!chosen) return '';
@@ -171,7 +183,6 @@ function readyCard(m: Extract<RouteCardModel, { status: 'ready' }>): string {
   const when = m.questionWhen ? ` ${m.questionWhen}` : '';
   const advice = adviceLine(m);
   const specifics = a.specifics.map((s) => `<li>${esc(s)}</li>`).join('');
-  const more = a.moreCount > 0 ? `<p class="answer__more"><a href="#list-heading" data-skip>+ nog ${a.moreCount} ${a.moreCount === 1 ? 'plek' : 'plekken'} op je route, zie de lijst <span aria-hidden="true">↓</span></a></p>` : '';
   const maps = routeMapsUrl(m.from, m.to, chosen.via, m.mode);
   return `<section class="answer answer--${level} route-card${m.updating ? ' is-updating' : ''}" style="--vpill-color: var(${VERDICT_META[level].color})" aria-labelledby="route-q route-title" aria-busy="${m.updating ? 'true' : 'false'}">
       <div class="answer__top">
@@ -184,7 +195,7 @@ function readyCard(m: Extract<RouteCardModel, { status: 'ready' }>): string {
       ${a.timePhrase ? `<p class="answer__time">${ICONS.clock}<span>${esc(a.timePhrase.charAt(0).toUpperCase() + a.timePhrase.slice(1))}</span></p>` : ''}
       ${a.subline ? `<p class="answer__sub">${esc(a.subline)}</p>` : ''}
       ${specifics ? `<ul class="answer__specifics">${specifics}</ul>` : ''}
-      ${more}
+      ${moreLine(a)}
       ${advice ? `<p class="route-card__advice">${ICONS.info}<span>${esc(advice)}</span></p>` : ''}
       <h3 class="route-card__h">Routes</h3>
       <ul class="route-opts" role="list">${m.choices.map((c, i) => choiceRow(c, i, m)).join('')}</ul>

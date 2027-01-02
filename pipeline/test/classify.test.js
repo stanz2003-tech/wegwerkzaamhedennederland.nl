@@ -58,13 +58,21 @@ test('incident: accident, vehicle obstruction, general/environmental obstruction
   const acc = classify(await parseFixture('accident.xml'), 'live');
   assert.equal(acc.cat, 'incident');
   assert.equal(acc.sub, 'accident'); // accidentType "other" → record type
-  const veh = classify(await parseFixture('srti.xml'), 'live');
-  assert.equal(veh.cat, 'incident');
-  assert.equal(veh.sub, 'vehicleObstruction');
+  assert.equal(classify(situation([{ type: 'VehicleObstruction', vehObs: 'other' }]), 'live').sub, 'vehicleObstruction');
   assert.equal(classify(situation([{ type: 'VehicleObstruction', vehObs: 'brokenDownVehicle' }]), 'live').sub, 'brokenDownVehicle');
   assert.equal(classify(situation([{ type: 'GeneralObstruction', obstruction: 'objectOnTheRoad' }]), 'live').sub, 'objectOnTheRoad');
   assert.equal(classify(situation([{ type: 'EnvironmentalObstruction', envObs: 'flooding' }]), 'live').sub, 'flooding');
   assert.equal(classify(situation([{ type: 'GeneralObstruction' }]), 'live').sub, 'generalObstruction');
+});
+
+// 2 January 2027: 11 of the 16 "stilstaande voertuigen" on /files/ were these, six of them there since early December.
+test('incident: the arrow boards and crash cushions of road crews are not broken-down vehicles', async () => {
+  const { cat, sub } = classify(await parseFixture('srti.xml'), 'live');
+  assert.deepEqual([cat, sub], ['incident', 'roadCrewVehicle']);
+  const subOf = (text, over = {}) => classify(situation([{ type: 'VehicleObstruction', vehObs: 'other', comments: [{ type: 'other', text }], ...over }]), 'live').sub;
+  for (const text of ['Pijlwagen', 'Botsabsorber', 'Voorwaarschuwing', 'Chevron', ' pijlwagen ']) assert.equal(subOf(text), 'roadCrewVehicle', text);
+  assert.equal(subOf('Aanrijding met een pijlwagen'), 'vehicleObstruction', 'words about one are another matter');
+  assert.equal(subOf('Pijlwagen', { type: 'Accident', vehObs: undefined }), 'accident');
 });
 
 test('brug: bridgeSwingInOperation', async () => {

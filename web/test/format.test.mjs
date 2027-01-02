@@ -188,6 +188,7 @@ describe('impact labels', () => {
     assert.equal(subLabel('roadClosed'), 'weg afgesloten');
     assert.equal(subLabel('stationaryTraffic'), 'stilstaand verkeer');
     assert.equal(subLabel('vehicleObstruction'), 'stilstaand voertuig');
+    assert.equal(subLabel('roadCrewVehicle'), 'waarschuwingswagen van wegwerkers');
     assert.equal(subLabel('brokenDownVehicle'), 'voertuig met pech');
     assert.equal(subLabel('queueingTraffic'), 'file');
     assert.equal(subLabel('generalObstruction'), 'obstakel op de weg');
@@ -216,6 +217,8 @@ describe('impact labels', () => {
     const all = ['car', 'bus', 'lorry', 'agriculturalVehicle', 'carWithTrailer', 'constructionOrMaintenanceVehicle', 'moped', 'motorcycle', 'motorscooter', 'van'];
     assert.equal(vehiclesLabel(all), "auto's, bussen, vrachtverkeer, landbouwverkeer, auto's met aanhanger, werkverkeer, brommers, motoren, scooters, bestelauto's");
     assert.equal(vehiclesLabel(['lorry', 'heavyGoodsVehicle', 'bicycle']), 'vrachtverkeer, fietsers');
+    // `veh` on a melding says `agricultural`, the DATEX lists `agriculturalVehicle` (2026-12-24).
+    assert.equal(vehiclesLabel(['lorry', 'agricultural']), 'vrachtverkeer, landbouwverkeer');
     assert.equal(vehiclesLabel([]), null);
     assert.equal(vehiclesLabel(undefined), null);
   });
@@ -259,6 +262,9 @@ describe('merged double publications (ItemDetail.related)', () => {
     assert.equal(sourceLabel('RWS10'), 'Rijkswaterstaat');
     assert.equal(sourceLabel('WNZ-Z [RWS West-Nederland Zuid District Zuid]'), 'Rijkswaterstaat West-Nederland Zuid District Zuid');
     assert.equal(sourceLabel('NDW06'), 'Nationaal Dataportaal Wegverkeer');
+    // 24 Dec 2026: "Gemeld door: NLRWS" on the N3, "BMS01" under the open bridges of Haarlem.
+    assert.equal(sourceLabel('NLRWS'), 'Rijkswaterstaat');
+    for (const code of ['BMS01', 'MOS01', 'ODS01']) assert.equal(sourceLabel(code), '', code);
     assert.equal(sourceLabel('Gemeente Utrecht'), 'Gemeente Utrecht');
   });
 
@@ -275,6 +281,13 @@ describe('whenLabel and statusAt in clock times (taal-3)', () => {
   it('a running measure ending within a week says until when, not "nog …"', () => {
     assert.equal(whenLabel({ start: '2026-09-09T06:00:00Z', end: '2026-09-09T14:15:00Z' }, NOW), 'tot wo 9 sep 16:15');
     assert.equal(whenLabel({ start: '2026-09-04T06:00:00Z', end: '2026-09-25T15:00:00Z' }, NOW), 'tot en met vr 25 sep');
+  });
+
+  // 2 January 2027: "tot en met vr 29 jan" for works that stop at 00:00 that day; the opened row said "tot vr 29 jan 00:00".
+  it('an end at midnight is the start of that day, not the whole of it', () => {
+    const span = { start: '2026-09-04T06:00:00Z', end: '2026-09-24T22:00:00Z' };
+    assert.equal(whenLabel(span, NOW), 'tot vr 25 sep 00:00');
+    assert.equal(statusAt(span, NOW, NOW).text, 'Nu actief · tot vr 25 sep 00:00');
   });
 
   it('future: "begint …"; no end: "einde niet opgegeven"', () => {

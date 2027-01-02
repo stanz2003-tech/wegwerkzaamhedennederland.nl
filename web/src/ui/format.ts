@@ -10,6 +10,7 @@ import {
   isLongRunning,
   itemInterval,
   nextStartAfter,
+  startOfDay,
   toMs,
   zonedParts,
   type TimeSpan,
@@ -129,7 +130,7 @@ export interface StatusLine {
  * The one-line status shown in list items and the detail header. The wording follows how far
  * away the end is, because "nog 13 jaar" is honest but useless:
  *   ≤ 7 days   "Nu actief · nog 2 u 15 min" / "nog 3 dagen"
- *   ≤ 90 days  "Nu actief · tot en met vr 25 sep"
+ *   ≤ 90 days  "Nu actief · tot en met vr 25 sep"; "tot vr 25 sep 00:00" when it stops as that day begins
  *   > 90 days  "Langdurige maatregel · tot 31 mei 2031"
  *   no end     "Nu actief · einde nog onbekend", or "· einddatum onbekend" when it has already
  *              been running for months.
@@ -145,7 +146,7 @@ export function statusLine(p: TimeSpan, now: number): StatusLine {
     }
     if (end - now <= SHORT_HORIZON_MS) return { kind: 'active', text: `Nu actief · ${fmtRemaining(end, now)}` };
     if (long) return { kind: 'active', text: `${LONG_RUNNING_LABEL} · tot ${fmtDate(end)}` };
-    return { kind: 'active', text: `Nu actief · tot en met ${fmtDay(end)}` };
+    return { kind: 'active', text: `Nu actief · ${startOfDay(end) === end ? `tot ${fmtDayTime(end)}` : `tot en met ${fmtDay(end)}`}` };
   }
   const next = nextStartAfter(p, now);
   if (next !== null) {
@@ -300,14 +301,16 @@ export function probabilityLabel(p: Probability | undefined): string | null {
 
 /**
  * The readable name of the wegbeheerder: "Rijkswaterstaat West-Nederland Zuid District Zuid"
- * from "WNZ-Z [RWS West-Nederland Zuid District Zuid]", "Rijkswaterstaat" from a bare "RWS10".
+ * from "WNZ-Z [RWS West-Nederland Zuid District Zuid]", "Rijkswaterstaat" from a bare "RWS10" or
+ * "NLRWS"; '' for a system code that names nobody ("BMS01", the open bridges).
  */
 export function sourceLabel(src: string | null | undefined): string {
   const raw = (src ?? '').trim();
   const bracket = /\[([^\]]+)\]/.exec(raw);
   const name = (bracket?.[1] ?? raw).trim();
-  if (/^RWS\d*$/i.test(name)) return 'Rijkswaterstaat';
+  if (/^(?:NL)?RWS\d*$/i.test(name)) return 'Rijkswaterstaat';
   if (/^NDW\d*$/i.test(name)) return 'Nationaal Dataportaal Wegverkeer';
+  if (/^[A-Z]{3}\d{2}$/.test(name)) return '';
   return name.replace(/^RWS\s+/, 'Rijkswaterstaat ');
 }
 
@@ -328,6 +331,7 @@ const SUB_LABELS: Record<string, string> = {
   accident: 'ongeval',
   brokenDownVehicle: 'voertuig met pech',
   vehicleObstruction: 'stilstaand voertuig',
+  roadCrewVehicle: 'waarschuwingswagen van wegwerkers',
   generalObstruction: 'obstakel op de weg',
   bridgeSwingInOperation: 'brug open',
   festival: 'festival',
@@ -339,6 +343,7 @@ const SUB_LABELS: Record<string, string> = {
   narrowLanes: 'versmalde rijstroken',
   contraflow: 'tegenverkeer',
   rerouting: 'omleiding',
+  spitsstrook: 'spitsstrook open',
   // The kind of work or event the wegbeheerder fills in (RoadMaintenanceType, the subject of the
   // works, PublicEventType); the same words as the titles of the pipeline (pipeline/src/title.js).
   // What the code is used for in the texts, not its literal translation (overheadWorks: cranes).
@@ -438,6 +443,7 @@ const VEHICLE_LABELS: Record<string, string> = {
   moped: 'brommers',
   twoWheeledVehicle: 'tweewielers',
   agriculturalVehicle: 'landbouwverkeer',
+  agricultural: 'landbouwverkeer',
   constructionOrMaintenanceVehicle: 'werkverkeer',
   emergencyVehicle: 'hulpdiensten',
   anyVehicle: 'alle voertuigen',
