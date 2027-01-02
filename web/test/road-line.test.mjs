@@ -50,6 +50,8 @@ describe('the band on the map', () => {
   it('a soft line of its own source, never in a verdict colour', () => {
     for (const theme of ['light', 'dark']) {
       const layer = roadOutlineLayer(theme);
+      // Every joint of two see-through lines was a dark dot: round ends lie over each other (N206 through Leiden).
+      assert.equal(layer.layout['line-cap'], 'butt');
       assert.equal(layer.id, ROAD_OUTLINE_LAYER);
       assert.equal(layer.source, SRC_ROAD_OUTLINE);
       assert.equal(layer.type, 'line');

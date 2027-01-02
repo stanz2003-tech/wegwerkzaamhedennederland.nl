@@ -93,7 +93,9 @@ export function listView(id: DataList, rows: readonly IndexItem[], now: number):
     background: background.length,
     ...(id === 'files' ? { incidents: active.filter(isIncident).length } : {}),
   };
-  const titles = LIST_TITLES[id];
+  // In the weekend itself the queues and open bridges of this moment are in it, and those do not last.
+  const isOn = id === 'weekend' && timeWindowBounds(LIST_WINDOW[id], now).from <= now;
+  const titles = { ...LIST_TITLES[id], ...(isOn ? { active: LIST_TITLES.vandaag.active } : {}) };
   const sections: EntitySection[] =
     id === 'files'
       ? [{ title: titles.active, items: activeRows.filter((it) => !isIncident(it)) }, { title: INCIDENTS_TITLE, items: activeRows.filter(isIncident) }]

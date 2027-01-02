@@ -36,10 +36,11 @@ const LASTING: ReadonlySet<string> = new Set(['werk', 'afsluiting', 'evenement',
  */
 const EARNING: ReadonlySet<string> = new Set(['werk', 'afsluiting']);
 
-const ROAD_NUMBER_NAME_RE = /^(?:(?:rijksweg|autosnelweg|autoweg|provinciale ?weg)[\s-]+[AN]\d{1,3}\b.*|[AN]\d{1,3})$/i;
+const ROAD_NUMBER_NAME_RE =
+  /^(?:(?:rijksweg|autosnelweg|autoweg|provinciale ?weg)[\s-]+(?:RW\s+)?[AN][\s-]?\d{1,3}\b.*|[AN]\s?\d{1,3}(?:\s+rijksweg)?|rijksweg\s+(?:nr\.?\s+)?\d{1,3})$/i;
 
 /**
- * "A12", "Rijksweg A37", "Provincialeweg N215": what the geocoder calls the spot of a local report
+ * "A12", "Rijksweg A37", "Rijksweg 58", "Provincialeweg N215": what the geocoder calls the spot of a local report
  * next to a numbered road. Not a street name, and not the road the report is about. The same rule
  * as pipeline/src/title.js, which titles such a report "Weg bij de A12".
  */
@@ -47,8 +48,11 @@ export function isRoadNumberName(name: string): boolean {
   return ROAD_NUMBER_NAME_RE.test(name.trim());
 }
 
+/** A melding as a page holds it; an item of the live file can come without its detail. */
+export type StreetItem = Pick<EntityItem, 'f'> & { d?: EntityItem['d'] | null };
+
 /** The geocoded street of a melding without a road number; null when it has none. */
-export function streetOf(it: Pick<EntityItem, 'f' | 'd'>): string | null {
+export function streetOf(it: StreetItem): string | null {
   if (it.f.properties.road) return null;
   const street = typeof it.d?.street === 'string' ? it.d.street.trim() : '';
   return street === '' || isRoadNumberName(street) ? null : street;
@@ -85,7 +89,7 @@ export function isCarClosure(p: Pick<ItemProperties, 'imp' | 'veh'>): boolean {
 }
 
 /** The meldingen a street page shows: lasting ones on this street in this woonplaats. */
-export function onStreet(street: string, woonplaats: string): (it: Pick<EntityItem, 'f' | 'd'>) => boolean {
+export function onStreet(street: string, woonplaats: string): (it: StreetItem) => boolean {
   const s = squash(street);
   const w = normalizeText(woonplaats);
   return (it) => {

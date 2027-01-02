@@ -372,6 +372,22 @@ describe('the forecast block keeps its place while the data loads (CLS)', () => 
     assert.match(read('../templates/_head.html'), /\.entity-forecast\[data-reserve\]\s*\{\s*min-height:\s*0 !important;?\s*\}/);
   });
 
+  // /files/ has no list in its HTML. The text under the list stood on top of the page and jumped off the screen when
+  // the rows came: 0.138 of layout shift on a phone, above the 0.1 Google asks for (measured 2 Jan 2027).
+  it('a list that still has to load holds its room', () => {
+    assert.match(read('../src/styles/pages.css'), /\.list-items\[aria-busy='true'\]\s*\{\s*min-height:\s*560px;\s*\}/);
+    assert.match(read('../templates/_head.html'), /<noscript><style>[^<]*\.list-items\[aria-busy\]\s*\{\s*min-height:\s*0 !important;?\s*\}[^<]*<\/style><\/noscript>/);
+    assert.match(read('../templates/list.html'), /id="list-items"[^>]*\{\{#if isLive\}\}\{\{#unless hasSnapshot\}\} aria-busy="true"\{\{\/unless\}\}\{\{\/if\}\}/);
+    assert.match(read('../templates/province.html'), /id="list-items"[^>]*\{\{#unless hasSnapshot\}\} aria-busy="true"\{\{\/unless\}\}/);
+  });
+
+  // /bruggen/, /wegen/ and /plaatsen/ have another list under it, and a quiet province none: 560 px of nothing.
+  it('a list without rows holds no room', () => {
+    const css = read('../src/styles/pages.css') + read('../templates/_head.html');
+    assert.doesNotMatch(css, /\.list-items:empty/);
+    assert.doesNotMatch(css, /\.list-items\s*\{[^}]*min-height/, '48 px above the filter field of /wegen/');
+  });
+
   // The script writes both in one box with room between them; the heading of the build stood against the card.
   it('the days of the build stand apart from the card', () => {
     assert.match(read('../src/styles/pages.css'), /\.forecast-snapshot \+ \.agenda\s*\{\s*margin-top:\s*var\(--s-3\)/);

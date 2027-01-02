@@ -48,6 +48,13 @@ export function startOfLocalDay(ms) {
   return ms - (hour * 60 + minute) * 60 * 1000 - (ms % 60000);
 }
 
+/** "07:00": the Dutch clock at that moment. @param {number} ms */
+export function localClock(ms) {
+  const parts = DAY_BOUNDARY.formatToParts(new Date(ms));
+  const get = (/** @type {string} */ type) => parts.find((p) => p.type === type)?.value ?? '00';
+  return `${get('hour')}:${get('minute')}`;
+}
+
 /**
  * Exactly one calendar year on the Dutch clock: from 1 January 00:00 to 31 December (at any hour) or
  * the turn of the year.

@@ -251,3 +251,13 @@ test('2026-12-24: the merge remembers when the works themselves lie on a ramp or
   assert.equal(sideOf(['connectingCarriageway', 'mainCarriageway']), undefined);
   assert.equal(sideOf([]), undefined);
 });
+
+test('which closure the words are about: the road itself beside its ramps, or a sign of the detour', () => {
+  const other = (text) => [{ type: 'other', text }];
+  const shut = (text) => ({ type: 'RoadOrCarriagewayOrLaneManagement', lane: 'carriagewayClosures', locs: [], comments: other(text) });
+  const merged = (...recs) => mergeSituation({ id: 'N300', recs: [{ type: 'MaintenanceWorks', locs: [] }, ...recs] });
+  assert.equal(merged(shut('Afsluiting'), shut('Afsluiting afrit')).isRoadAsWell, true);
+  assert.equal(merged(shut('Beperking 1'), shut('Afsluiting afrit')).isRoadAsWell, undefined, 'a label that says nothing');
+  assert.equal(merged(shut('Afsluiting afrit')).signs, undefined);
+  assert.deepEqual(merged({ type: 'ReroutingManagement', locs: [], comments: other('Parallelweg dicht volg 1') }).signs, ['Parallelweg dicht volg 1']);
+});

@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { closedRoads, copy, entity, listSummary, motorwayBlock, verdict } from './helpers/src.mjs';
+import { closedRoads, copy, entity, listSummary, motorwayBlock, verdict, entityFile } from './helpers/src.mjs';
 
 const { alongRoad, orderAlongRoad } = entity;
 const { VERDICT_SEVERITY } = verdict;
@@ -105,6 +105,27 @@ describe('Snelwegen dit weekend', () => {
     }
   });
 
+  // "Dicht in één richting" stood beside the A2 at Maastricht for the weekend of 15 January 2027, in which nobody gets past
+  // it: each direction has a melding of its own.
+  it('calls a motorway shut when two meldingen shut a direction each, and names that place', () => {
+    const [start, end] = ['2026-10-03T20:00:00Z', '2026-10-04T08:00:00Z'];
+    const shut = [
+      row('a2-utrecht', 'A2', 'rijbaan', '2026-10-03T19:00:00Z', end, { both: null, woonplaats: 'Utrecht' }),
+      row('a2-north', 'A2', 'rijbaan', start, end, { both: 'samen', woonplaats: 'Maastricht' }),
+      row('a4', 'A4', 'rijbaan', start, end, { both: null }),
+      // Its own verdict: not shut in this weekend, whatever the other one does.
+      row('a6', 'A6', 'hinder', start, end, { both: 'samen' }),
+    ];
+    const told = motorwayBlock.motorwayLines(shut, (r) => r.level, window, 'het hele weekend');
+    assert.deepEqual(told.map((l) => `${l.road}:${l.level} ${l.place}`), ['A2:dicht bij Maastricht', 'A4:rijbaan bij Houten']);
+  });
+
+  it('a feature of the map becomes the same row', () => {
+    const f = { type: 'Feature', geometry: { type: 'Point', coordinates: [5.7, 50.9] }, properties: { id: 'a2', cat: 'werk', title: 'A2', road: 'A2', start: '2026-10-03T20:00:00Z', imp: 'rijbaan', both: 'samen' } };
+    assert.equal(entityFile.indexItemFromFeature(f).both, 'samen');
+    assert.equal(entityFile.indexItemFromFeature({ ...f, properties: { ...f.properties, both: undefined } }).both, null);
+  });
+
   it('says where and when inside the window, and links to the road page', () => {
     const a27 = lines.find((l) => l.road === 'A27');
     assert.equal(a27.place, 'bij Gorinchem');
@@ -129,12 +150,20 @@ describe('Snelwegen dit weekend', () => {
 });
 
 describe('Nu dicht op snelwegen (map panel)', () => {
-  const answered = (road, level, roadType = 'A') => ({ item: { f: { properties: { road, roadType } } }, verdict: { level } });
+  const answered = (road, level, roadType = 'A', props = {}) => ({ item: { f: { properties: { road, roadType, ...props } } }, verdict: { level } });
   it('names the motorways with a closure, "weg dicht" first, at most eight', () => {
     const items = [answered('A27', 'rijbaan'), answered('A2', 'hinder'), answered('A12', 'dicht'), answered('N3', 'dicht', 'N'), answered('A27', 'dicht'), answered('A4', 'rijbaan')];
     assert.deepEqual(closedRoads.closedMotorways(items).map((r) => `${r.road}:${r.level}`), ['A12:dicht', 'A27:dicht', 'A4:rijbaan']);
     const many = Array.from({ length: 12 }, (_, i) => answered(`A${i + 1}`, 'rijbaan'));
     assert.equal(closedRoads.closedMotorways(many).length, closedRoads.MAX_CLOSED_ROADS);
+  });
+
+  // The other melding may not run at this moment: the A2 at Maastricht for 24 of the hours of September 2026.
+  it('puts a motorway of which two meldingen shut a direction each with the shut ones, and does not say both are', () => {
+    const items = [answered('A4', 'rijbaan'), answered('A73', 'rijbaan', 'A', { both: 'samen' }), answered('A2', 'rijbaan', 'A', { both: 'melding' })];
+    assert.deepEqual(closedRoads.closedMotorways(items), [{ road: 'A2', level: 'dicht' }, { road: 'A73', level: 'dicht', canBeOneSide: true }, { road: 'A4', level: 'rijbaan' }]);
+    const alsoShut = [answered('A73', 'rijbaan', 'A', { both: 'samen' }), answered('A73', 'dicht'), answered('A73', 'rijbaan', 'A', { both: 'samen' })];
+    assert.deepEqual(closedRoads.closedMotorways(alsoShut), [{ road: 'A73', level: 'dicht' }]);
   });
 
   it('words the lead for the chosen moment', () => {
@@ -148,4 +177,13 @@ describe('Nu dicht op snelwegen (map panel)', () => {
     assert.equal(copy.relevanceLabel('vracht'), 'Alleen wat voor vrachtverkeer geldt');
     assert.equal(copy.relevanceLabel('fiets'), 'Alleen wat voor fietsers geldt');
   });
+});
+
+// 2 January 2027, 11:03 UTC: eleven bridges were open and the page said "5 bruggen nu open". The feed also has
+// bridges without a page; the number is that of this list, and says so.
+it('the count above the list of bridges is that of the list', () => {
+  assert.equal(listSummary.bridgesSummary({ open: 5, planned: 12 }), 'In deze lijst: 5 bruggen nu open · 12 met geplande openingen');
+  assert.equal(listSummary.bridgesSummary({ open: 1, planned: 0 }), 'In deze lijst: 1 brug nu open');
+  assert.equal(listSummary.bridgesSummary({ open: 0, planned: 3 }), 'In deze lijst: 3 bruggen met geplande openingen');
+  assert.equal(listSummary.bridgesSummary({ open: 0, planned: 0 }), '');
 });

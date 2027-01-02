@@ -45,6 +45,14 @@ describe('rows that open in place', () => {
     assert.match(row, /href="\/#v=vracht&amp;id=A1"|href="\/#id=A1&amp;v=vracht"/);
   });
 
+  // The Hamelweg, 2 January 2027: shut "niet de hele tijd", and its detail holds no times.
+  it('a row that does not open sends nobody to times that its detail does not have', () => {
+    const line = (detail) => text(render([item('H', { per: true }, detail)], { disclosure: false }));
+    assert.match(line({}), /16:00 · niet de hele tijd$/);
+    // The Gouvernestraat in Rotterdam is shut day and night for the month that is known, and differs only after it.
+    assert.match(line({ tlTo: '2026-12-22T23:00:00Z' }), /16:00$/);
+  });
+
   const lineOf = (html) => text(html.slice(html.indexOf('<span class="item__body">'), html.indexOf('<span class="item__chevron"')));
 
   it('says what, where and until when; the rest waits in the opened part', () => {

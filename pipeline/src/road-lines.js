@@ -17,8 +17,12 @@ import { round5 } from './geometry.js';
  */
 export const MAIN_BST_CODES = Object.freeze(['HR', 'NRB', 'GRB', 'RB', 'MRB', 'TRB']);
 
-/** Default simplification tolerance: about one pixel at zoom 13. */
-export const TOLERANCE_M = 15;
+/**
+ * Default simplification tolerance: a third of a pixel at zoom 13, a pixel at zoom 15. The map would do
+ * with more, but a run also reads from these lines whether a closure lies on the road (road-course.js,
+ * 15 metres): at 15 a cycle path or a street beside the road could lie on it, and the road itself beside it.
+ */
+export const TOLERANCE_M = 5;
 
 const EARTH_R = 6_371_000;
 /** Metres per degree of longitude at the latitude of the Netherlands. */

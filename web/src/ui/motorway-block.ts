@@ -56,12 +56,14 @@ export function whenInWindow(it: Pick<IndexItem, 'start' | 'end' | 'per'> & { ca
 /** One line per motorway with a closure, "weg dicht" first, then by road number. */
 export function motorwayLines(
   items: readonly IndexItem[],
-  levelOf: (it: IndexItem) => VerdictLevel,
+  rowLevel: (it: IndexItem) => VerdictLevel,
   window: { from: number; to: number },
   whole: string,
   /** The road page's strip starts today: a closure that began on Friday opens on today. */
   now: number = window.from,
 ): MotorwayLine[] {
+  // `both`: another melding shuts the other direction, so this one alone does not say what the road is.
+  const levelOf = (it: IndexItem): VerdictLevel => (it.both && rowLevel(it) === 'rijbaan' ? 'dicht' : rowLevel(it));
   const byRoad = new Map<string, { level: MotorwayLine['level']; rows: IndexItem[] }>();
   for (const it of items) {
     const level = levelOf(it);

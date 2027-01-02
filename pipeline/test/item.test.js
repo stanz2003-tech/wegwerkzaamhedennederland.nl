@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { annotateConsistency } from '../src/consistency.js';
 import { buildItem, finalizeItem } from '../src/item.js';
+import { createRoadCourses } from '../src/road-course.js';
+import { loadTunnels } from '../src/tunnel-elsewhere.js';
 import { createVild } from '../src/vild.js';
 import { fixture, parseSnippet, VILD_SAMPLE } from './helpers.js';
 
@@ -90,7 +92,7 @@ test('an opening without a VILD location gets the number and the name of the bri
     const [situation] = await parseSnippet(fixture('bridge.xml').replaceAll('MOS01', 'ODS01'));
     const { item } = buildItem(situation, 'live', { vild, nowMs: now });
     assert.ok(item);
-    const { props, detail } = finalizeItem(item, geo, now, bridge);
+    const { props, detail } = finalizeItem(item, geo, now, { bridge });
     return [props.road, props.roadType, props.title, props.imp, detail.street];
   };
   const a29 = { straat: 'A29', gemeente: 'Hoeksche Waard', prov: 'Zuid-Holland', provCode: 'PV28' };
@@ -99,9 +101,10 @@ test('an opening without a VILD location gets the number and the name of the bri
   assert.deepEqual(await opening(NO_VILD, a29, { road: 'A29', name: 'Haringvlietbrug' }), ['A29', 'A', 'A29 · Haringvlietbrug', 'dicht', undefined]);
   assert.deepEqual(await opening(NO_VILD, goudseweg, { road: 'N458' }), ['N458', 'N', 'N458 · Goudseweg, Bodegraven', 'dicht', undefined]);
   assert.deepEqual(await opening(NO_VILD, goudseweg, undefined), [undefined, 'lokaal', 'Goudseweg, Bodegraven', 'dicht', 'Goudseweg']);
-  // The Stolperbasculebrug: the publisher's own location says N248, the course of the N503 is nearer.
-  const filed = { point: () => undefined, describe: () => ({ road: 'N248', from: 'Stolperbasculebrug' }) };
-  assert.deepEqual(await opening(filed, goudseweg, { road: 'N503', name: 'Andere brug' }), ['N248', 'N', 'N248 · Stolperbasculebrug', 'dicht', undefined]);
+  // A location of its own says the road; the register knows the name by which people call the bridge.
+  const filed = { point: () => undefined, describe: () => ({ road: 'N207', from: 'Aarkanaal' }) };
+  assert.deepEqual(await opening(filed, goudseweg, undefined), ['N207', 'N', 'N207 · Aarkanaal', 'dicht', undefined]);
+  assert.deepEqual(await opening(filed, goudseweg, { road: 'N207', name: 'Zegerbrug' }), ['N207', 'N', 'N207 · Zegerbrug', 'dicht', undefined]);
   // The Lage Euvelgunnerbrug in Groningen: its own location says a street, the course of the N7 lies 14 metres beside it.
   const osloweg = { straat: 'Osloweg', woonplaats: 'Groningen', gemeente: 'Groningen', prov: 'Groningen', provCode: 'PV20' };
   const street = { point: () => undefined, describe: () => ({ road: 'x021', from: 'Lage Euvelgunnerbrug' }) };
@@ -118,13 +121,62 @@ test('an opening is not in the road its nearest street is named after: the Botle
       const [situation] = await parseSnippet(fixture('bridge.xml').replaceAll('MOS01', publisher));
       const { item } = buildItem(situation, 'live', { vild: NO_VILD, nowMs: now });
       assert.ok(item);
-      const { props } = finalizeItem(item, rijkswegA15, now, bridge);
+      const { props } = finalizeItem(item, rijkswegA15, now, { bridge });
       return [props.road, props.roadType, props.title, props.imp];
     };
-    assert.deepEqual(await opening({ name: 'Botlekbrug' }), [undefined, 'lokaal', 'Botlekbrug', 'dicht'], publisher);
+    assert.deepEqual(await opening({ name: 'Botlekbrug' }), [undefined, 'lokaal', 'Botlekbrug, Botlek Rotterdam', 'dicht'], publisher);
     assert.deepEqual(await opening({ road: 'A15' }), ['A15', 'A', 'A15 · Rijksweg A15, Botlek Rotterdam', 'dicht'], publisher);
     assert.deepEqual(await opening(undefined), [undefined, 'lokaal', 'Rijksweg A15, Botlek Rotterdam', 'dicht'], publisher);
   }
+});
+
+test('a bridge for cyclists shuts no street for cars, and says which bridge it is (Ringersbrug in Alkmaar, 2027-01-02)', async () => {
+  const now = Date.parse('2026-09-08T15:55:00Z');
+  const opening = async (bridge) => {
+    const [situation] = await parseSnippet(fixture('bridge.xml'));
+    const { item } = buildItem(situation, 'live', { vild: NO_VILD, nowMs: now });
+    assert.ok(item);
+    return finalizeItem(item, { straat: 'Kanaalkade', woonplaats: 'Alkmaar', gemeente: 'Alkmaar' }, now, { bridge }).props;
+  };
+  const cyclists = await opening({ name: 'Ringersbrug', veh: ['bicycle', 'moped'] });
+  assert.deepEqual([cyclists.title, cyclists.imp, cyclists.veh], ['Ringersbrug, Alkmaar', 'dicht', ['bicycle', 'moped']]);
+  const everyone = await opening({ name: 'Friesebrug' });
+  assert.deepEqual([everyone.title, everyone.imp, everyone.veh], ['Friesebrug, Alkmaar', 'dicht', undefined]);
+});
+
+test('a location in the table that is another place gives no number, no names and no direction (NDW03_658302, 2027-01-02)', async () => {
+  // The Oude Spoorbaan in Leiderdorp, filed on the nearest point of the N445: "N445 · Hoogmade → Leiden".
+  const table = { point: () => undefined, describe: () => ({ road: 'N445', from: 'Hoogmade', to: 'Leiden', dir: 'positive' }) };
+  const spoorbaan = { straat: 'Oude Spoorbaan', woonplaats: 'Leiderdorp', gemeente: 'Leiderdorp' };
+  const closure = async (courses, src = 'Gemeente Leiderdorp') => {
+    const [situation] = await parseSnippet(fixture('afsl.xml').replace('Gemeente Zwolle', src));
+    situation.recs[0].comments = [{ type: 'warning', text: 'Weg dicht in beide richtingen' }];
+    const { item } = buildItem(situation, 'planning', { vild: table, nowMs: NOW_MS });
+    assert.ok(item);
+    item.geometry = { type: 'LineString', coordinates: [[4.53879, 52.17543], [4.53594, 52.17479], [4.53224, 52.17403], [4.53147, 52.17389]] };
+    const { props, detail } = finalizeItem(item, spoorbaan, NOW_MS, { courses });
+    return [props.road, props.roadType, props.title, detail.from, detail.to, detail.dir, detail.street];
+  };
+  const courses = createRoadCourses();
+  assert.deepEqual(await closure(courses), [undefined, 'lokaal', 'Oude Spoorbaan, Leiderdorp', undefined, undefined, undefined, 'Oude Spoorbaan']);
+  const asFiled = ['N445', 'N', 'N445 · Hoogmade → Leiden', 'Hoogmade', 'Leiden', 'positive', undefined];
+  assert.deepEqual(await closure(courses, 'WNZ [RWS West-Nederland Zuid]'), asFiled, 'Rijkswaterstaat knows its own roads');
+  assert.deepEqual(await closure(undefined), asFiled, 'without the course of the roads');
+});
+
+test('a street that turns out to be a numbered road stays shut for both directions (N710 Rietweg, September 2026)', async () => {
+  // One closure record of a carriageway: in a street that is the street, on an N-road one direction of it.
+  const closure = async (street, text) => {
+    const [situation] = await parseSnippet(fixture('afsl.xml'));
+    situation.recs[0].comments = text ? [{ type: 'warning', text }] : [];
+    const { item } = buildItem(situation, 'planning', { vild: NO_VILD, nowMs: NOW_MS });
+    assert.ok(item);
+    item.geometry = { type: 'LineString', coordinates: [[6.05836, 51.86021], [6.05922, 51.86021]] };
+    const { props } = finalizeItem(item, { straat: street, woonplaats: 'Beek', gemeente: 'Berg en Dal' }, NOW_MS, { courses: createRoadCourses() });
+    return [props.road, props.roadType, props.imp];
+  };
+  assert.deepEqual(await closure('Heerbaan'), ['N840', 'N', 'dicht'], 'nobody called it the N840');
+  assert.deepEqual(await closure('N840'), ['N840', 'N', 'rijbaan']);
 });
 
 test('a planning item whose closure phase runs today is active, even when the main record lists no block today', async () => {
@@ -246,8 +298,9 @@ async function umbrellaSituation({ label = true, closures }) {
 /**
  * A Rijkswaterstaat planning parent as they file it: works and a detour, the closure only in words.
  * @param {{ road: string, start: string, end: string, carriageway?: string, comment: string, cause?: string }} o
+ * @param {object} [known]
  */
-async function rwsInWords({ road, start, end, carriageway, comment, cause }) {
+async function rwsInWords({ road, start, end, carriageway, comment, cause }, known) {
   const [situation] = await parseSnippet(fixture('afsl.xml').replace('Gemeente Zwolle', 'ZN [RWS Zuid-Nederland]'));
   const [first] = situation.recs;
   const locs = first.locs.map((l) => ({ ...l, carriageway }));
@@ -255,7 +308,7 @@ async function rwsInWords({ road, start, end, carriageway, comment, cause }) {
   const detour = { id: 'detour', type: 'ReroutingManagement', roadNr: road, start, end, locs };
   const built = buildItem({ ...situation, recs: [works, detour] }, 'planning', { vild: NO_VILD, nowMs: Date.parse(start) });
   assert.ok(built.item, 'fixture builds an item');
-  return finalizeItem(built.item, undefined, Date.parse(start));
+  return finalizeItem(built.item, undefined, Date.parse(start), known);
 }
 
 test('2026-12-24: works on the connector to a closed N57 leave the A58 open; on the main carriageway they do not', async () => {
@@ -265,6 +318,15 @@ test('2026-12-24: works on the connector to a closed N57 leave the A58 open; on 
   assert.equal(item.props.road, 'A58');
   assert.equal(item.props.imp, 'hinder');
   assert.equal((await rwsInWords({ ...night, carriageway: 'mainCarriageway' })).props.imp, 'dicht');
+});
+
+test('2027-01-02: a shut tunnel further on leaves this road open, and the words stay to be read (RWS01_SP469809, N62)', async () => {
+  const sluiskil = { road: 'N62', start: '2027-01-11T20:00:00Z', end: '2027-05-09T03:00:00Z', comment: 'Westerscheldetunnel dicht. Verkeer wordt gedoseerd toegelaten middels blokrijden en/of wordt omgeleid via Antwerpen.' };
+  assert.equal((await rwsInWords(sluiskil)).props.imp, 'rijbaan', 'without the register the words count');
+  const { props, detail } = await rwsInWords(sluiskil, { tunnels: loadTunnels() });
+  assert.equal(props.imp, 'hinder');
+  assert.match(detail.desc, /^Westerscheldetunnel dicht\./);
+  assert.equal(detail.tl, undefined, 'at every moment');
 });
 
 test('2026-12-24: a week of night closures in words is shut in the nights and not by day (RWS01_SP468734, A12)', async () => {
@@ -476,4 +538,85 @@ test('contact details stay out of the title, the description, the detour and the
   assert.equal(item.props.imp, 'dicht', '"De weg is dicht" counts, whatever else the sentence holds');
   assert.deepEqual(item.detail.chk, [{ c: 'tekst-dicht', q: 'De weg is dicht.' }], 'the reason stays, without the rest of the sentence');
   assert.doesNotMatch(JSON.stringify([item.props, item.detail]), /Jansen|12345678|example/);
+});
+
+/**
+ * A gemeente melding of four weeks: works with their own words, and the measures of the data.
+ * @param {{ comment: string, measures: object[], periods?: [string, string][], role?: 'planning'|'live', road?: string }} o
+ * @param {object} [known]
+ */
+async function inTheirWords({ comment, measures, periods, role = 'planning', road }, known) {
+  const [situation] = await parseSnippet(fixture('afsl.xml').replace('Gemeente Zwolle', road ? 'Provincie Overijssel' : 'Gemeente Zwolle'));
+  const [first] = situation.recs;
+  const base = { ...first, lane: undefined, vehicles: undefined, comments: [], start: '2027-01-04T06:00:00Z', end: '2027-01-29T15:00:00Z', roadNr: road };
+  const works = { ...base, type: 'MaintenanceWorks', periods, comments: [{ type: 'warning', text: comment }] };
+  situation.recs = [works, ...measures.map((m, i) => ({ ...base, id: `${first.id}_${i}`, periods: undefined, ...m }))];
+  const nowMs = Date.parse('2027-01-05T09:00:00Z');
+  const built = buildItem(situation, role, { vild: NO_VILD, nowMs });
+  assert.ok(built.item, 'fixture builds an item');
+  const item = finalizeItem(built.item, GEO, nowMs, known);
+  annotateConsistency([item]);
+  return item;
+}
+const SPEED_30 = { type: 'SpeedManagement', speedType: 'speedRestrictionInOperation', speed: 30 };
+const SHUT = { type: 'RoadOrCarriagewayOrLaneManagement', lane: 'roadClosed' };
+
+test('2027-01-02: "Weg dicht voor fietsers" leaves the verdict for cars, and names who is shut out', async () => {
+  const { props, detail } = await inTheirWords({ comment: 'Weg dicht voor fietsers en voetgangers', measures: [SPEED_30] });
+  assert.equal(props.imp, 'hinder');
+  assert.deepEqual(props.ban, ['bicycle']);
+  assert.deepEqual(detail.chk, [{ c: 'tekst-groep', q: 'Weg dicht voor fietsers en voetgangers' }]);
+  assert.equal((await inTheirWords({ comment: 'Voetpad gestremd', measures: [SPEED_30] })).props.ban, undefined);
+});
+
+test('2027-01-02: "Weg gestremd" over a speed limit is no "Doorrijden mogelijk" any more, and no "Weg dicht" either', async () => {
+  const { props, detail } = await inTheirWords({ comment: 'Weg gestremd ter hoogte van nummer 11', measures: [SPEED_30] });
+  assert.equal(props.imp, 'onbekend');
+  assert.equal(props.spd, 30, 'what the data does say stays');
+  assert.deepEqual(detail.chk, [{ c: 'tekst-sluit', q: 'Weg gestremd ter hoogte van nummer 11' }]);
+  assert.equal((await inTheirWords({ comment: 'Voetpad gestremd', measures: [SPEED_30] })).props.imp, 'hinder');
+  // The data shuts it already: nothing to add.
+  const shut = await inTheirWords({ comment: 'Weg gestremd ter hoogte van nummer 11', measures: [SHUT] });
+  assert.equal(shut.props.imp, 'dicht');
+  assert.equal(shut.detail.chk, undefined);
+});
+
+test('the words do not say in which phase the street is shut: then no phase reads as open', async () => {
+  const phases = [{ ...SPEED_30, end: '2027-01-15T15:00:00Z' }, { ...SPEED_30, vehicles: ['lorry'], start: '2027-01-15T15:00:00Z' }];
+  const comment = 'Tijdens een van de fases is de straat volledig gestremd';
+  const plain = await inTheirWords({ comment: 'Werk in twee fases', measures: phases });
+  assert.ok(plain.detail.tl, 'two verdicts after each other');
+  const { props, detail } = await inTheirWords({ comment, measures: phases });
+  assert.equal(props.imp, 'onbekend');
+  assert.equal(detail.tl, undefined);
+});
+
+test('hours that stand in the words only: shut for the whole time, and "niet de hele tijd" (Spoorbaanweg, until 2030)', async () => {
+  const comment = 'Gesloten verklaring Molenweg van ma t/m vr vanaf 16.00 uur tot 18.30 uur muv ontheffingshouders en hulpdiensten';
+  const { props, detail } = await inTheirWords({ comment, measures: [SHUT] });
+  assert.equal(props.imp, 'dicht', 'words never open a road');
+  assert.equal(props.per, true);
+  assert.equal(detail.periods, undefined, 'no hours of our own making');
+  assert.deepEqual(detail.chk, [{ c: 'tekst-soms', q: comment }]);
+
+  const blocks = [['2027-01-05T15:00:00Z', '2027-01-05T17:30:00Z'], ['2027-01-06T15:00:00Z', '2027-01-06T17:30:00Z']];
+  const known = await inTheirWords({ comment, measures: [SHUT], periods: blocks });
+  assert.equal(known.detail.periods.length, 2);
+  assert.equal(known.detail.chk, undefined, 'the data has the hours');
+
+  // What the live feed publishes is in force now.
+  const live = await inTheirWords({ comment, measures: [SHUT], role: 'live' });
+  assert.equal(live.props.per, undefined);
+  assert.deepEqual(live.detail.chk, [{ c: 'tekst-soms', q: comment }]);
+});
+
+test('on a numbered road the name of a bridge in it counts (RWS01_SP470475_D2, N764)', async () => {
+  const melding = { comment: 'Molenbrug dicht', measures: [SPEED_30], road: 'N764' };
+  const seen = [];
+  const { props, detail } = await inTheirWords(melding, { bridgesIn: (road) => (seen.push(road), ['Molenbrug']) });
+  assert.deepEqual(seen, ['N764']);
+  assert.equal(props.road, 'N764');
+  assert.equal(props.imp, 'onbekend');
+  assert.deepEqual(detail.chk, [{ c: 'tekst-sluit', q: 'Molenbrug dicht' }]);
+  assert.equal((await inTheirWords(melding)).props.imp, 'hinder', 'no bridge of that name in this road');
 });

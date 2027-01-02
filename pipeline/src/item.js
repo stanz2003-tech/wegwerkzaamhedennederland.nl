@@ -6,19 +6,21 @@
  * shapes of the contract.
  */
 
-import { classify } from './classify.js';
+import { classify, LIVE_CATS } from './classify.js';
 import { gevolgOf } from './consistency.js';
 import { withoutContactDetails } from './contact.js';
 import { chooseDetour, leadsAround } from './detour.js';
 import { buildGeometry, midpoint, orientAlong } from './geometry.js';
 import { impactOf, labelClosesRoad, sideSubOf } from './impact.js';
 import { ledPast } from './long-closures.js';
+import { roadOfMelding, roadOfOpening } from './melding-road.js';
 import { mergeSituation } from './merge.js';
-import { detectRoad, roadTypeOf } from './roads.js';
+import { ownWords } from './own-words.js';
 import { friendlySource, normalizeProvince } from './sources-friendly.js';
 import { isCalendarYear, toMinuteIso, windowState } from './time.js';
 import { activityUnion, buildTimeline } from './timeline.js';
 import { buildTitle, TITLE_MAX } from './title.js';
+import { withoutTunnelsElsewhere } from './tunnel-elsewhere.js';
 
 /**
  * @typedef {object} Item
@@ -111,38 +113,43 @@ export function buildItem(situation, role, ctx, filed) {
  * @param {Item} item
  * @param {import('./geocode.js').GeoEntry | undefined} geo
  * @param {number} nowMs
- * @param {import('./bridge-road.js').BridgeInRoad=} bridge   of an opening: the numbered road it is in, and its name
+ * @param {object} [known]
+ * @param {import('./road-course.js').RoadCourses=} known.courses   where the numbered roads run
+ * @param {import('./bridge-road.js').BridgeInRoad=} known.bridge   of an opening: the road it is in, its name and for whom it is
+ * @param {import('./tunnel-elsewhere.js').Tunnel[]=} known.tunnels   the tunnels whose place we know
+ * @param {((road: string) => string[])=} known.bridgesIn   the names of the bridges that lie in a road, near this melding
  */
-export function finalizeItem(item, geo, nowMs, bridge) {
-  const { cls, merged, alertC, source, filed } = item.raw;
+export function finalizeItem(item, geo, nowMs, { courses, bridge, tunnels = [], bridgesIn = () => [] } = {}) {
+  const { cls, merged, source, filed } = item.raw;
   const gemeente = geo?.gemeente ?? item.raw.gemeente;
   const woonplaats = geo?.woonplaats;
   const provNorm = normalizeProvince(geo?.prov) ?? normalizeProvince(item.raw.prov);
   const prov = provNorm?.name ?? geo?.prov ?? item.raw.prov;
   item.provCode = geo?.provCode ?? provNorm?.code ?? item.provCode;
 
-  const filedRoad = detectRoad({
+  const isOpening = cls.cat === 'brug';
+  const opening = isOpening ? roadOfOpening({ geometry: item.geometry, courses, alertC: item.raw.alertC, bridge }) : undefined;
+  const road = opening ? { ...opening, judgeAs: opening.roadType } : roadOfMelding({
     roadNr: merged.roadNr,
-    vildRoad: alertC?.road,
+    vildRoad: item.raw.alertC?.road,
     texts: [merged.comment, merged.desc, merged.causeDesc, merged.src],
-    // The nearest street is no proof that an open bridge lies in it: beside the Botlekbrug that is the
-    // "Rijksweg A15", which goes on through the tunnel. `bridge` has the road it does lie in.
-    street: cls.cat === 'brug' ? undefined : geo?.straat,
+    street: geo?.straat,
     publisher: source.src,
+    geometry: item.geometry,
+    courses,
   });
-  // A location of its own that lies in a street is one too: the Lage Euvelgunnerbrug, 14 metres from the N7.
-  const isFiled = Boolean(filedRoad.road ?? alertC?.road);
-  const road = isFiled || !bridge?.road ? filedRoad : { road: bridge.road, roadType: roadTypeOf(bridge.road) };
+  // The names and the direction of a location in the table, unless that is another place.
+  const alertC = road.isInTable ? item.raw.alertC : undefined;
 
   // The verdict needs the road type (A/N have two carriageways), which is only
   // known here: detectRoad() may rest on the geocoded street name.
-  const texts = [merged.comment, merged.desc, merged.causeDesc];
+  const texts = withoutTunnelsElsewhere([merged.comment, merged.desc, merged.causeDesc], { geometry: item.geometry, ends: [alertC?.from, alertC?.to], tunnels });
   // Melvin's "gevolg voor het verkeer" drop-down: often the title comment, which `desc` leaves out.
   const gevolg = gevolgOf([merged.comment, merged.desc]);
   const yearNotice = isYearNotice(merged);
   const impact = impactOf(merged.measures, {
     cat: cls.cat,
-    roadType: road.roadType,
+    roadType: road.judgeAs,
     road: road.road,
     delay: merged.delay,
     lanes: merged.lanes,
@@ -166,8 +173,9 @@ export function finalizeItem(item, geo, nowMs, bridge) {
     causeDesc: withoutContactDetails(merged.causeDesc),
     road: road.road,
     roadName: alertC?.roadName,
-    from: alertC ? alertC.from : bridge?.name,
+    from: alertC?.from,
     to: alertC?.to,
+    bridge: opening?.name,
     street: geo?.straat,
     place: woonplaats ?? gemeente,
     cat: cls.cat,
@@ -186,7 +194,7 @@ export function finalizeItem(item, geo, nowMs, bridge) {
     const measures = active.map((r) => r.m);
     const v = impactOf(measures, {
       cat: cls.cat,
-      roadType: road.roadType,
+      roadType: road.judgeAs,
       road: road.road,
       // The delay band belongs to the main (or traffic) record: it says nothing about a stretch
       // in which only a phase record of its own applies.
@@ -228,8 +236,27 @@ export function finalizeItem(item, geo, nowMs, bridge) {
   // the verdict of all records at once, which kept painting a street red whose closure had ended.
   // `veh` is who the item concerns at all (every stretch with an effect), not the vehicles of the
   // heaviest stretch alone: a lighter phase for all traffic must keep the item visible to everyone.
-  const verdict = timeline.heaviest ? { imp: timeline.heaviest.imp, veh: timeline.veh } : { imp: impact.imp, veh: impact.veh };
+  const fromData = timeline.heaviest ? { imp: timeline.heaviest.imp, veh: timeline.veh } : { imp: impact.imp, veh: isOpening ? bridge?.veh : impact.veh };
   const periods = timeline.periods;
+  const words = LIVE_CATS.has(cls.cat)
+    ? undefined
+    : ownWords(texts.filter(Boolean).join('\n'), {
+        imp: fromData.imp,
+        road: road.road,
+        bridges: road.road ? bridgesIn(road.road) : [],
+        street: geo?.straat,
+        start: merged.start,
+        end: merged.end,
+        hasHours: Boolean(periods || timeline.tl || timeline.tlTo),
+        isRoadAsWell: merged.isRoadAsWell,
+        signs: merged.signs,
+      });
+  // "Weg gestremd" over a speed limit: at no moment "Doorrijden mogelijk" then, and no closure of our own making.
+  const isShutInWords = words?.kind === 'sluit';
+  const verdict = isShutInWords ? { imp: 'onbekend', veh: undefined } : fromData;
+  const tl = isShutInWords ? undefined : timeline.tl;
+  // What the live feed publishes is in force now, whatever the words say of its hours.
+  const isAtTimesInWords = words?.kind === 'soms' && item.role === 'planning';
   const closedRoad = verdict.imp === 'dicht' || verdict.imp === 'rijbaan' ? item.geometry : undefined;
   const detour = chooseDetour((merged.detourRoutes ?? []).filter((r) => leadsAround(r.line, closedRoad)), verdict.veh);
   item.props = compact({
@@ -251,10 +278,12 @@ export function finalizeItem(item, geo, nowMs, bridge) {
     src: source.src,
     imp: verdict.imp,
     veh: verdict.veh,
-    // Time-varying: blocks, phases with their own verdict, or a list that stops before the item does.
-    per: timeline.periods || timeline.tl || timeline.tlTo ? true : undefined,
+    // Time-varying: blocks, phases with their own verdict, a list that stops before the item does, or hours that only the words have.
+    per: periods || tl || timeline.tlTo || isAtTimesInWords ? true : undefined,
     spd: impact.spd,
     lc: impact.lc,
+    // "Weg dicht voor fietsers", and no record of it: for them the site says that the effect is not clear.
+    ban: words?.veh?.length ? words.veh : undefined,
   });
 
   // A comment that is no title, or only the first part of it, still has to be readable somewhere.
@@ -269,7 +298,7 @@ export function finalizeItem(item, geo, nowMs, bridge) {
     // (web/scripts/lib/street-pages.mjs). The title only shows it when the publisher wrote nothing.
     street: road.road ? undefined : geo?.straat,
     periods,
-    tl: timeline.tl,
+    tl,
     tlTo: timeline.tlTo,
     lanes: merged.lanes,
     speed: merged.speed,
@@ -292,7 +321,7 @@ export function finalizeItem(item, geo, nowMs, bridge) {
   // Working copy for the consistency check (src/consistency.js), which runs once the verdict is
   // final — after roll-up and de-duplication — and drops it again.
   // `imp` is the verdict `by` explains; roll-up or de-duplication may still raise it.
-  item.qa = compact({ texts, gevolg, ledPast: item.raw.ledPast, by: impact.by, imp: verdict.imp, overruled: impact.overruled, periode: timeline.filled });
+  item.qa = compact({ texts, gevolg, ledPast: item.raw.ledPast, by: impact.by, imp: verdict.imp, overruled: impact.overruled, periode: timeline.filled, words });
   delete item.raw;
   return item;
 }

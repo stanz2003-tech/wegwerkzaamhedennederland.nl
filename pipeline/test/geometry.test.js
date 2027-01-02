@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bboxOf, buildGeometry, inNl, metersApart, midpoint, NL_BBOX, parsePosList, round5, roundCoord, runsAlong } from '../src/geometry.js';
+import { bboxOf, buildGeometry, inNl, isNearLine, metersApart, midpoint, NL_BBOX, parsePosList, round5, roundCoord, runsAlong } from '../src/geometry.js';
 import { createVild } from '../src/vild.js';
 import { VILD_SAMPLE } from './helpers.js';
 
@@ -161,4 +161,16 @@ test('how much of one line runs along another: a shared stretch, not the junctio
   assert.equal(near(line(0, 10), line(10, 20)), 100, 'they meet');
   assert.equal(near({ type: 'Point', coordinates: at(3) }, line(0, 10)), 100, 'a point is one step');
   assert.equal(near({ type: 'MultiLineString', coordinates: [line(0, 1).coordinates, line(2, 3).coordinates] }, line(0, 10)), 2_000);
+});
+
+test('near a line is what the distance to it says, also beside a long straight and past its end', () => {
+  const at = (/** @type {number} */ km, east = 0) => /** @type {[number, number]} */ ([4.9 + east / 68.6, 51.7 + km / 111.32]);
+  const road = [at(0), at(5), at(5, 3)];
+  const points = [at(2.5, 0.014), at(2.5, 0.016), at(-0.014), at(-0.016), at(5.014, 1.5), at(5.016, 1.5), at(4, 0.5), at(0)];
+  for (const p of points) {
+    const m = metersApart({ type: 'Point', coordinates: p }, { type: 'LineString', coordinates: road });
+    assert.equal(isNearLine(p, road, 15), m <= 15, `${m} metres`);
+  }
+  assert.deepEqual(points.map((p) => isNearLine(p, road, 15)), [true, false, true, false, true, false, false, true]);
+  assert.equal(isNearLine(at(0), [at(0.01)], 15), true, 'a line of one point');
 });

@@ -80,6 +80,40 @@ describe('checkNotes', () => {
     assert.equal(checkNotes.lighterReason(undefined), null);
   });
 
+  // 2 January 2027: 52 meldingen of that day said more in words than in their data (pipeline/src/own-words.js).
+  it('quotes the sentence that says more than the data, and says what we show', () => {
+    const noteOf = (c, q) => checkNotes.checkNotes([{ c, q }], null)[0];
+    const shut = noteOf('tekst-sluit', 'Molenbrug dicht');
+    assert.deepEqual([shut.kind, shut.title], ['reason', 'Waarom onduidelijk?']);
+    assert.match(shut.text, /^De wegbeheerder schrijft ‘Molenbrug dicht’, maar zet geen afsluiting in de gegevens\. Ga er niet van uit dat je erdoor kunt\. Let ter plaatse op de borden\.$/);
+    const group = noteOf('tekst-groep', 'Weg dicht voor fietsers');
+    assert.deepEqual([group.kind, group.title], ['reason', 'Niet voor iedereen open']);
+    assert.match(group.text, /^De wegbeheerder schrijft ‘Weg dicht voor fietsers’, maar zet dat niet in de gegevens\./);
+    const hours = noteOf('tekst-soms', 'Kortdurende stremmingen');
+    assert.deepEqual([hours.kind, hours.title], ['reason', 'Niet de hele tijd dicht']);
+    assert.match(hours.text, /^De wegbeheerder schrijft ‘Kortdurende stremmingen’, maar zet geen tijden in de gegevens\. Daarom staat de afsluiting hier voor de hele periode\./);
+    const part = noteOf('tekst-deel', 'Afsluiting parallelweg');
+    assert.deepEqual([part.kind, part.title], ['conflict', 'Melding spreekt zichzelf tegen']);
+    assert.match(part.text, /^De wegbeheerder schrijft ‘Afsluiting parallelweg’, maar meldt in de gegevens een afsluiting voor al het verkeer\. Mogelijk is alleen dat deel dicht\./);
+    const past = noteOf('tekst-langs', 'Verkeer kan erlangs');
+    assert.deepEqual([past.kind, past.title], ['conflict', 'Melding spreekt zichzelf tegen']);
+    assert.match(past.text, /^De wegbeheerder schrijft ‘Verkeer kan erlangs’, maar meldt in de gegevens een afsluiting voor al het verkeer\. We tonen de afsluiting\./);
+  });
+
+  it('gives a row the words that change what it says, and only the first of them', () => {
+    const words = (...chk) => checkNotes.publisherWords(chk);
+    for (const c of ['tekst-sluit', 'tekst-groep', 'tekst-soms', 'tekst-deel', 'tekst-langs', 'tekst-fietspad']) {
+      assert.equal(words({ c, q: 'Afsluiting parallelweg.' }), 'De wegbeheerder schrijft: ‘Afsluiting parallelweg’', c);
+    }
+    const none = { c: 'gevolg-geen', q: 'Geen gevolgen voor verkeer' };
+    assert.equal(words({ c: 'gevolg-dicht', q: 'Weg dicht' }, none), 'De wegbeheerder geeft als gevolg: ‘Geen gevolgen voor verkeer’');
+    assert.equal(words({ c: 'tekst-soms', q: 'Kortdurende stremmingen' }, { c: 'gevolg-langzaam', q: 'Beperking voor langzaam verkeer' }), 'De wegbeheerder schrijft: ‘Kortdurende stremmingen’');
+    assert.equal(words({ c: 'gevolg-dicht', q: 'Weg dicht' }, { c: 'tekst-dicht', q: 'De weg is dicht' }), null, 'the row says that itself');
+    assert.equal(words({ c: 'tekst-deel' }), null, 'the pipeline left the words out');
+    assert.equal(words({ c: 'tekst-deel', q: 'Afsluiting parallelweg, bel 06-12345678' }), null);
+    assert.equal(checkNotes.publisherWords(undefined), null);
+  });
+
   it('notes the contradicting labels and skips unknown codes and missing input', () => {
     const notes = checkNotes.checkNotes(
       [

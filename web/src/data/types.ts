@@ -6,7 +6,8 @@
  *   meta.json                 Meta
  *   werk-actueel.geojson      ItemCollection — works/closures/events/other that are active NOW
  *   werk-gepland.geojson      ItemCollection — not active yet, start within 30 days
- *   live.geojson              ItemCollection — files, incidents, bridge openings happening now
+ *   live.geojson              ItemCollection — files, incidents, bridge openings happening now; beside them the
+ *                             closures of the traffic centre (`LiveFile`)
  *   index/all.json            IndexFile — one compact row per item in the three files above
  *   index/prov/<PVxx>.json    IndexFile — same rows, per province (PV20..PV31, `_` = unknown)
  *   detail/<00..31>.json      DetailShard — full details per item, shard = sha1(id) % 32
@@ -184,6 +185,11 @@ export interface ItemProperties {
    * shuts the other direction of the same stretch in the same hours. Absent = one direction, or not known.
    */
   both?: 'melding' | 'samen';
+  /**
+   * The publisher's own words shut it for these groups and no record does ("Weg dicht voor fietsers", the check
+   * `tekst-groep`): for them the verdict is `onbekend`, never "Doorrijden mogelijk". `imp` is that of everyone else.
+   */
+  ban?: Vehicle[];
 }
 
 /** Full details, loaded on demand from detail/<shard>.json. */
@@ -309,6 +315,13 @@ export interface ItemDetail {
  * files the carriageway as closed for weeks while the traffic is led past the works, so it is not
  * shown as closed (pipeline/src/long-closures.js); `q` = the sentence that says so, if there is one.
  * `langs-werk-project`: the project such a measure belongs to.
+ *
+ * Since 2027-01-02 the sentence (`q`) in which the publisher says more than his data does
+ * (pipeline/src/own-words.js). Over a road that is not filed as closed: `tekst-sluit` ("Molenbrug
+ * dicht": the verdict is `onbekend`) and `tekst-groep` (shut for one kind of traffic: `ban`). Over a
+ * closure: `tekst-soms` (only at certain hours, or for some minutes at a time; `per` without known
+ * periods), `tekst-deel` (only a parallel road or a ramp, and no record shuts the road itself) and
+ * `tekst-langs` (traffic gets past).
  */
 /**
  * `tekst-beide`: the records hold a closed carriageway, and the text or the label (`q`) says the
@@ -327,6 +340,11 @@ export type ConsistencyCode =
   | 'tekst-beide'
   | 'paar-beide'
   | 'tekst-fietspad'
+  | 'tekst-sluit'
+  | 'tekst-groep'
+  | 'tekst-soms'
+  | 'tekst-deel'
+  | 'tekst-langs'
   | 'gevolg-geen'
   | 'gevolg-langzaam';
 export interface ConsistencyCheck {
@@ -342,11 +360,22 @@ export type DetailShard = Record<string, ItemDetail>;
 export type ItemGeometry = GeoJSON.Point | GeoJSON.LineString | GeoJSON.MultiLineString;
 export type ItemFeature = GeoJSON.Feature<ItemGeometry, ItemProperties>;
 export type ItemCollection = GeoJSON.FeatureCollection<ItemGeometry, ItemProperties>;
+/** A feature of live.geojson: since 2027-01-02 with the detail of the item, as in an `EntityItem`. */
+export type LiveFeature = ItemFeature & { d?: ItemDetail };
+/** live.geojson as the pages use it (`liveFileOf` in load.ts). */
+export interface LiveFile {
+  /** When the pipeline made it; null in data of before 2027-01-02. */
+  generated: string | null;
+  /** What passes within the hour: the queues, the accidents and the open bridges of now. All that the map reads. */
+  features: LiveFeature[];
+  /** What the traffic centre shut. The file of the road has it after the next change of the planning. */
+  closures: LiveFeature[];
+}
 
 /**
  * Compact index row (positional, to keep index/all.json small):
  * [id, cat, sub, sev, title, road, roadType, gemeente, woonplaats, prov, start, end, lon, lat, closed, hind, active,
- *  imp, veh, per, spd, lc]
+ *  imp, veh, per, spd, lc, both, ban]
  * `lon`/`lat` = representative point (midpoint of the geometry), 5 decimals.
  * `active` = 1 when in werk-actueel or live, 0 when in werk-gepland.
  * Positions 17–21 were added in contract v3; readers must treat a 17-element row as `imp: 'onbekend'`.
@@ -374,12 +403,19 @@ export type IndexRow = [
   per: 0 | 1,
   spd: number | null,
   lc: number | null,
+  /** `ItemProperties.both`. */
+  both: 'melding' | 'samen' | null,
+  /** `ItemProperties.ban`. */
+  ban: Vehicle[] | null,
 ];
 
 export interface IndexFile {
   generated: string;
   rows: IndexRow[];
 }
+
+/** Cyclists and pedestrians; buses too; trains. */
+export type BridgeOver = 'fiets' | 'bus' | 'spoor';
 
 export interface BridgeEntry {
   /** RIS-index code, e.g. "NLSPL002120533400126" (also the DATEX externalLocationCode). */
@@ -395,6 +431,8 @@ export interface BridgeEntry {
   prov?: string;
   lon: number;
   lat: number;
+  /** What goes over the bridge, when that is not cars. */
+  over?: BridgeOver;
   /** True when a bridgeSwingInOperation record for this bridge is active now. */
   openNow: boolean;
   /** Planned openings in the next 7 days as [start, end] ISO pairs, sorted, max 50. */

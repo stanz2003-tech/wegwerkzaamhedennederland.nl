@@ -1,7 +1,7 @@
 /**
  * Entry script for /brug/<slug>/ (template `web/templates/bridge.html`).
  *
- * A bridge in a road (`data-road`, 284 of the 429) answers "Kan ik over de Merwedebrug?" like a
+ * A bridge in a road (`data-road`, 289 of the 427) answers "Kan ik over de Merwedebrug?" like a
  * road page does, from the meldingen of its road that touch the bridge (pages/bridge-road.ts,
  * data/bridge-select.ts); its openings, if it has any, follow below the answer.
  *
@@ -17,6 +17,7 @@ import '../styles/entity-list.css';
 import '../styles/pages.css';
 import '../styles/answer-bar.css';
 
+import { vehiclesOver } from '../data/bridge-over';
 import { itemsWithinKm, mapFeatures, parseCoord } from '../data/entity';
 import { loadIndexAll, rowsToItems, type IndexItem } from '../data/index';
 import { loadBridges } from '../data/load';
@@ -99,6 +100,7 @@ function renderOpenings(openings: readonly Opening[], now: number): void {
 
 function bridgeFeature(entry: BridgeEntry, openings: readonly Opening[]): ItemFeature {
   const first = openings[0];
+  const veh = vehiclesOver(entry.over);
   return {
     type: 'Feature',
     id: entry.id,
@@ -107,8 +109,9 @@ function bridgeFeature(entry: BridgeEntry, openings: readonly Opening[]): ItemFe
       id: entry.id,
       cat: 'brug',
       sev: BRIDGE_SEVERITY,
-      // An open bridge closes the road for everyone (contract v3 impact rule for `brug`).
+      // An open bridge closes the road for everyone who uses it (contract v3 impact rule for `brug`).
       imp: 'dicht',
+      ...(veh ? { veh } : {}),
       title: entry.name,
       start: first ? new Date(first.start).toISOString() : new Date().toISOString(),
       ...(first ? { end: new Date(first.end).toISOString() } : {}),

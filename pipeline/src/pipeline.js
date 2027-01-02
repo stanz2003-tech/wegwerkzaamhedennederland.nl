@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBridgeRoads } from './bridge-road.js';
-import { createBridgeBook, loadRegistry } from './bridges.js';
+import { createBridgeBook, loadBridgeCodes, loadRegistry } from './bridges.js';
 import { markBothWays } from './both-ways-mark.js';
 import { raiseBothWayPairs } from './both-ways.js';
 import { LIVE_CATS } from './classify.js';
@@ -19,6 +19,7 @@ import { fetchFeed, openLocalFile, readEtags, writeEtags } from './fetch.js';
 import { createGeocoder, DEFAULT_GEOCODE_MAX } from './geocode.js';
 import { buildItem, finalizeItem } from './item.js';
 import { openLongClosures } from './long-closures.js';
+import { createRoadCourses } from './road-course.js';
 import { rollUpRelatedImpact } from './rollup.js';
 import { createLogger } from './log.js';
 import { createNdjsonWriter, readNdjson, writeOutputs } from './output.js';
@@ -26,6 +27,7 @@ import { parseFeed } from './parse.js';
 import { selectSources } from './sources.js';
 import { normalizeProvince } from './sources-friendly.js';
 import { toMinuteIso, toMs, UPCOMING_DAYS } from './time.js';
+import { loadTunnels } from './tunnel-elsewhere.js';
 import { loadVild } from './vild.js';
 
 export const DEFAULT_CACHE_DIR = fileURLToPath(new URL('../cache', import.meta.url));
@@ -151,7 +153,11 @@ export async function runPipeline(options) {
   const longClosures = openLongClosures(items, nowMs);
   if (longClosures.opened > 0) log.info('long closures with the traffic led past them', longClosures);
 
-  await geocodeItems(items, geocoder, nowMs, createBridgeRoads({ registry }));
+  const courses = createRoadCourses();
+  const bridgeRoads = createBridgeRoads({ registry, courses, codes: loadBridgeCodes() });
+  // A railway bridge has a page with its openings (`bridges`), and shuts no road.
+  const onRoads = items.filter((i) => i.cat !== 'brug' || bridgeRoads.carriesRoad(i.raw.merged.ris));
+  await geocodeItems(onRoads, geocoder, nowMs, { courses, bridgeRoads, tunnels: loadTunnels() });
   await geocodeBridges(bridges, geocoder);
   await geocoder.flush();
   const bridgeEntries = bridges.build((lon, lat) => geocoder.cached(lon, lat));
@@ -160,11 +166,11 @@ export async function runPipeline(options) {
   // records; without this pass the parent — whose title the visitor reads — says "doorrijden
   // mogelijk" above the sentence "De A2 is dicht". Runs before dedup so both sides of a merge
   // already carry the family verdict.
-  const rolled = rollUpRelatedImpact(items);
+  const rolled = rollUpRelatedImpact(onRoads);
   if (rolled.raised > 0) log.info('verdict raised to that of a related situation', rolled);
 
   // RWS publishes a running measure twice (planning object + actual measure).
-  const deduped = dedupeDoublePublications(items);
+  const deduped = dedupeDoublePublications(onRoads);
   log.info('deduplicated double publications', {
     merged: deduped.stats.merged,
     sameIdBase: deduped.stats.sameIdBase,
@@ -421,14 +427,15 @@ async function ingestSource(def, ctx) {
  * @param {import('./item.js').Item[]} items
  * @param {import('./geocode.js').Geocoder} geocoder
  * @param {number} nowMs
- * @param {ReturnType<typeof createBridgeRoads>} bridgeRoads
+ * @param {{ courses: import('./road-course.js').RoadCourses, bridgeRoads: ReturnType<typeof createBridgeRoads>, tunnels: import('./tunnel-elsewhere.js').Tunnel[] }} known
  */
-async function geocodeItems(items, geocoder, nowMs, bridgeRoads) {
+async function geocodeItems(items, geocoder, nowMs, { courses, bridgeRoads, tunnels }) {
   const rank = (/** @type {import('./item.js').Item} */ i) => (LIVE_CATS.has(i.cat) ? 0 : i.state === 'active' ? 1 : 2);
   const ordered = [...items].sort((a, b) => rank(a) - rank(b));
   for (const item of ordered) {
     const geo = await geocoder.lookup(item.mid[0], item.mid[1], { live: LIVE_CATS.has(item.cat) });
-    finalizeItem(item, geo, nowMs, item.cat === 'brug' ? bridgeRoads.at(item.mid, item.raw.merged.ris) : undefined);
+    const bridge = item.cat === 'brug' ? bridgeRoads.at(item.mid, item.raw.merged.ris) : undefined;
+    finalizeItem(item, geo, nowMs, { courses, bridge, tunnels, bridgesIn: (road) => bridgeRoads.namesIn(road, item.mid) });
   }
 }
 

@@ -1,5 +1,5 @@
 /**
- * Bridges in a road (/brug/<slug>/ for the 284 registry bridges with a road number): the copy,
+ * Bridges in a road (/brug/<slug>/ for the 289 registry bridges with a road number): the copy,
  * the template variables and the links from road, place and list pages.
  *
  * Stan, 2026-11-04: googling "Merwedebrug" or "Gorkumse brug" found nothing on the site, while
@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { escapeHtml } from './render.mjs';
-import { FRESHNESS, NO_CLOSURES, closuresDescription, fitText, fitTitle, joinDutch, waterWithArticle } from './text.mjs';
+import { FRESHNESS, NO_CLOSURES, bridgeWithArticle, closuresDescription, fitText, fitTitle, joinDutch, waterWithArticle } from './text.mjs';
 
 const FALLBACK_EXTRAS = { defaultRadiusKm: 1.2, bridges: {} };
 
@@ -86,13 +86,6 @@ export function shortBridgeName(b) {
   let name = b.name.replace(/\s+bij\s+/i, ' ');
   if (road) name = name.replace(new RegExp(`\\s*\\(${road}\\)`, 'i'), '');
   return name.trim();
-}
-
-/** Same as bridgeWithArticle in web/src/data/bridge-select.ts: "de Merwedebrug bij Gorinchem", "De Mark". */
-export function bridgeWithArticle(name) {
-  if (/^(de|het)\s/i.test(name)) return name;
-  if (/^(brug|tunnel)\s/i.test(name)) return `de ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
-  return `de ${name}`;
 }
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);

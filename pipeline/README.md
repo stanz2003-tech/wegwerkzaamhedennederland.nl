@@ -131,8 +131,8 @@ roughly what Cloudflare serves.
 | `meta.json` | 1.0 KB | 0.5 KB | run metadata, per-source status, counts per category, `version: "3"` |
 | `werk-actueel.geojson` | 3.48 MB | 0.58 MB | works/closures/events active now (5,154) |
 | `werk-gepland.geojson` | 7.37 MB | 1.25 MB | not active yet, start within 30 days (8,372) |
-| `live.geojson` | 84 KB | 12 KB | files, incidents, bridges open right now (187) |
-| `index/all.json` | 3.00 MB | 0.51 MB | one positional `IndexRow` per item (22 fields, 13,713 rows) |
+| `live.geojson` | 84 KB | 12 KB | files, incidents, bridges open right now (187). Since 2 January 2027 with the `ItemDetail` of each (`d`), the time of the run (`generated`) and the closures of the live feed (`closures`): 119 KB, 19 KB gz for the 169 + 13 of 23 September 2026 |
+| `index/all.json` | 3.00 MB | 0.51 MB | one positional `IndexRow` per item (22 fields, 13,713 rows; since 2 January 2027 a 23rd and a 24th, `both` and `ban`) |
 | `index/prov/<PVxx>.json` | 7 KB – 0.9 MB | — | the same rows per province, `_` = province unknown |
 | `detail/00..31.json` | 0.18 MB each (5.74 MB) | 43 KB each (1.34 MB) | `ItemDetail` per id, shard = `sha1(id)[0..8] % 32`; `detourGeom` accounts for 0.97 MB raw / 0.37 MB gzip of that |
 | `bruggen.json` | 80 KB | 10 KB | bridges with an opening now or within 7 days |
@@ -252,8 +252,8 @@ header of `src/impact.js`, all covered by `test/impact.test.js`):
   list of the `ReroutingManagement` record is used (it says who the *detour* is
   for, which in ~80 % of the situations that carry both lists equals who the
   closure is for) — only when every rerouting record agrees.
-* `per` is set exactly when `ItemDetail.periods` is present: recurring
-  sub-periods that do not span the whole window. Melvin publishes the same
+* `per` is set when `ItemDetail.periods` is present (and by `tekst-soms`, see
+  "Consistency check"): recurring sub-periods that do not span the whole window. Melvin publishes the same
   `validPeriod` once per record copy, so identical pairs are collapsed first
   (`src/merge.js`); two copies of the whole window are not a recurring measure.
 * `spd` = temporary speed limit in km/h, `lc` = lanes closed, only when > 0.
@@ -336,11 +336,20 @@ Two things follow from that, measured on the feeds of 2026-10-12 17:15
 | `tekst-beide` | yes | 41 (2026-12-25) | a carriageway in the records, "in beide richtingen" in the label or the text; in September 2026 161 of the 173 had two closures in opposite directions |
 | `paar-beide` | yes | 16 (2026-12-25) | each direction is a melding of its own, same place and times (`src/both-ways.js`) |
 | `tekst-fietspad` | yes | 34 | closed for cars, the text only names a cycle/foot path |
+| `tekst-sluit` | yes | 14 (2027-01-02) | the records have no closure, the words say that the street itself is shut ("Weg gestremd"): the verdict is `onbekend` |
+| `tekst-groep` | yes | 4 (2027-01-02) | the records have no closure, the words say that it is shut for one kind of traffic: `ban` holds which, and for that kind the verdict is `onbekend` |
+| `tekst-soms` | yes | 20 (2027-01-02) | closed, the words say at what times or for how many minutes: `per` when nothing else knows the hours |
+| `tekst-deel` | yes | 11 (2027-01-02) | closed, the words say that only a parallel road or a ramp is. Not when a record shuts the road itself as well, nor for what stands on a sign of the detour |
+| `tekst-langs` | yes | 3 (2027-01-02) | closed, the words say that traffic gets past |
 | `gevolg-geen` | yes | 61 | closed, label "Geen gevolgen voor verkeer" |
 | `gevolg-langzaam` | yes | 76 | closed for cars, label "Beperking voor langzaam verkeer" |
 | `gevolg-fiets` | no | 172 | label "weg dicht", closure list without cars that is not overruled (checked: closed cycle paths, lorry bans) |
 | `hinderklasse` | no | 3,796 | closed with hindrance class D/E; the detail hides that row under a closure |
 | `snelheid` | no | 5 | the text names a speed the records do not publish |
+
+`tekst-sluit`, `-groep`, `-soms`, `-deel` and `-langs` come from `src/own-words.js`. The words make
+no verdict lighter: they are quoted, so that the reader can judge. What a melding says of a tunnel further on is not read as its own closure
+(`src/tunnel-elsewhere.js`): "Westerscheldetunnel dicht" stood on the N62 at Sluiskil.
 
 `node bin/check-teksten.js [--data <url-or-dir>] [--alles]` prints the same in
 Dutch for the published data (default the live R2 data), with a link per item.
@@ -462,7 +471,8 @@ Rebuilt by hand, not on every run — they change a few times a year.
 | `vild.json` (1.0 MB) | `node bin/build-vild.js [--zip file] [--url …]` | VILD 6.13.A location table from the NDW zip: `loc[<nr>] = [type, road, roadName, name1, name2, [lon,lat], linRef, areaRef, hectoPos]` |
 | `wegen.json` (108 KB) | `node bin/build-wegen.js` | every A/N/S/E road with slug, type, route names, centre, bbox (from `vild.json`) |
 | `plaatsen.json` (465 KB) | `node bin/build-plaatsen.js` | 2,503 woonplaatsen + 342 gemeenten from the PDOK Locatieserver (requests paced 100 ms apart) |
-| `bruggen.json` (94 KB) | `node bin/build-bruggen.js [--no-download] [--no-vild] [--from-file bruggen=path]` | bridge registry, 429 bridges: **all 359 VILD `P3.2` bridges** (named, with road and waterway) unioned with the 116 RIS-coded bridges accumulated from the feeds. A VILD bridge is matched to a RIS bridge when they are < 150 m apart and their roads do not contradict each other (46 matches, p90 = 70 m, max 139 m; the nearest *rejected* VILD bridge of an unmatched RIS id is ≥ 194 m away, so the threshold is not marginal). VILD-only bridges get the id `VILD-<nr>` and a page without openings. Merges with the existing file and with `cache/bruggen-seen.json`, so ids and slugs are never lost |
+| `bruggen.json` (99 KB) | `node bin/build-bruggen.js [--no-download] [--no-vild] [--from-file bruggen=path]` | bridge registry, 427 bridges: **all 359 VILD `P3.2` bridges** (named, with road and waterway) unioned with the RIS-coded bridges of the feeds (218 on 2027-01-02, 150 of them in the table as well). A VILD bridge is matched to a RIS bridge when they are < 150 m apart and their roads do not contradict each other (the first 46 matches, September 2026: p90 = 70 m, max 139 m; the nearest *rejected* VILD bridge of an unmatched RIS id is ≥ 194 m away, so the threshold is not marginal). VILD-only bridges get the id `VILD-<nr>` and a page without openings. Merges with the existing file and with `cache/bruggen-seen.json`, so ids and slugs are never lost. `--codes` only links the codes that the feed has used since. `nr` is the number in the table of a bridge that opens more than 150 m from its point there (Haringvlietbrug, Volkerakbrug), set by hand; `was` holds the addresses of pages that a bridge took over, which redirect. `hand: true` keeps a name and a road that were set by hand, `over` says what goes over a bridge without cars |
+| `brugcodes.json` (10 KB) | by hand | 152 bridges of the feed without a page: their name from vaarweginformatie.nl (Rijkswaterstaat, CC0), and `over` for the 22 without cars. An opening of a railway bridge is not published |
 
 The page generator (`web/`) copies `wegen.json`, `plaatsen.json` and
 `bruggen.json` and turns every entry into a page, so their `slug` fields are
@@ -474,15 +484,17 @@ permanent URLs: builders only ever add or update entries.
 `web/public/road-lines/<slug>.json` = `{road, source, lines: [lon, lat][][]}` for every A- and
 N-road of `wegen.json`: the main carriageway of that road in the NWB (PDOK WFS
 `nwbwegen:wegvakken`, CC0), selected on `wegnrHmp` (the number on the hectometre signs, so the
-A9 and the N9 stay apart) and `bstCode` HR/NRB/GRB/RB/MRB/TRB, chained end to end and simplified
-to 15 m (`src/road-lines.js`). The map draws it as a soft band in road mode. 576 of 595 roads,
-912 KB in all (2026-10-16); the 19 without a file are N-numbers the NWB no longer carries. Since
+A9 and the N9 stay apart), for an N-road also on the signposted route (`routeltr` + `routenr`: a
+stretch that a town keeps has no such signs), and `bstCode` HR/NRB/GRB/RB/MRB/TRB, chained end to end and simplified
+to 5 m (`src/road-lines.js`; at 15 m a street beside the road could lie on it). The map draws it as a soft band in road mode. 586 of 595 roads,
+1.6 MB in all (2027-01-02), 20 KB for the largest; the 9 without a file are N-numbers the NWB no longer carries. Since
 2 January 2027 a run reads them as well (`src/bridge-road.js`): an open bridge within 15 m of a line gets
 that road number when the feed gives none, and the name of that bridge from `static/bruggen.json`
-("A29 · Haringvlietbrug"). Where the line has a gap (a stretch kept by a town, every s-road, the N15 over the
-Calandbrug) the number of the registry counts, and a bridge that its road runs past gets its name only: the
+("A29 · Haringvlietbrug"). Where the line has a gap (every s-road, the N15 over the Calandbrug) the number of the registry counts, and a bridge that its road runs past gets its name only: the
 A15 goes on through the tunnel beside the Botlekbrug. `"hand": true` in the registry keeps a name and a road,
-or no road, that were set by hand. Without the folder openings have no number of their own. Roads
+or no road, that were set by hand. The number of a melding is checked against the same lines
+(`src/melding-road.js`): a gemeente picks a point of the location table and gets the number of the
+road beside its street with it. Without the folder only a bridge whose road was set by hand keeps a number. Roads
 rarely change course: rerun it now and then; a full run (≈ 5 min) also removes stale files.
 
 ## Caches (`pipeline/cache/`)
@@ -604,7 +616,7 @@ On Windows, always pass an explicit glob (`node --test "test/**/*.test.js"`);
   had a slug in the committed registry keeps it even when its name is repaired,
   because the URLs are indexed. Bridges that show up in the feeds but in neither
   source keep the name `Brug <RIS code>` until `bin/build-bruggen.js` runs
-  again. 313 of the 429 bridges are VILD-only: they get a page that explains
+  again. 209 of the 427 bridges are VILD-only: they get a page that explains
   that no opening data is published for them.
 * **`peakRssMb` is sampled** every 250 ms, so it is an approximation. The
   planning feed (208 MB of XML) is streamed, but the finished items are all held

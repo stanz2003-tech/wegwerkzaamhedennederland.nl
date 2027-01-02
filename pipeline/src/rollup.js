@@ -23,7 +23,8 @@
  *   - only within one road. `rel` is symmetric in the feed, so children point back at the parent, and
  *     the family of a closure includes the works on the roads it joins: with 2 lanes closed and 2 open
  *     the A59 read shut because "De A27 is afgesloten" (2026-12-24; 30 items of September 2026). The
- *     closed road has its own item. An item without a road number still takes the family's verdict.
+ *     closed road has its own item. An item without a road number still takes the family's verdict;
+ *   - an item that its own words shut (own-words.js) is "onbekend" on purpose: only a closure takes its place.
  */
 
 import { isSameRoute, SIDE_SUBS } from './impact.js';
@@ -68,7 +69,7 @@ function familyVerdict(own, family) {
  * @property {string[]=} rel
  * @property {{ imp?: string, veh?: string[], sub?: string, road?: string }} props
  * @property {{ tl?: [string, string, string, string[]?][] }=} detail
- * @property {{ ledPast?: object, ledPastRelative?: true }=} qa   working copy for src/consistency.js
+ * @property {{ ledPast?: object, ledPastRelative?: true, words?: import('./own-words.js').OwnWords }=} qa   working copy for src/consistency.js
  */
 
 /**
@@ -98,7 +99,9 @@ export function rollUpRelatedImpact(items) {
     if (item.qa && !item.qa.ledPast && family.some((other) => other.qa?.ledPast)) item.qa.ledPastRelative = true;
 
     const own = /** @type {Verdict} */ (before.get(item.id));
-    const best = familyVerdict(own, family.map((other) => /** @type {Verdict} */ (before.get(other.id))));
+    const isShutInWords = item.qa?.words?.kind === 'sluit';
+    const linked = family.map((other) => /** @type {Verdict} */ (before.get(other.id))).filter((v) => !isShutInWords || v.imp === 'dicht' || v.imp === 'rijbaan');
+    const best = familyVerdict(own, linked);
     if (best === own || best.imp === undefined) continue;
 
     item.props.imp = best.imp;

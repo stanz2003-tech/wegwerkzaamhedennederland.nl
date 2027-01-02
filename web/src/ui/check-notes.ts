@@ -7,6 +7,7 @@
  *     that the signs on site decide. We always show the stricter reading (impact.js).
  * Notes are the same for every vehicle mode: they describe the melding, not the reader's verdict.
  */
+import { safeQuote } from '../data/safe-text';
 import type { ConsistencyCheck, Vehicle } from '../data/types';
 
 export interface CheckNote {
@@ -112,6 +113,36 @@ function noteOf(check: ConsistencyCheck, veh: readonly Vehicle[] | null | undefi
         title: 'Melding spreekt zichzelf tegen',
         text: `De wegbeheerder schrijft ${quote(check.q, 'over een fiets- of voetpad')}, maar meldt de afsluiting in de gegevens ${audience(veh)}. Mogelijk is alleen het fiets- of voetpad dicht. Tot de wegbeheerder dit rechtzet, tonen we wat de gegevens zeggen. ${ON_SITE}`,
       };
+    case 'tekst-sluit':
+      return {
+        kind: 'reason',
+        title: 'Waarom onduidelijk?',
+        text: `De wegbeheerder schrijft ${quote(check.q, 'dat de weg dicht is')}, maar zet geen afsluiting in de gegevens. Ga er niet van uit dat je erdoor kunt. ${ON_SITE}`,
+      };
+    case 'tekst-groep':
+      return {
+        kind: 'reason',
+        title: 'Niet voor iedereen open',
+        text: `De wegbeheerder schrijft ${quote(check.q, 'dat niet iedereen erdoor kan')}, maar zet dat niet in de gegevens. ${ON_SITE}`,
+      };
+    case 'tekst-soms':
+      return {
+        kind: 'reason',
+        title: 'Niet de hele tijd dicht',
+        text: `De wegbeheerder schrijft ${quote(check.q, 'dat de weg niet de hele tijd dicht is')}, maar zet geen tijden in de gegevens. Daarom staat de afsluiting hier voor de hele periode. ${ON_SITE}`,
+      };
+    case 'tekst-deel':
+      return {
+        kind: 'conflict',
+        title: 'Melding spreekt zichzelf tegen',
+        text: `De wegbeheerder schrijft ${quote(check.q, 'over een deel van de weg')}, maar meldt in de gegevens een afsluiting ${audience(veh)}. Mogelijk is alleen dat deel dicht. Tot de wegbeheerder dit rechtzet, tonen we wat de gegevens zeggen. ${ON_SITE}`,
+      };
+    case 'tekst-langs':
+      return {
+        kind: 'conflict',
+        title: 'Melding spreekt zichzelf tegen',
+        text: `De wegbeheerder schrijft ${quote(check.q, 'dat het verkeer erlangs kan')}, maar meldt in de gegevens een afsluiting ${audience(veh)}. We tonen de afsluiting. ${ON_SITE}`,
+      };
     case 'gevolg-geen':
       return {
         kind: 'conflict',
@@ -147,4 +178,21 @@ export function lighterReason(chk: readonly ConsistencyCheck[] | undefined): str
   if (!check) return null;
   if (check.c === 'correctie') return check.q ?? null;
   return 'Rijkswaterstaat meldt een rijbaan als afgesloten, maar leidt het verkeer erlangs. Een nacht of een weekend kan de weg wel dicht zijn.';
+}
+
+/** The checks whose sentence says something else than the verdict. */
+const SAYS_OTHERWISE: ReadonlySet<ConsistencyCheck['c']> = new Set(['tekst-sluit', 'tekst-groep', 'tekst-soms', 'tekst-deel', 'tekst-langs', 'tekst-fietspad']);
+/** The checks whose label does. */
+const LABELLED_OTHERWISE: ReadonlySet<ConsistencyCheck['c']> = new Set(['gevolg-geen', 'gevolg-langzaam']);
+
+/**
+ * What the road authority says itself where that is something else than the row does, in one line of
+ * an opened row: a street that is shut until 2030, "maar alleen op werkdagen van 16.00 tot 18.30 uur".
+ * Only the first, and null when the words are not safe to print: the note on the map explains it.
+ */
+export function publisherWords(chk: readonly ConsistencyCheck[] | undefined): string | null {
+  const check = chk?.find((c) => SAYS_OTHERWISE.has(c.c) || LABELLED_OTHERWISE.has(c.c));
+  const words = safeQuote(check?.q);
+  if (!check || !words) return null;
+  return `De wegbeheerder ${LABELLED_OTHERWISE.has(check.c) ? 'geeft als gevolg' : 'schrijft'}: ‘${words}’`;
 }

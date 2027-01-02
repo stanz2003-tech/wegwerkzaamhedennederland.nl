@@ -66,6 +66,11 @@ test('a local report next to a motorway is named "bij de A12", not as the motorw
     assert.match(buildTitle({ ...local, street }), /^Weg bij de [AN]\d+, Zevenaar$/, street);
   }
   for (const street of ['Parallelweg A9', 'Rijksweg', 'Rijksweg Noord']) assert.equal(buildTitle({ ...local, street }), `${street}, Zevenaar`);
+  // "Rijksweg 58" in Tilburg, a local road shut for the whole of January 2027, 25 metres beside the A58.
+  // The number alone does not say which road it is: Rijksweg 34 is the N34.
+  assert.equal(buildTitle({ ...local, street: 'Rijksweg 58', place: 'Tilburg' }), 'Weg bij Rijksweg 58, Tilburg');
+  assert.equal(buildTitle({ ...local, street: 'Rijksweg nr. 16' }), 'Weg bij Rijksweg 16, Zevenaar');
+  for (const street of ['A 50', 'Rijksweg A 12', 'A 73 Rijksweg', 'Autosnelweg RW A-2']) assert.match(buildTitle({ ...local, street }), /^Weg bij de A(?:50|12|73|2), Zevenaar$/, street);
   // With a road number the measure IS on that road, and a street with a number keeps its name.
   assert.equal(buildTitle({ ...local, road: 'N325', street: 'N325', from: 'Arnhem' }), 'N325 · Arnhem');
   assert.equal(buildTitle({ ...local, street: 'Plein 1944', place: 'Nijmegen' }), 'Plein 1944, Nijmegen');
@@ -230,6 +235,8 @@ test('HTML is stripped and newlines collapse into one line', () => {
   assert.equal(buildTitle({ comment: '<p>Rijstrook dicht</p><br/>tot maandag', cat: 'werk' }), 'Rijstrook dicht tot maandag');
   assert.equal(oneLine('  a\n\nb\tc  '), 'a b c');
   assert.equal(tidySeparators('Asfalt, , PCMN-Z ,'), 'Asfalt, PCMN-Z');
+  // "vrachtverkeer >7, 5 ton" in Baarn, "1, 5 a 3, 5 uur" in Aalsmeer.
+  assert.equal(tidySeparators('Gesloten voor >7,5 ton,brug dicht,2 dagen'), 'Gesloten voor >7,5 ton, brug dicht, 2 dagen');
 });
 
 test('sentenceCase capitalises Melvin text but leaves road codes alone', () => {

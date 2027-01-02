@@ -33,10 +33,11 @@ export interface IndexItem {
   per: boolean;
   spd: number | null;
   lc: number | null;
+  /** Nobody gets through either way (`ItemProperties.both`); null = one direction, or nobody says. */
+  both?: 'melding' | 'samen' | null;
+  /** Shut for these groups in the publisher's own words only (`ItemProperties.ban`). */
+  ban?: Vehicle[] | null;
 }
-
-/** Number of positions of a contract v3 row; a v2 row has 17. */
-export const INDEX_ROW_V3 = 22;
 
 function positiveInt(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
@@ -68,6 +69,8 @@ export function indexItemFromRow(r: IndexRow): IndexItem {
     per: raw[19] === 1 || raw[19] === true,
     spd: positiveInt(raw[20]),
     lc: positiveInt(raw[21]),
+    both: raw[22] === 'melding' || raw[22] === 'samen' ? raw[22] : null,
+    ban: cleanVehicles(raw[23]),
   };
 }
 

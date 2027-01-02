@@ -127,6 +127,16 @@ export function listSummary(id: DataList, counts: ListCounts): string {
   }
 }
 
+/**
+ * The line above /bruggen/, or nothing. The feed also has bridges without a page: on 2 January 2027
+ * eleven were open and five of them stood in the list.
+ */
+export function bridgesSummary({ open, planned }: { open: number; planned: number }): string {
+  if (open === 0) return planned > 0 ? `In deze lijst: ${plural(planned, 'brug', 'bruggen')} met geplande openingen` : '';
+  const now = `In deze lijst: ${plural(open, 'brug', 'bruggen')} nu open`;
+  return planned > 0 ? `${now} · ${formatCount(planned)} met geplande openingen` : now;
+}
+
 /** Title of the motorway block on the window pages. */
 export const MOTORWAY_TITLES: Partial<Record<DataList, { title: string; whole: string }>> = {
   vandaag: { title: 'Snelwegen vandaag', whole: 'de hele dag' },

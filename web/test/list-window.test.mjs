@@ -237,6 +237,8 @@ describe('the rows of /dit-weekend/ seen from a day before it', () => {
     assert.deepEqual(before.sections.flatMap((s) => ids(s.items)), ['weekend']);
     const during = listSections.listView('weekend', [queue(SAT), bridge(SAT), weekend(SAT)], SAT);
     assert.deepEqual(during.sections.flatMap((s) => ids(s.items)).sort(), ['brug', 'file', 'weekend']);
+    // Saturday 2 January 2027: nine open bridges stood under "Loopt al en duurt dit weekend door".
+    assert.deepEqual([before, during].map((v) => v.sections[0].title), ['Loopt al en duurt dit weekend door', 'Nu actief']);
   });
 
   // 2 January 2027: with the Haringvlietbrug open for some minutes, the A29 was shut "het hele weekend".

@@ -63,7 +63,7 @@ export async function runRoadBridge(meta: Meta | null): Promise<void> {
   const [roadSource, gemeenteSource] = await Promise.all([
     loadEntitySource('road', bodyAttr('roadSlug') ?? slugify(road)),
     // Only what has no road number: the road's own meldingen come from its file.
-    gemeenteSlug ? loadEntitySource('gemeente', gemeenteSlug, (it) => !it.f.properties.road) : Promise.resolve(null),
+    gemeenteSlug ? loadEntitySource('gemeente', gemeenteSlug, { keep: (it) => !it.f.properties.road }) : Promise.resolve(null),
   ]);
   const base = roadSource ?? (await fallbackSource(profile));
   if (!base) {

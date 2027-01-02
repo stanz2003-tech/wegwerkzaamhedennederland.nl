@@ -222,7 +222,7 @@ function dist(a, b) {
 }
 
 /** @param {Geometry} geometry @returns {[number, number][][]} */
-const linesOf = (geometry) => (geometry.type === 'Point' ? [[geometry.coordinates]] : geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates);
+export const linesOf = (geometry) => (geometry.type === 'Point' ? [[geometry.coordinates]] : geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates);
 
 /**
  * Metres from a point to a line, measured along the segments: a straight motorway has few vertices.
@@ -281,18 +281,44 @@ export function bboxOf(geometry) {
   return [w, s, e, n];
 }
 
+/**
+ * True when a point lies within `m` metres of a line. The answer of metersToLine() without its
+ * arrays, for thousands of points beside the lines of every road.
+ * @param {[number, number]} p @param {[number, number][]} line @param {number} m
+ */
+export function isNearLine([lon, lat], line, m) {
+  const kx = M_PER_DEG * Math.cos((lat * Math.PI) / 180);
+  const max2 = m * m;
+  for (let i = Math.min(1, line.length - 1); i < line.length; i++) {
+    const a = line[Math.max(0, i - 1)];
+    const ay = (a[1] - lat) * M_PER_DEG;
+    const by = (line[i][1] - lat) * M_PER_DEG;
+    if ((ay > m && by > m) || (ay < -m && by < -m)) continue;
+    const ax = (a[0] - lon) * kx;
+    const [dx, dy] = [(line[i][0] - lon) * kx - ax, by - ay];
+    const len2 = dx * dx + dy * dy;
+    const t = len2 === 0 ? 0 : Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len2));
+    if ((ax + t * dx) ** 2 + (ay + t * dy) ** 2 <= max2) return true;
+  }
+  return false;
+}
+
 /** One point is looked at for every this many metres of a line. */
 const STEP_M = 100;
 
-/** A point every STEP_M along a line; the line itself when it is shorter. @param {[number, number][]} line @returns {[number, number][]} */
-function pointsAlong(line) {
+/**
+ * A point every `stepM` along a line; its first point when it is shorter.
+ * @param {[number, number][]} line @param {number} [stepM]
+ * @returns {[number, number][]}
+ */
+export function pointsAlong(line, stepM = STEP_M) {
   /** @type {[number, number][]} */
   const points = [];
-  let next = STEP_M / 2;
+  let next = stepM / 2;
   for (let i = 1; i < line.length; i++) {
     const [[x, y], [x2, y2]] = [line[i - 1], line[i]];
     const length = metersToLine(line[i], [line[i - 1]]);
-    for (; next <= length; next += STEP_M) points.push([x + ((x2 - x) * next) / length, y + ((y2 - y) * next) / length]);
+    for (; next <= length; next += stepM) points.push([x + ((x2 - x) * next) / length, y + ((y2 - y) * next) / length]);
     next -= length;
   }
   return points.length > 0 ? points : [line[0]];
@@ -303,7 +329,7 @@ function pointsAlong(line) {
  * @param {Geometry} a @param {Geometry} b @param {number} nearM
  */
 export function runsAlong(a, b, nearM) {
-  const points = linesOf(a).flatMap(pointsAlong);
+  const points = linesOf(a).flatMap((line) => pointsAlong(line));
   const lines = linesOf(b);
   const near = points.filter((p) => lines.some((line) => metersToLine(p, line) <= nearM)).length;
   return { metres: near * STEP_M, share: near / points.length };

@@ -138,6 +138,23 @@ function titleHead(title: unknown): string {
   return (String(title ?? '').split(/\s·\s|,/)[0] ?? '').trim();
 }
 
+/** "07.00", "16:00": the digits of hours are no phone number. */
+const HOURS_RE = /\b\d{1,2}[.:]\d{2}\b/g;
+
+/**
+ * A sentence of the publisher that says more than his data ("Molenbrug dicht, alleen 's nachts").
+ * The pipeline has left out the ones about a person (pipeline/src/contact.js); null for what still
+ * says whom to call or comes with a person. A capital alone is no ground here: the sentence is
+ * about the street or the bridge it names.
+ */
+export function safeQuote(q: unknown): string | null {
+  if (typeof q !== 'string') return null;
+  const sentence = q.trim().replace(/\.$/, '');
+  const withoutTimes = sentence.replace(DATE_RE, '').replace(HOURS_RE, '');
+  const isAboutSomebody = hasContactDetails(withoutTimes) || PERSON_RE.test(sentence) || CLIENT_RE.test(sentence) || POSTCODE_RE.test(sentence);
+  return sentence === '' || isAboutSomebody ? null : sentence;
+}
+
 /** What `safeName` reads of a melding. */
 interface NamedMelding {
   f: { properties: Pick<ItemProperties, 'title' | 'road'> };

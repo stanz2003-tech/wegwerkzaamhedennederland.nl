@@ -20,6 +20,7 @@ import { loadPartials, loadTemplates } from '../scripts/lib/render.mjs';
 import { createFingerprinter, createSnapshotter, loadSnapshotModules } from '../scripts/lib/snapshot.mjs';
 import { collectStreets, streetTitle } from '../scripts/lib/street-pages.mjs';
 import { TITLE_MAX } from '../scripts/lib/text.mjs';
+import { buildTitle } from '../../pipeline/src/title.js';
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = dirname(WEB_ROOT);
@@ -58,6 +59,16 @@ describe('which melding belongs to which street (data/street.ts)', () => {
     }
     for (const name of ['Parallelweg A9', 'Rijksweg', 'Rijksweg Noord', 'Plein 1944']) assert.equal(street.streetOf(item({}, { street: name })), name);
     assert.equal(street.streetOf(item({}, { street: 'Plein 1944' })), 'Plein 1944');
+  });
+
+  // /straat/rijksweg-58-tilburg/ said for all of January 2027 that a motorway with traffic on it was shut.
+  it('the pipeline and the site call the same names a road number', () => {
+    const numbers = ['A12', 'A 50', 'Rijksweg A12', 'Rijksweg A 12', 'Rijksweg-A58', 'Autosnelweg A2', 'Autosnelweg RW A-2', 'A 73 Rijksweg', 'Provincialeweg N215', 'Rijksweg A73 Roermond', 'Rijksweg 58', 'Rijksweg nr 20', 'Rijksweg nr. 16'];
+    const streets = ['Parallelweg A9', 'Rijksweg', 'Rijksweg Noord', 'Plein 1944', 'Rijksweg 58 Zuid', 'Provincialeweg 12', 'A. Kuyperstraat', 'Nieuwe Rijksweg'];
+    for (const name of [...numbers, ...streets]) {
+      assert.equal(street.isRoadNumberName(name), numbers.includes(name), name);
+      assert.equal(/^Weg bij /.test(buildTitle({ street: name, place: 'Tilburg', cat: 'afsluiting' })), numbers.includes(name), `${name}, in the title`);
+    }
   });
 
   it('the geocoder may have picked the cross street: the melding must name the street itself', () => {

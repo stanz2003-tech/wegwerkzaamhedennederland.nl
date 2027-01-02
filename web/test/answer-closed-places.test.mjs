@@ -131,6 +131,10 @@ describe('a closure that comes back', () => {
     const last = melding('s', 'Banneweg, Gorinchem', nights[0][1], props, { periods: [['2026-12-22T20:00:00Z', '2026-12-23T12:00:00Z'], nights[0]] });
     assert.equal(answerFor([last], 'auto', nu, gemeente, NOW).timePhrase, 'tot do 24 dec 13:00', 'the last one: nothing follows');
   });
+  it('a detail without times is no place to look for them', () => {
+    const bare = melding('r', 'Banneweg, Gorinchem', nights[2][1], props, {});
+    assert.equal(answerFor([bare], 'auto', nu, gemeente, NOW).timePhrase, 'tot za 26 dec 13:00 (niet de hele tijd)');
+  });
   it('without the detail (the map) the hint stays', () => {
     const map = melding('r', 'Banneweg, Gorinchem', nights[2][1], props, null);
     assert.equal(answerFor([map], 'auto', nu, gemeente, NOW).timePhrase, 'tot za 26 dec 13:00 (niet de hele tijd; tijden in het detail)');

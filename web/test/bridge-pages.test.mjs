@@ -28,15 +28,19 @@ const MERWEDE = '/brug/merwedebrug-bij-gorinchem/';
 describe('a bridge in a road', () => {
   it('is named the way people search for it', () => {
     const page = html(model, MERWEDE);
-    assert.equal(titleOf(page), 'Merwedebrug Gorinchem (A27): afsluitingen en werk');
+    // The bridge in the A27 opens for tall ships: its code in the feeds of the openings is known since 2 January 2027.
+    assert.equal(titleOf(page), 'Merwedebrug Gorinchem (A27): afsluitingen en brugopeningen');
     assert.match(page, /<h1>Merwedebrug bij Gorinchem<\/h1>/);
     assert.match(page, /Ook bekend als Gorkumse brug, Gorinchemse brug en Merwedebrug A27/);
     assert.match(page, /aria-label="Kan ik over de Merwedebrug bij Gorinchem\?"/);
     assert.match(page, /Werk vlak voor en na de brug telt mee: alle meldingen op de A27 binnen 1,2 km van de brug/);
     assert.match(page, /data-road="A27" data-road-type="A" data-road-slug="a27" data-gemeente-slug="gorinchem"/);
-    // A fixed bridge has no openings block; a lift bridge in a road keeps one under the answer.
-    assert.doesNotMatch(page, /id="bridge-openings-block"/);
-    assert.match(html(model, '/brug/brug-in-de-rijksweg-a15-bij-botlek-rotterdam/'), /id="bridge-openings-block" aria-labelledby="openingen" hidden/);
+    // A bridge in a road that opens keeps its openings block under the answer; a fixed one has none.
+    assert.match(page, /id="bridge-openings-block" aria-labelledby="openingen" hidden/);
+    const fixed = html(model, '/brug/stichtse-brug/');
+    assert.equal(titleOf(fixed), 'Stichtse Brug (A27): afsluitingen en werk');
+    assert.match(descriptionOf(fixed), /^Is de Stichtse Brug \(A27\) dicht\? Afsluitingen en werk op en rond de brug/);
+    assert.doesNotMatch(fixed, /id="bridge-openings-block"|class="faq|beweegbare brug/);
   });
 
   // 2026-12-24, on a phone: name, intro, five facts and a paragraph about the radius came first,
@@ -52,7 +56,7 @@ describe('a bridge in a road', () => {
     assert.match(about, /alle meldingen op de A27 binnen 1,2 km van de brug, en meldingen die de brug bij naam noemen\.<\/p>/);
     assert.match(about, /href="\/uitleg\/meldingen-lezen\/"/);
     // Each said once: the kicker names road, water and province, the sentence the rest.
-    assert.doesNotMatch(page, /entity-facts|entity-scope|Hieronder zie je|Zo mis je ook|class="faq/);
+    assert.doesNotMatch(page, /entity-facts|entity-scope|Hieronder zie je|Zo mis je ook/);
   });
 
   it('a movable bridge keeps its own question about openings, and says that it opens', () => {
@@ -127,7 +131,7 @@ describe('the build snapshot of a bridge in a road', async () => {
   // Google shows a description for days: "Stand wo 4 nov: Dicht …" was read as the state of today.
   it('the meta description does not name a closure that is over before Google shows it', () => {
     // "Dicht" is what people type with a bridge or a tunnel, and a quiet page had that word nowhere.
-    assert.match(descriptionOf(page), /^Is de Merwedebrug bij Gorinchem \(A27\) dicht\? Afsluitingen en werk op en rond de brug/);
+    assert.match(descriptionOf(page), /^Is de Merwedebrug bij Gorinchem \(A27\) dicht\? Afsluitingen, werk en brugopeningen op en rond de brug/);
     assert.doesNotMatch(descriptionOf(page), /Stand |Gorinchem en Werkendam/);
   });
 

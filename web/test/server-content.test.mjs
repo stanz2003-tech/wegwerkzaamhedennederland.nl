@@ -157,6 +157,24 @@ describe('one page per gemeente name', () => {
     assert.doesNotMatch(bredevoort, /href="\/plaats\/aalten\/"/);
   });
 
+  it('a bridge with two pages has one, and the other address leads to it (2 January 2027)', () => {
+    const erasmus = '/brug/brug-in-de-erasmusbrug-bij-rotterdam/';
+    assert.ok(model.byPath.has(erasmus));
+    assert.equal(model.byPath.has('/brug/erasmusbrug/'), false);
+    assert.deepEqual(model.redirects.find((r) => r.from === '/brug/erasmusbrug/'), { from: '/brug/erasmusbrug/', to: erasmus });
+    assert.deepEqual(model.redirects.find((r) => r.from === '/brug/brug-over-de-lorentzsluis/')?.to, '/brug/brug-in-de-afsluitdijk-bij-kornwerderzand/');
+    assert.match(renderPage(model.byPath.get('/bruggen/'), model, templates), /href="\/brug\/brug-in-de-afsluitdijk-bij-kornwerderzand\/"/);
+  });
+
+  it('the headings of a bridge in a street are normal sentences too', () => {
+    const html = renderPage(model.byPath.get('/brug/brug-in-de-erasmusbrug-bij-rotterdam/'), model, templates);
+    assert.match(html, /Beweegbare brug · over de Nieuwe Maas · Zuid-Holland/);
+    assert.match(html, /Kaart met de ligging van de Erasmusbrug in Rotterdam\./);
+    assert.match(html, /<h2 id="faq-title">Veelgestelde vragen over de Erasmusbrug in Rotterdam<\/h2>/);
+    // One town, one province, one name: once is enough.
+    assert.match(renderPage(model.byPath.get('/brug/sontbrug/'), model, templates), /De Sontbrug in Groningen is een beweegbare brug over het Winschoterdiep\./);
+  });
+
   it('_redirects has both spellings with 301', () => {
     assert.equal(
       buildRedirects([{ from: '/plaats/x/', to: '/gemeente/x/' }]),

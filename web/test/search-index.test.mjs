@@ -32,8 +32,15 @@ describe('indexItemFromRow', () => {
       gemeente: 'Utrecht', woonplaats: 'Utrecht', prov: 'Utrecht', start: '2026-09-09T06:00:00Z',
       end: '2026-09-09T18:00:00Z', lon: 5.12, lat: 52.09, closed: true, hind: 'B', active: true,
       // A 17-column (v2) row: no impact data → onbekend, no vehicle groups.
-      imp: 'onbekend', veh: null, per: false, spd: null, lc: null,
+      imp: 'onbekend', veh: null, per: false, spd: null, lc: null, both: null, ban: null,
     });
+  });
+
+  it('reads whether both directions are shut, in the last position since January 2027', () => {
+    const row = ['id2', 'afsluiting', 'roadClosed', 4, 'A2 · Meerssen → Maastricht', 'A2', 'A', 'Meerssen', null, 'Limburg', '2027-01-15T20:00:00Z', '2027-01-18T05:00:00Z', 5.7, 50.9, 1, null, 0, 'rijbaan', null, 0, null, null];
+    assert.deepEqual(['samen', 'melding', null, 1, 'beide'].map((both) => indexItemFromRow([...row, both]).both), ['samen', 'melding', null, null, null]);
+    assert.equal(indexItemFromRow(row).both, null, 'a row from before');
+    assert.deepEqual([['bicycle'], ['fiets'], null, 1].map((ban) => indexItemFromRow([...row, null, ban]).ban), [['bicycle'], null, null, null]);
   });
 
   it('reads the five v3 positions of a 22-column row', () => {

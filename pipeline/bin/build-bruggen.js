@@ -23,6 +23,11 @@
  * Names: VILD P3.2 name, else the rules in `src/bridges.js`
  * (`bridgeFallbackName`) over the reverse-geocoded street and place.
  *
+ * `--codes` only gives the bridges that are in the registry the codes under which the feed has since
+ * seen them (`linkCodes`): no download, no new pages, every slug, name and place stays. A full run
+ * starts with the same step, so a bridge that gets its code keeps its page.
+ *
+ *   node bin/build-bruggen.js --codes
  *   node bin/build-bruggen.js [--from-file src=path]... [--no-download] [--no-geocode]
  *                             [--geocode-max n] [--no-vild] [--out static/bruggen.json]
  *                             [--cache pipeline/cache]
@@ -35,11 +40,13 @@ import { parseArgs } from 'node:util';
 import {
   bridgeFallbackName,
   canonicalBridgeName,
+  canonicalWater,
   DEFAULT_REGISTRY_PATH,
   disambiguateNames,
+  linkCodes,
   loadRegistry,
   loadSeen,
-  matchVildBridge,
+  matchOfTable,
   RIS_MATCH_M,
   vildBridges,
 } from '../src/bridges.js';
@@ -48,6 +55,7 @@ import { createGeocoder } from '../src/geocode.js';
 import { roundCoord } from '../src/geometry.js';
 import { parseFeed } from '../src/parse.js';
 import { DEFAULT_CACHE_DIR } from '../src/pipeline.js';
+import { createRoadCourses } from '../src/road-course.js';
 import { normalizeVildRoad } from '../src/roads.js';
 import { slugify } from '../src/slug.js';
 import { SOURCES } from '../src/sources.js';
@@ -86,17 +94,12 @@ export async function collectBridges(stream, into) {
 }
 
 /**
- * Bridges in a street that the table gives the number of the road beside them, because its own bridge
- * lies within RIS_MATCH_M: the Schipholbrug in the Schipholweg is 94 metres from the one in the A9.
- */
-const BESIDE_THAT_ROAD = new Set(['NLSPL002120533100119']);
-
-/**
  * Registry entry for one bridge.
  *
  * The name is always recomputed from the current inputs (so bad fallback names
- * from earlier runs are repaired); the coordinates and the slug of an entry
- * that already exists are kept, because the URLs are indexed.
+ * from earlier runs are repaired), unless it was set by hand (`hand`): the table calls a
+ * bridge after its water, and gives one in a street the number of the road beside it. The
+ * coordinates and the slug of an entry that already exists are kept, because the URLs are indexed.
  * @param {object} input
  * @param {Observed} input.obs
  * @param {import('../src/bridges.js').VildBridge=} input.vild   matched VILD bridge
@@ -108,23 +111,27 @@ const BESIDE_THAT_ROAD = new Set(['NLSPL002120533100119']);
 export function registryEntry({ obs, vild, risRoad, geo, existing }) {
   const prov = normalizeProvince(geo?.prov);
   const place = geo?.woonplaats ?? geo?.gemeente ?? existing?.woonplaats ?? existing?.gemeente;
-  const road = BESIDE_THAT_ROAD.has(obs.id) ? undefined : existing?.hand ? existing.road : vild?.road ?? risRoad ?? existing?.road;
+  const road = existing?.hand ? existing.road : vild?.road ?? risRoad ?? existing?.road;
   const vildName = canonicalBridgeName(vild?.name);
   const name = existing?.hand ? existing.name : vildName ?? bridgeFallbackName({ id: obs.id, street: geo?.straat, place, road });
 
   /** @type {import('../src/bridges.js').RegistryEntry & { street?: string }} */
   const entry = {
     id: obs.id,
+    also: existing?.also,
+    nr: existing?.nr,
     slug: existing?.slug ?? '',
+    was: existing?.was,
     name: name === `Brug ${obs.id}` && existing?.name ? existing.name : name,
     road,
-    water: vild?.water || existing?.water,
+    water: (existing?.hand && existing.water) || canonicalWater(vild?.water) || existing?.water,
     gemeente: geo?.gemeente ?? existing?.gemeente,
     woonplaats: geo?.woonplaats ?? existing?.woonplaats,
     prov: prov?.name ?? existing?.prov,
     provCode: prov?.code ?? existing?.provCode,
     lon: existing?.lon ?? obs.lon,
     lat: existing?.lat ?? obs.lat,
+    over: existing?.over,
     hand: existing?.hand,
     street: geo?.straat,
   };
@@ -178,15 +185,46 @@ export function assignSlugs(bridges, frozen = new Map()) {
  * Order the keys exactly as the contract lists them and drop the internals.
  * @param {(import('../src/bridges.js').RegistryEntry & { street?: string })[]} bridges
  */
-function serialize(bridges) {
+export function serialize(bridges) {
   return bridges.map((b) => {
     /** @type {Record<string, unknown>} */
     const out = {};
-    for (const key of ['id', 'slug', 'name', 'road', 'water', 'gemeente', 'woonplaats', 'prov', 'provCode', 'lon', 'lat', 'hand']) {
+    for (const key of ['id', 'also', 'nr', 'slug', 'was', 'name', 'road', 'water', 'gemeente', 'woonplaats', 'prov', 'provCode', 'lon', 'lat', 'over', 'hand']) {
       if (b[key] !== undefined) out[key] = b[key];
     }
     return out;
   });
+}
+
+/** @param {string} path @param {(import('../src/bridges.js').RegistryEntry & { street?: string })[]} bridges */
+function writeRegistry(path, bridges) {
+  const out = { version: new Date().toISOString().slice(0, 10), bridges: serialize(bridges) };
+  writeFileSync(path, JSON.stringify(out, null, 0).replace(/\},\{"id"/g, '},\n{"id"') + '\n');
+}
+
+/**
+ * The bridges of the two feeds of this moment, and of local files.
+ * @param {{ files: string[], download: boolean }} from
+ * @param {Map<string, Observed>} observed
+ * @param {(m: string) => void} log
+ */
+async function collectFeeds({ files, download }, observed, log) {
+  for (const spec of files) {
+    const path = spec.slice(spec.indexOf('=') + 1);
+    const before = observed.size;
+    const { count } = await collectBridges(openLocalFile(path), observed);
+    log(`${path}: ${count} situations, ${observed.size - before} new bridges`);
+  }
+  for (const name of download ? ['bruggen', 'actueel'] : []) {
+    const res = await fetchFeed(SOURCES[name].url);
+    if (res.status !== 'ok' || !res.stream) {
+      log(`download of ${name} failed: ${res.error ?? res.status}`);
+      continue;
+    }
+    const before = observed.size;
+    const { count } = await collectBridges(res.stream, observed);
+    log(`${SOURCES[name].url}: ${count} situations, ${observed.size - before} new bridges`);
+  }
 }
 
 async function main() {
@@ -198,47 +236,35 @@ async function main() {
       geocode: { type: 'boolean', default: true },
       'geocode-max': { type: 'string', default: '2000' },
       vild: { type: 'boolean', default: true },
+      codes: { type: 'boolean', default: false },
       out: { type: 'string', default: DEFAULT_REGISTRY_PATH },
       cache: { type: 'string', default: DEFAULT_CACHE_DIR },
     },
   });
   const log = (/** @type {string} */ m) => process.stderr.write(m + '\n');
   const vild = loadVild();
-  const registry = loadRegistry(values.out);
+  const earlier = loadSeen(join(values.cache, 'bruggen-seen.json'));
+  /** @type {Map<string, Observed>} */
+  const observed = new Map(earlier.map(({ id, lon, lat, alertC }) => [id, { id, lon, lat, alertC }]));
+  if (!values.codes) await collectFeeds({ files: values['from-file'] ?? [], download: values.download }, observed, log);
+
+  const before = loadRegistry(values.out);
+  const now = new Date().toISOString();
+  const seen = [...observed.values()].map((o) => ({ firstSeen: now, lastSeen: now, ...earlier.find((s) => s.id === o.id), ...o }));
+  const registry = { ...before, bridges: linkCodes({ bridges: before.bridges, seen, vild, courses: createRoadCourses() }) };
+  const linked = registry.bridges.filter((b, i) => b !== before.bridges[i]);
+  log(`${linked.length} bridges got a code: ${linked.map((b) => b.name).join(', ')}`);
+  if (values.codes) {
+    writeRegistry(values.out, registry.bridges.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+    return;
+  }
   const existing = new Map(registry.bridges.map((b) => [b.id, b]));
   const frozen = new Map(registry.bridges.filter((b) => b.slug).map((b) => [b.id, b.slug]));
 
-  /** @type {Map<string, Observed>} */
-  const observed = new Map();
   for (const b of registry.bridges) {
+    for (const code of b.also ?? []) observed.delete(code);
     if (b.id.startsWith('VILD-')) continue; // rebuilt from the table below
-    observed.set(b.id, { id: b.id, lon: b.lon, lat: b.lat });
-  }
-  for (const s of loadSeen(join(values.cache, 'bruggen-seen.json'))) {
-    const known = observed.get(s.id);
-    if (known) {
-      if (!known.alertC && s.alertC) known.alertC = s.alertC;
-    } else observed.set(s.id, { id: s.id, lon: s.lon, lat: s.lat, alertC: s.alertC });
-  }
-
-  for (const spec of values['from-file'] ?? []) {
-    const idx = spec.indexOf('=');
-    const path = idx >= 0 ? spec.slice(idx + 1) : spec;
-    const before = observed.size;
-    const { count } = await collectBridges(openLocalFile(path), observed);
-    log(`${path}: ${count} situations, ${observed.size - before} new bridges`);
-  }
-  if (values.download) {
-    for (const name of ['bruggen', 'actueel']) {
-      const res = await fetchFeed(SOURCES[name].url);
-      if (res.status !== 'ok' || !res.stream) {
-        log(`download of ${name} failed: ${res.error ?? res.status}`);
-        continue;
-      }
-      const before = observed.size;
-      const { count } = await collectBridges(res.stream, observed);
-      log(`${SOURCES[name].url}: ${count} situations, ${observed.size - before} new bridges`);
-    }
+    observed.set(b.id, { id: b.id, lon: b.lon, lat: b.lat, alertC: observed.get(b.id)?.alertC });
   }
 
   // --- match the VILD bridge table onto the observed RIS bridges -----------
@@ -250,14 +276,11 @@ async function main() {
   const matchDistances = [];
   /** @type {number[]} */
   const nearMisses = [];
-  const byNr = new Map();
-  for (const b of table) for (const nr of b.nrs) byNr.set(nr, b);
 
   for (const obs of observed.values()) {
     const row = vild.lookup(obs.alertC);
-    const risRoad = normalizeVildRoad(row?.road) ?? existing.get(obs.id)?.road;
-    const direct = obs.alertC ? byNr.get(String(obs.alertC)) : undefined;
-    const match = direct ? { bridge: direct, m: 0 } : matchVildBridge(table, { lon: obs.lon, lat: obs.lat, road: risRoad });
+    const prior = existing.get(obs.id);
+    const match = matchOfTable(table, { ...obs, road: normalizeVildRoad(row?.road) ?? prior?.road }, prior);
     if (match) {
       vildOf.set(obs.id, match.bridge);
       usedVild.add(match.bridge.id);
@@ -310,8 +333,7 @@ async function main() {
   disambiguateNames(bridges);
   assignSlugs(bridges, frozen);
 
-  const out = { version: new Date().toISOString().slice(0, 10), bridges: serialize(bridges) };
-  writeFileSync(values.out, JSON.stringify(out, null, 0).replace(/\},\{"id"/g, '},\n{"id"') + '\n');
+  writeRegistry(values.out, bridges);
 
   const named = bridges.filter((b) => !/^Brug\b/.test(b.name)).length;
   const placed = bridges.filter((b) => b.woonplaats || b.gemeente).length;

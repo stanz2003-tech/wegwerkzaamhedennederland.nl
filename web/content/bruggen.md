@@ -11,7 +11,7 @@ lead: Bovenaan de bruggen in snelwegen en provinciale wegen, per weg, met per br
 
 ## Welke bruggen staan hier?
 
-Nederland telt duizenden beweegbare bruggen; hier staan de bruggen waarvoor de beheerder de openingen doorgeeft aan het Nationaal Dataportaal Wegverkeer (NDW), of waarvan een opening in het actuele verkeersbeeld is gezien. Dat zijn vooral bruggen in rijkswegen en in drukke provinciale en gemeentelijke wegen. Een brug die er niet bij staat, kan dus wel degelijk opengaan; de beheerder meldt de openingen dan alleen niet landelijk. Nieuwe bruggen die in de gegevens opduiken, krijgen automatisch een pagina.
+Nederland telt duizenden beweegbare bruggen; hier staan de bruggen waarvoor de beheerder de openingen doorgeeft aan het Nationaal Dataportaal Wegverkeer (NDW), of waarvan een opening in het actuele verkeersbeeld is gezien. Dat zijn vooral bruggen in rijkswegen en in drukke provinciale en gemeentelijke wegen. Een brug die er niet bij staat, kan dus wel degelijk opengaan; de beheerder meldt de openingen dan alleen niet landelijk.
 
 ## Bruggen in snelwegen en provinciale wegen
 
@@ -23,4 +23,4 @@ Op de brugpagina staat of de brug **nu open** is (uit het actuele verkeersbeeld,
 
 ## Wat betekent een opening voor het wegverkeer?
 
-Zolang de brug open staat, is de weg erover in beide richtingen dicht en wacht het verkeer voor de slagbomen; een omleiding is er meestal niet. Een opening duurt doorgaans enkele minuten tot een kwartier. Veel bruggen hebben bloktijden waarin ze niet opengaan, bijvoorbeeld in de ochtend- en avondspits; andere draaien op aanvraag van de scheepvaart. Op de kaart is een open brug rood, net als elke andere weg die dicht is; meer uitleg staat bij de [veelgestelde vragen](/veelgestelde-vragen/).
+Zolang de brug open staat, is de weg erover in beide richtingen dicht en wacht het verkeer voor de slagbomen; een omleiding is er meestal niet. Een opening duurt doorgaans enkele minuten tot een kwartier. Veel bruggen hebben bloktijden waarin ze niet opengaan, bijvoorbeeld in de ochtend- en avondspits; andere draaien op aanvraag van de scheepvaart. Op de kaart is een open brug rood, net als elke andere weg die dicht is. Een brug zonder auto's, zoals een fietsbrug, is alleen rood als je **Fiets** kiest. Meer uitleg staat bij de [veelgestelde vragen](/veelgestelde-vragen/).

@@ -21,7 +21,7 @@ import { parseTimeline, segmentAt } from '../data/timeline';
 import type { Category, ItemDetail, ItemGeometry, ItemProperties } from '../data/types';
 import { slugify } from '../data/types';
 import { DEFAULT_URL_STATE, type PlaceRef } from '../data/url-state';
-import { PERIOD_HINT, othersNoun, verdictMeaning, type Verdict, type VehicleMode } from '../data/verdict';
+import { isPeriodHint, othersNoun, verdictMeaning, type Verdict, type VehicleMode } from '../data/verdict';
 import { roadBadge } from './badge';
 import { CATEGORY_META } from './categories';
 import {
@@ -151,15 +151,15 @@ const MODE_FOR: Record<VehicleMode, string> = { auto: "Voor auto's", vracht: 'Vo
  * "Geldt niet voor auto's" contradicted the banner (taal-2).
  */
 function kindLine(p: ItemProperties, d: ItemDetail | null, verdict: Verdict, at: number): string {
-  if (verdict.level !== 'nvt') return kindLabel(p.cat, p.sub, { spd: p.spd ?? null });
+  if (verdict.level !== 'nvt' || p.cat === 'brug') return kindLabel(p.cat, p.sub, { spd: p.spd ?? null });
   const veh = segmentAt(parseTimeline(d?.tl), at)?.veh ?? p.veh ?? null;
   return `${p.cat === 'afsluiting' ? 'Afsluiting' : 'Maatregel'} voor ${othersNoun(veh)}`;
 }
 
 /** Inside the detail "tijden in het detail" points at itself; the times follow right below. */
 function bannerVerdict(v: Verdict): Verdict {
-  if (!v.detail?.includes(PERIOD_HINT)) return v;
-  const detail = v.detail.split(' · ').filter((part) => part !== PERIOD_HINT).join(' · ');
+  if (!v.detail) return v;
+  const detail = v.detail.split(' · ').filter((part) => !isPeriodHint(part)).join(' · ');
   return { level: v.level, label: v.label, ...(detail ? { detail } : {}) };
 }
 
@@ -306,7 +306,7 @@ export function renderDetail(root: HTMLElement, state: DetailState, now: number,
   const noDescription = d !== null && !desc && p.cat === 'overig' && !subLabel(p.sub);
   // An open end is said once, in the "Wanneer" status line under the title (taal-7); and this is the
   // detail that the hint of a row points at.
-  const bannerWhen = phrase && phrase !== OPEN_END_PHRASE && phrase !== PERIOD_HINT ? [phrase] : [];
+  const bannerWhen = phrase && phrase !== OPEN_END_PHRASE && !isPeriodHint(phrase) ? [phrase] : [];
 
   // The pages about this road, place and road bridges, right under the title: the map is
   // where people click, the pages hold the day-by-day view and every other melding. The bridges

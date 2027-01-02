@@ -65,9 +65,9 @@
     <p class="entity-openings__status"><span id="bridge-status" class="bridge-status" data-state="loading" hidden></span></p>
     <ol id="bridge-openings" class="bridge-openings"{{#if hasOpeningsSnapshot}} data-snapshot{{/if}}>{{{snapshotOpenings}}}</ol>
   </section>{{/if}}
-  {{else}}<section class="entity-live" aria-label="Openingen van {{name}}">
+  {{else}}<section class="entity-live" aria-label="Openingen van {{theName}}">
     <div id="entity-map" class="entity-map">
-      <p class="entity-map__fallback">Kaart met de ligging van {{name}}. <a href="{{mapHref}}">Open de {{#if isTunnel}}tunnel{{else}}brug{{/if}} op de grote kaart</a>.</p>
+      <p class="entity-map__fallback">Kaart met de ligging van {{theName}}. <a href="{{mapHref}}">Open de {{#if isTunnel}}tunnel{{else}}brug{{/if}} op de grote kaart</a>.</p>
     </div>
     <div class="ad-row">
       <div class="ad-slot ad-slot--article ad-slot--top" data-ad-slot="top" aria-hidden="true"></div>
@@ -93,7 +93,7 @@
     </div>
     {{/if}}
     {{#if hasFaq}}<section class="faq" aria-labelledby="faq-title">
-      <h2 id="faq-title">Veelgestelde vragen over {{#if isRoadBridge}}{{theName}}{{else}}{{name}}{{/if}}</h2>
+      <h2 id="faq-title">Veelgestelde vragen over {{theName}}</h2>
       {{#each faq}}<details class="faq__item">
         <summary>{{q}}</summary>
         <div class="faq__answer"><p>{{{a}}}</p></div>

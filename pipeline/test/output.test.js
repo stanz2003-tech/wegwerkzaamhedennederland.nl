@@ -122,8 +122,10 @@ test('IndexRow positions match the labelled tuple in types.ts', async () => {
     'per',
     'spd',
     'lc',
+    'both',
+    'ban',
   ]);
-  assert.equal(labels.length, 22);
+  assert.equal(labels.length, 24);
   const item = await itemFrom('rws_plan.xml');
   const row = indexRowOf(item, 1);
   assert.equal(row.length, labels.length);
@@ -154,8 +156,12 @@ test('IndexRow positions match the labelled tuple in types.ts', async () => {
   assert.equal(at('per'), 0);
   assert.equal(at('spd'), 30);
   assert.equal(at('lc'), null);
+  assert.equal(at('both'), null);
+  assert.equal(indexRowOf({ ...item, props: { ...item.props, both: 'samen' } }, 1)[labels.indexOf('both')], 'samen');
+  assert.equal(at('ban'), null);
+  assert.deepEqual(indexRowOf({ ...item, props: { ...item.props, ban: ['bicycle'] } }, 1)[labels.indexOf('ban')], ['bicycle']);
   const cycleRow = indexRowOf(await itemFrom('fiets_dicht.xml'), 0);
-  assert.equal(cycleRow.length, 22);
+  assert.equal(cycleRow.length, 24);
   assert.equal(cycleRow[labels.indexOf('imp')], 'dicht');
   assert.deepEqual(cycleRow[labels.indexOf('veh')], ['bicycle']);
   assert.equal(cycleRow[labels.indexOf('per')], 0);
@@ -273,6 +279,11 @@ test('writeOutputs writes the full file set, deterministic key order, manifest l
     [1, 1, 0],
     'actueel and live are active, gepland is not',
   );
+
+  // live.geojson goes up in every run, the file of a road does not: it carries the details as well (2 January 2027)
+  const features = (rel) => JSON.parse(readFileSync(join(dir, rel), 'utf8')).features;
+  assert.deepEqual(features('live.geojson'), [{ ...featureOf(file), d: file.detail }]);
+  assert.deepEqual(features('werk-actueel.geojson'), [featureOf(active)], 'the big files stay as they are');
 
   // details live in the shard of their id, keyed and sorted by id
   for (const item of [active, closed, file]) {
@@ -405,6 +416,33 @@ test('writeOutputs writes the full file set, deterministic key order, manifest l
     meta: { sources: {}, counts: {}, upcoming: {}, dropped: 0, unknownTypes: {} },
   });
   assert.equal(Object.keys(bare).some((k) => k.startsWith('roads/') || k.startsWith('gemeenten/')), false);
+});
+
+// 23 September 2026: the traffic centre shut the N282 in one direction at 18:01, and its page said "Geen hinder gemeld"
+// until the planning changed: only then does the file of a road go up. live.geojson goes up in every run.
+test('live.geojson says when it was made, and holds the closures of the live feed beside what passes', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wegwerk-out-'));
+  const queue = await itemFrom('abnormal.xml', 'live');
+  const planned = await itemFrom('afsl.xml');
+  assert.equal(planned.props.imp, 'dicht');
+  const ofLiveFeed = (id, imp) => ({ ...planned, role: 'live', props: { ...planned.props, id, imp } });
+  const [shut, oneWay, unsure, ramp] = [ofLiveFeed('shut', 'dicht'), ofLiveFeed('one way', 'rijbaan'), ofLiveFeed('unsure', 'onbekend'), ofLiveFeed('ramp', 'hinder')];
+  writeOutputs({
+    outDir: dir,
+    generated: '2026-09-23T18:02:00Z',
+    actueel: [planned, shut, oneWay, unsure, ramp],
+    gepland: [],
+    live: [queue],
+    bridges: [],
+    meta: { sources: {}, counts: {}, upcoming: {}, dropped: 0, unknownTypes: {} },
+  });
+  const withDetail = (item) => ({ ...featureOf(item), d: item.detail });
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'live.geojson'), 'utf8')), {
+    type: 'FeatureCollection',
+    generated: '2026-09-23T18:02:00Z',
+    features: [withDetail(queue)],
+    closures: [shut, oneWay, unsure].map(withDetail),
+  });
 });
 
 test('the data files listed in types.ts are exactly what the pipeline writes', () => {

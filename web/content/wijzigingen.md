@@ -11,6 +11,14 @@ updated: 2027-01-02
 
 ## Januari 2027
 
+**2 januari** — Ruim zeventig bruggen hebben nu hun **echte naam**: "Brug over de Noord" heet [Alblasserdamsebrug](/brug/brug-over-de-noord/) en "Brug over het Nijkerkernauw" is de [Nijkerkerbrug](/brug/brug-over-het-nijkerkernauw/). Van bijna honderd bruggen zie je voortaan ook of ze openstaan, zoals de [Haringvlietbrug](/brug/haringvlietbrug/) en de [Van Brienenoordbrug](/brug/van-brienenoordbrug/). De bruggen in de Afsluitdijk staan nu ook op de pagina van de [A7](/weg/a7/) als ze opengaan. En gaat er een fietsbrug open, dan telt die niet meer als dichte weg voor auto's.
+
+**2 januari** — Soms weet de wegbeheerder het in **eigen woorden** beter dan in de gegevens: "kortdurende stremming", of alleen de parallelweg is dicht. Dat staat nu letterlijk bij de melding, onder "Let op". Staat er dat de straat dicht is terwijl de gegevens geen afsluiting noemen, dan zeggen we niet meer dat je kunt doorrijden.
+
+**2 januari** — Een afgesloten straat náást een provinciale weg telde soms mee als die weg zelf, zoals de Vrouwenweg in Leiden bij de [N206](/weg/n206/). Wegwerk vergelijkt de plek van elke melding nu met de loop van de weg.
+
+**2 januari** — Files, ongevallen, open bruggen en spoedafsluitingen staan op de pagina van een weg of plaats nu **net zo snel als op de kaart**, met de lengte van de file en de vertraging.
+
 **2 januari** — De pagina's van wegen, plaatsen, bruggen en tunnels zijn **korter en beginnen met het antwoord**. Bovenaan staat wat er nu dicht is, waar en tot wanneer. Daaronder zie je in een paar regels wat er vandaag, morgen, dit weekend en later dichtgaat. In de lijst staan afsluitingen voorop: **tik op een regel** en je ziet de richting, de omleiding en wie het gemeld heeft, zonder naar de kaart te gaan. Heeft een straat een eigen pagina, dan staat de link daar ook. Werk waarbij je kunt doorrijden, staat onderaan, ingeklapt als het er veel zijn.
 
 **2 januari** — Staat een **brug open voor de scheepvaart**, dan zie je dat nu ook op de pagina van de weg waar hij in ligt, met de naam erbij. Bij de [Steekterbrug](/brug/steekterbrug/) in de N207 telde een afgesloten zijstraat mee als een dichte brug; dat is hersteld.

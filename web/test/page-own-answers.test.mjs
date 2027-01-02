@@ -50,13 +50,13 @@ describe('the questions of a bridge', () => {
   it('a bridge answers from its own openings and links the general text once', () => {
     const b = { name: 'Beltbrug' };
     const [planned] = bridgeFaq(b, { opening: { count: 20, first: 'di 10 nov 06:30', openNow: false }, asOf: 'ma 9 nov 14:12' });
-    assert.match(planned.a, /^Op ma 9 nov 14:12 stonden er 20 openingen van Beltbrug gepland voor de komende zeven dagen, de eerste di 10 nov 06:30\./);
+    assert.match(planned.a, /^Op ma 9 nov 14:12 stonden er 20 openingen van de Beltbrug gepland voor de komende zeven dagen, de eerste di 10 nov 06:30\./);
     assert.ok(planned.a.includes(BRIDGE_OPENING_FAQ_HREF));
-    assert.match(bridgeFaq(b, { opening: { count: 0, first: '', openNow: true }, asOf: 'x' })[0].a, /stond Beltbrug open voor de scheepvaart\./);
+    assert.match(bridgeFaq(b, { opening: { count: 0, first: '', openNow: true }, asOf: 'x' })[0].a, /stond de Beltbrug open voor de scheepvaart\./);
     assert.match(bridgeFaq(b)[0].a, /staan hierboven zodra ze bekend zijn/);
     // One opening: singular verb; no start still to come: no "de eerste …".
     const [one] = bridgeFaq(b, { opening: { count: 1, first: 'di 10 nov 06:30', openNow: false }, asOf: 'ma 9 nov 14:12' });
-    assert.match(one.a, /^Op ma 9 nov 14:12 stond er één opening van Beltbrug gepland voor de komende zeven dagen, de eerste di 10 nov 06:30\. Die staat hierboven\./);
+    assert.match(one.a, /^Op ma 9 nov 14:12 stond er één opening van de Beltbrug gepland voor de komende zeven dagen, de eerste di 10 nov 06:30\. Die staat hierboven\./);
     const [openOne] = bridgeFaq(b, { opening: { count: 1, first: '', openNow: true }, asOf: 'x' });
     assert.match(openOne.a, /Voor de komende zeven dagen stond er één opening gepland; die staat hierboven\./);
     assert.doesNotMatch(openOne.a, /de eerste/);

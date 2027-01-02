@@ -15,7 +15,7 @@ import { MS, itemInterval } from '../data/time';
 import { OPEN_END_PHRASE, clockLabel, closedStretches, closureLabel, dayLabel, dayRangeLabel, dayTimeLabel, edgeOf, endLabel, heldStretches, knownEdges, stretchLabel } from '../data/time-phrase';
 import { PASSING_CATEGORIES, type Category, type ItemDetail } from '../data/types';
 import { isOutsideHours, roadLeftParts, type Verdict, type VehicleMode } from '../data/verdict';
-import { lighterReason } from './check-notes';
+import { lighterReason, publisherWords } from './check-notes';
 import { delayLabel, esc, fmtDayTimeYear, sourceLabel, subLabel, vehiclesLabel } from './format';
 
 export interface RowFactsInput {
@@ -205,10 +205,12 @@ function directionFact({ detail, verdict, isBothWaysInPart }: RowFactsInput): st
 /** Their sub type says what is going on ("brug open"); that of works only repeats the effect. */
 const TELLING_SUBS: ReadonlySet<Category> = new Set(['evenement', 'incident', 'brug', 'overig']);
 
-/** What they are doing: the wegbeheerder's own words when they are safe to print, else the kind. */
-function workFact({ row, detail }: RowFactsInput): string | null {
+const lettersOf = (s: string): string => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
+
+/** What they are doing: the wegbeheerder's own words when they are safe to print and not quoted already, else the kind. */
+function workFact({ row, detail }: RowFactsInput, quoted: string | null): string | null {
   const summary = safeSummary(detail?.desc);
-  if (summary) return summary;
+  if (summary && !lettersOf(quoted ?? '').includes(lettersOf(summary))) return summary;
   const kind = subLabel(detail?.works) ?? (TELLING_SUBS.has(row.cat) ? subLabel(row.sub) : null);
   return kind ? capitalized(kind) : null;
 }
@@ -225,15 +227,16 @@ function delayFact({ row, detail, verdict }: RowFactsInput): string | null {
 export function rowFacts(input: RowFactsInput): RowFact[] {
   const line = (label: string, text: string | null | undefined): RowFact[] => (text ? [{ label, html: esc(text) }] : []);
   const hours = hoursOf(input);
+  const notice = lighterReason(input.detail?.chk) ?? publisherWords(input.detail?.chk);
   return [
     ...line(whenLabelOf(input, hours), whenFact(input)),
     ...(hours ? [hoursFact(input, hours)] : []),
     ...line('Hinder', hinderFact(input)),
-    ...line('Let op', lighterReason(input.detail?.chk)),
+    ...line('Let op', notice),
     ...line('Omleiding', detourFact(input)),
     ...line('Geldt voor', vehiclesFact(input)),
     ...line('Richting', directionFact(input)),
-    ...line('Wat', workFact(input)),
+    ...line('Wat', workFact(input, notice)),
     ...line('Vertraging', delayFact(input)),
     ...line('Gemeld door', sourceLabel(input.detail?.src)),
   ];

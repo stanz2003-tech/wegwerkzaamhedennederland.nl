@@ -26,7 +26,7 @@ function isDetailShard(v: unknown): v is DetailShard {
   return isRecord(v);
 }
 
-function isItemDetail(v: unknown): v is ItemDetail {
+export function isItemDetail(v: unknown): v is ItemDetail {
   return isRecord(v) && typeof v.id === 'string' && typeof v.src === 'string' && typeof v.upd === 'string';
 }
 

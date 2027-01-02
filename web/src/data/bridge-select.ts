@@ -276,6 +276,7 @@ export function bridgeSubject(profile: BridgeProfile): AnswerSubject {
  */
 export function bridgeWithArticle(name: string): string {
   if (/^(de|het)\s/i.test(name)) return name;
+  if (/^sluiscomplex\s/i.test(name)) return `het ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
   if (/^(brug|tunnel)\s/i.test(name)) return `de ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
   return `de ${name}`;
 }

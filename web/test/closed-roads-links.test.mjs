@@ -24,6 +24,14 @@ describe('closed motorway badges', () => {
     assert.doesNotMatch(el.innerHTML, /<button/);
   });
 
+  it('says so when it can be one direction', () => {
+    const el = fakeEl();
+    closedRoads.renderClosedRoads(el, [{ road: 'A2', level: 'dicht', canBeOneSide: true }], 'nu', false, () => '/weg/a2/');
+    assert.match(el.innerHTML, /aria-label="A2: een stuk dicht, in één of beide richtingen\. Naar de pagina over de A2"/);
+    closedRoads.renderClosedRoads(el, [{ road: 'A2', level: 'dicht', canBeOneSide: true }], 'nu', false);
+    assert.match(el.innerHTML, /title="A2: een stuk dicht, in één of beide richtingen\. Toon het antwoord voor de A2"/);
+  });
+
   it('keeps the road-mode button for a road without a known page', () => {
     const el = fakeEl();
     closedRoads.renderClosedRoads(el, ROADS, 'nu', false, (road) => (road === 'A27' ? '/weg/a27/' : null));

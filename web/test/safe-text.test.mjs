@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { safeText } from './helpers/src.mjs';
 
-const { safeDetour, safeName, safeSummary, withoutContact } = safeText;
+const { safeDetour, safeName, safeQuote, safeSummary, withoutContact } = safeText;
 
 describe('safeSummary: one short sentence of the publisher\'s own words, never a name or a number', () => {
   it('keeps the first sentence when it says what the work is', () => {
@@ -185,5 +185,33 @@ describe('safeName: what a melding is called, never the free text of its title',
     assert.equal(name('Tav Els Voorbeeld. Volgend op ons plaatsbezoek, hierbij de aanvraag'), '');
     assert.equal(name('Bel 06-12345678, Zwolle'), '');
     assert.equal(name(undefined), '');
+  });
+});
+
+describe('safeQuote: the sentence of the wegbeheerder that says more than the data', () => {
+  it('keeps hours, dates and the street or bridge the sentence is about', () => {
+    for (const q of [
+      'De straatafsluiting is van ma-vr 07.00 - 16.00 uur, daarna weer toegankelijk voor verkeer',
+      'Gehele rijbaanafsluiting op werkdagen (ma t/m vr) tussen 07:00-16:00 uur',
+      'Van 04-01-2027 tot 08-01-2027 is de Molenbrug dicht',
+      'Gesloten verklaring Molenweg van ma t/m vr vanaf 16.00 uur tot 18.30 uur',
+    ]) {
+      assert.equal(safeQuote(q), q);
+    }
+    assert.equal(safeQuote(' Afsluiting parallelweg. '), 'Afsluiting parallelweg');
+  });
+
+  it('leaves out what names a person or says whom to call, as the pipeline did before it', () => {
+    for (const q of [
+      'Weg dicht, bel 06-12345678',
+      'Weg dicht, dhr. Voorbeeld regelt de doorgang',
+      'Afsluiting uitgevoerd door Voorbeeld',
+      'Weg dicht, zie www.example.nl',
+      'Weg dicht bij 1234 AB',
+    ]) {
+      assert.equal(safeQuote(q), null, q);
+    }
+    assert.equal(safeQuote(undefined), null);
+    assert.equal(safeQuote('  '), null);
   });
 });

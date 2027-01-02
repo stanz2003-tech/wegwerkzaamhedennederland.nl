@@ -16,7 +16,7 @@ import { loadPartials, loadTemplates } from '../scripts/lib/render.mjs';
 import { generate } from '../scripts/gen-pages.mjs';
 import { buildRobots } from '../scripts/lib/sitemap.mjs';
 import {
-  TITLE_MAX, bridgeTitle, fitTitle, hasSameNameKern, placeDescription, placeHeading, placeIntro, placeTitle,
+  TITLE_MAX, bridgeDescription, bridgeFaq, bridgeInWords, bridgeTitle, fitTitle, hasSameNameKern, placeDescription, placeHeading, placeIntro, placeTitle,
   roadDescription, roadTitle, todayLabel, weekendLabel,
 } from '../scripts/lib/text.mjs';
 
@@ -120,6 +120,35 @@ describe('bridge titles', () => {
     assert.equal(bridgeTitle({ name: 'Haringvlietbrug', road: 'A29' }), 'Brugopeningen Haringvlietbrug (A29): vandaag en deze week');
     assert.equal(bridgeTitle({ name: 'Hefbrug, Alphen aan den Rijn', woonplaats: 'Alphen aan den Rijn' }), 'Brugopeningen Hefbrug, Alphen aan den Rijn');
     assert.match(bridgeTitle({ name: 'Brug in de Buitenhaven bij Terneuzen', woonplaats: 'Terneuzen' }, 'noordelijke brug'), /\(noordelijke brug\)/);
+  });
+});
+
+// "Staat Erasmusbrug, Rotterdam open?" stood in Google until January 2027, for what people type as "is de Erasmusbrug
+// open": in the register the place stands behind a comma, and a sentence took the name as it stands there.
+describe('a bridge in a sentence', () => {
+  const words = {
+    'Erasmusbrug, Rotterdam': ['de Erasmusbrug in Rotterdam', { woonplaats: 'Rotterdam' }],
+    'Brug Oostersluisweg, Groningen': ['de brug Oostersluisweg in Groningen', { woonplaats: 'Groningen' }],
+    'Meerbrug, Weteringbrug': ['de Meerbrug in Weteringbrug', { woonplaats: 'Weteringbrug', gemeente: 'Haarlemmermeer' }],
+    Wiegbrug: ['de Wiegbrug in Amsterdam', { gemeente: 'Amsterdam' }],
+    'Brug over de IJssel': ['de brug over de IJssel in Zutphen', { woonplaats: 'Zutphen' }],
+    'Brug Stroobos': ['de brug Stroobos', { woonplaats: 'Stroobos', gemeente: 'Achtkarspelen' }],
+    'Wilhelminabrug bij Leiden': ['de Wilhelminabrug bij Leiden', { woonplaats: 'Leiden' }],
+    'De Mark': ['De Mark', {}],
+    'Sluiscomplex Weurt': ['het sluiscomplex Weurt in Nijmegen', { woonplaats: 'Nijmegen' }],
+    // One in a numbered road is known without its town.
+    Haringvlietbrug: ['de Haringvlietbrug', { road: 'A29', gemeente: 'Hoeksche Waard' }],
+  };
+
+  it('has its article, and its place once', () => {
+    for (const [name, [expected, rest]] of Object.entries(words)) assert.equal(bridgeInWords({ name, ...rest }), expected);
+  });
+
+  it('is asked about in the words of the reader, in the description for Google and in the question on the page', () => {
+    const bridge = { name: 'Erasmusbrug, Rotterdam', woonplaats: 'Rotterdam', gemeente: 'Rotterdam' };
+    assert.match(bridgeDescription(bridge), /^Staat de Erasmusbrug in Rotterdam open\? Actuele status en de geplande openingen voor de komende 7 dagen, /);
+    assert.match(bridgeDescription(bridge, 'noordelijke brug'), /^Staat de Erasmusbrug in Rotterdam \(noordelijke brug\) open\? /);
+    assert.equal(bridgeFaq(bridge)[0].q, 'Wanneer gaat de Erasmusbrug in Rotterdam open?');
   });
 });
 

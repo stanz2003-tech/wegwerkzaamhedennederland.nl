@@ -1,14 +1,17 @@
 /**
  * Shared logic of the road and place pages: load the EntityFile of contract v3 when it exists
- * (geometry + full detail incl. `periods`), fall back to the index (+ live.geojson) otherwise,
- * and drive the forecast block, the list and the small map from one set of items.
+ * (geometry + full detail incl. `periods`) with what goes on now from live.geojson, fall back to
+ * the index (+ live.geojson) otherwise, and drive the forecast block, the list and the small map
+ * from one set of items.
  */
 import type { AnswerSubject } from '../data/answer';
 import { featureFromIndexItem, splitForEntity } from '../data/entity';
 import { indexItemFromFeature, loadEntityFile } from '../data/entity-file';
 import type { ForecastItem } from '../data/forecast';
 import type { IndexItem } from '../data/index';
-import type { EntityItem, ItemDetail, ItemFeature, RoadType } from '../data/types';
+import { belongsTo, withLive } from '../data/live-items';
+import { LIVE_WAIT_MS, loadLiveFile, within } from '../data/load';
+import type { ItemDetail, ItemFeature, LiveFile, RoadType } from '../data/types';
 import { readStoredMode, setWhenParams, storeMode, withoutPast, type UrlState } from '../data/url-state';
 import { verdictFor, type VehicleMode } from '../data/verdict';
 import type { EntityMap, EntityView } from '../map/entity-map';
@@ -32,14 +35,33 @@ export interface EntitySource {
   fromEntityFile: boolean;
 }
 
+let liveFile: Promise<LiveFile | null> | null = null;
+
+/** live.geojson, once for the page; null when it does not load. */
+function loadLiveOnce(): Promise<LiveFile | null> {
+  liveFile ??= loadLiveFile().catch((err: unknown) => {
+    console.warn('[wegwerk] live.geojson niet geladen:', err instanceof Error ? err.message : String(err));
+    return null;
+  });
+  return liveFile;
+}
+
+/** What a page shows of a file, and whether that can be what passes within the hour. */
+interface EntityFilter {
+  keep?: (it: ForecastItem) => boolean;
+  /** Only works and closures: the page then does without live.geojson. */
+  lastingOnly?: boolean;
+}
+
 /** Loads the EntityFile; null when it does not exist (v2 data / no items) or fails. */
-export async function loadEntitySource(kind: 'road' | 'gemeente', slug: string | null, filter?: (it: EntityItem) => boolean): Promise<EntitySource | null> {
+export async function loadEntitySource(kind: 'road' | 'gemeente', slug: string | null, { keep, lastingOnly }: EntityFilter = {}): Promise<EntitySource | null> {
   if (!slug) return null;
   try {
+    const live = lastingOnly ? null : loadLiveOnce();
     const file = await loadEntityFile(kind, slug);
     if (!file) return null;
-    const items = (filter ? file.items.filter(filter) : file.items).map((it) => ({ f: it.f, d: it.d }));
-    return { items, fromEntityFile: true };
+    const items = withLive(file.items, live && (await within(live, LIVE_WAIT_MS)), belongsTo(file));
+    return { items: keep ? items.filter(keep) : items, fromEntityFile: true };
   } catch (err) {
     console.warn('[wegwerk] entiteitsbestand niet geladen, val terug op de index:', err instanceof Error ? err.message : String(err));
     return null;

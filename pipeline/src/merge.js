@@ -17,6 +17,7 @@ const MAX_DESC = 2000;
  * "Toelichting" such a label was all a visitor got for the Merwedebrug (2026-10-12).
  */
 const BARE_LABEL_RE = /^(?:omleiding|beperking|afsluiting)(?:\s*\d+[a-z]?)?\.?$/i;
+const BARE_CLOSURE_RE = /^afsluiting(?:\s*\d+[a-z]?)?\.?$/i;
 const MAX_PERIODS_KEPT = 400;
 
 /**
@@ -25,6 +26,8 @@ const MAX_PERIODS_KEPT = 400;
  * @property {string=} comment        first warning comment (title candidate)
  * @property {string=} causeDesc
  * @property {string=} desc           public comments (other + remaining warnings), never internalNote
+ * @property {boolean=} isRoadAsWell  a closing record that is only called "Afsluiting": the road itself, whatever the others say of its ramps
+ * @property {string[]=} signs        the comments of the detours: what stands on their signs
  * @property {string=} start
  * @property {string=} end
  * @property {[string, string|undefined][]=} periods
@@ -71,7 +74,7 @@ export function mergeSituation(situation) {
   const detourRoutes = detourRoutesOf(recs);
   const desc = joinComments(ordered, warning);
   // A record that closes the road itself states its own time.
-  const nights = recs.some((r) => r.lane === 'roadClosed' || r.lane === 'carriagewayClosures')
+  const nights = recs.some(isClosing)
     ? undefined
     : nightsOf(main, [warning, desc, main.causeDesc].filter(Boolean).join('\n'));
 
@@ -82,6 +85,8 @@ export function mergeSituation(situation) {
     comment: warning,
     causeDesc: main.causeDesc ?? firstDefined(ordered, (r) => r.causeDesc),
     desc,
+    isRoadAsWell: recs.some((r) => isClosing(r) && commentsOf(r).some((t) => BARE_CLOSURE_RE.test(t))) || undefined,
+    signs: signsOf(recs),
     start: minIso(ordered.map((r) => r.start)),
     end: main.end === undefined ? undefined : maxIso(ordered.map((r) => r.end)),
     periods: nights ?? periodsOf(main),
@@ -119,6 +124,17 @@ export function mergeSituation(situation) {
   return compact(merged);
 }
 
+/** @param {import('./parse.js').SituationRecord} r */
+const isClosing = (r) => r.lane === 'roadClosed' || r.lane === 'carriagewayClosures';
+
+/** The public comments of a record. @param {import('./parse.js').SituationRecord} r */
+const commentsOf = (r) => (r.comments ?? []).filter((c) => c.type !== 'internalNote').flatMap((c) => clean(c.text) ?? []);
+
+/** @param {import('./parse.js').SituationRecord[]} recs @returns {string[] | undefined} */
+function signsOf(recs) {
+  return uniqueStrings(recs.filter((r) => r.type === 'ReroutingManagement').flatMap(commentsOf).filter((t) => !BARE_LABEL_RE.test(t)));
+}
+
 /** @param {import('./parse.js').SituationRecord[]} recs @param {string} type */
 function firstComment(recs, type) {
   for (const r of recs) {
@@ -140,10 +156,8 @@ function joinComments(recs, title) {
   /** @type {string[]} */
   const parts = [];
   for (const r of recs) {
-    for (const c of r.comments ?? []) {
-      if (c.type === 'internalNote') continue;
-      const t = clean(c.text);
-      if (!t || t === title || seen.has(t) || BARE_LABEL_RE.test(t)) continue;
+    for (const t of commentsOf(r)) {
+      if (t === title || seen.has(t) || BARE_LABEL_RE.test(t)) continue;
       seen.add(t);
       parts.push(t);
     }
@@ -278,7 +292,7 @@ function measureOf(r) {
     rerouteType: r.rerouteType,
     vehicles: r.vehicles,
     // Which part of the road a closure closes, when it is not the road itself (impact.js).
-    side: r.lane === 'roadClosed' || r.lane === 'carriagewayClosures' ? sidePartsOf((r.locs ?? []).map((l) => l.carriageway)) : undefined,
+    side: isClosing(r) ? sidePartsOf((r.locs ?? []).map((l) => l.carriageway)) : undefined,
   });
 }
 

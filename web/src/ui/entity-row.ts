@@ -120,6 +120,7 @@ export function rowOptions(it: IndexItem, now: number, opts: EntityRowOptions): 
     ...(opts.at !== undefined ? { at: opts.at } : {}),
     ...(opts.window ? { window: opts.window } : {}),
     ...(judge ? { judge } : {}),
+    ...(d ? { hasDetail: true } : {}),
     ...(d?.periods ? { periods: d.periods } : {}),
     ...(d?.tl ? { tl: d.tl } : {}),
     ...(d?.tlTo ? { tlTo: d.tlTo } : {}),

@@ -58,6 +58,8 @@
  *     with a regulator, lights or a detour) — neither is in the literal list.
  */
 
+import { sentencesOf } from './sentences.js';
+
 /** @typedef {'dicht'|'rijbaan'|'hinder'|'geen'|'onbekend'} Impact */
 /** @typedef {'car'|'lorry'|'bicycle'|'moped'|'bus'|'agricultural'|'other'} Vehicle */
 /** @typedef {'oprit'|'afrit'|'verbinding'|'parallel'} Part  a part of the road that is not the main carriageway */
@@ -239,6 +241,11 @@ const PART_SUBJECT_RE = new RegExp(
 );
 /** One tube takes the traffic of both directions while the other is shut: nobody is turned away. */
 const TWO_WAY_TUBE_RE = /\btegenverkeer\b|\b(?:beide|twee)\s+richtingen\s+(?:door|via|in)\s+de\s+(?:\w+buis|andere)/i;
+/**
+ * The same on a motorway: "Verkeer rijdt door systeem op HRR . HRL is afgesloten" (A6 at the Ketelbrug,
+ * October 2026). Not the name of the system alone: a road is also shut to build one.
+ */
+const OVER_THE_OTHER_CARRIAGEWAY_RE = /\bverkeer\s+rijdt\b[^.\n]*\bsysteem\s+op\s+(?:de\s+)?HR[LR]\b/i;
 /** "N57 in beide richtingen afgesloten", "De A24 richting Hoek van Holland is afgesloten". */
 const NUMBERED_ROAD_SHUT_RE = /^(?:de\s+)?[AN]\s?\d{1,3}\b.*\b(?:dicht|afgesloten|gestremd)\b/i;
 
@@ -411,6 +418,7 @@ export function impactOf(recs, ctx) {
  * @returns {string | undefined} the sentence
  */
 function closedInWords(text, road, detours, allRecords) {
+  if (OVER_THE_OTHER_CARRIAGEWAY_RE.test(text)) return undefined;
   if (detours.length > 0) return closureSentence(text, road);
   const hasDetourLater = allRecords.some((r) => r.type === 'ReroutingManagement');
   return !hasDetourLater && DETOUR_WORD_RE.test(text) ? ownRoadClosed(text, road) : undefined;
@@ -637,40 +645,6 @@ export function bothWaysClosedSentence(text) {
  */
 export function labelVerdict(gevolg) {
   return /** @type {Impact | undefined} */ (GEVOLG_VERDICT[(gevolg ?? '').trim().toLowerCase()]);
-}
-
-/**
- * Sentences of publisher text, without the closing full stop. A full stop only ends a sentence
- * before a capital, and not after an abbreviation: "i.v.m. de bouw" and "De rijstrook t.h.v.
- * Vianen is afgesloten" stay in one piece.
- * @param {string} text
- * @returns {string[]}
- */
-export function sentencesOf(text) {
-  /** @type {string[]} */
-  const out = [];
-  for (const line of text.split(/\n|\s\|\s/)) {
-    let current = '';
-    for (const piece of line.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/)) {
-      if (current && ABBREVIATION_END_RE.test(current)) {
-        current = `${current} ${piece}`;
-      } else {
-        pushSentence(out, current);
-        current = piece;
-      }
-    }
-    pushSentence(out, current);
-  }
-  return out;
-}
-
-/** "t.h.v.", "i.v.m.", "ca.", "nr." at the end of a piece: not the end of a sentence. */
-const ABBREVIATION_END_RE = /(?:^|\s)(?:[a-z]\.(?:[a-z]+\.)+|[a-z]{1,3}\.)$/;
-
-/** @param {string[]} out @param {string} s */
-function pushSentence(out, s) {
-  const t = s.trim().replace(/[.!?]+$/, '');
-  if (t) out.push(t);
 }
 
 /** @param {ImpactRecord} r */
