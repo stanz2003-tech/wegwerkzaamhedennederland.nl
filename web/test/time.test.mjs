@@ -28,6 +28,20 @@ describe('toMs / itemInterval', () => {
     assert.equal(open.end, Number.POSITIVE_INFINITY);
   });
 
+  // 24 Dec 2026: fifteen meldingen ended in 2050, 2099, 2100 or 9999. "Tot 31 december 2099" is no
+  // answer to "tot wanneer?": the form asked for an end and the wegbeheerder had none.
+  // The Oude Prinsweg in Bergen, shut since 2011: twenty years and a day, and yet a real end.
+  it('an end that is not far off is an end, however long ago it began', () => {
+    assert.equal(itemInterval({ start: '2011-01-08T04:00:00Z', end: '2031-01-04T16:00:00Z' }).end, Date.parse('2031-01-04T16:00:00Z'));
+  });
+
+  it('treats an end twenty years or more after the start as no end', () => {
+    assert.equal(itemInterval({ start: '2021-05-30T06:00:00Z', end: '2099-05-31T21:59:00Z' }).end, Number.POSITIVE_INFINITY);
+    assert.equal(itemInterval({ start: '2020-08-31T06:00:00Z', end: '2050-08-31T14:00:00Z' }).end, Number.POSITIVE_INFINITY);
+    assert.equal(itemInterval({ start: '2026-01-05T06:00:00Z', end: '2040-12-31T15:00:00Z' }).end, Date.parse('2040-12-31T15:00:00Z'));
+    assert.equal(itemInterval({ start: 'kapot', end: '2027-01-01T00:00:00Z' }).end, Date.parse('2027-01-01T00:00:00Z'));
+  });
+
   it('treats an unparsable start as minus infinity', () => {
     assert.equal(itemInterval({ start: 'kapot', end: '2026-09-09T13:00:00Z' }).start, Number.NEGATIVE_INFINITY);
   });
@@ -36,10 +50,11 @@ describe('toMs / itemInterval', () => {
 describe('isActiveAt', () => {
   const item = { start: '2026-09-09T10:00:00Z', end: '2026-09-09T14:00:00Z' };
 
-  it('is active inside the interval, inclusive on both edges', () => {
+  it('is active inside the interval, at its start and not any more at its end', () => {
     assert.equal(isActiveAt(item, WED), true);
     assert.equal(isActiveAt(item, Date.parse('2026-09-09T10:00:00Z')), true);
-    assert.equal(isActiveAt(item, Date.parse('2026-09-09T14:00:00Z')), true);
+    assert.equal(isActiveAt(item, Date.parse('2026-09-09T13:59:00Z')), true);
+    assert.equal(isActiveAt(item, Date.parse('2026-09-09T14:00:00Z')), false);
   });
 
   it('is not active before the start or after the end', () => {
@@ -77,6 +92,39 @@ describe('overlapsWindow / nextStartAfter', () => {
 describe('Europe/Amsterdam calendar helpers', () => {
   it('reports zoned parts with a Monday-based weekday index', () => {
     assert.deepEqual(zonedParts(WED), { year: 2026, month: 9, day: 9, hour: 14, minute: 0, weekday: 3 });
+  });
+
+  it('zonedParts agrees with the calendar of the browser, also in the hours the clock changes', () => {
+    const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', dateStyle: 'short', timeStyle: 'medium' });
+    const two = (n) => String(n).padStart(2, '0');
+    const check = (ms) => {
+      const p = zonedParts(ms);
+      assert.equal(`${p.year}-${two(p.month)}-${two(p.day)} ${two(p.hour)}:${two(p.minute)}`, fmt.format(ms).slice(0, 16), new Date(ms).toISOString());
+      assert.equal(p.weekday, new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay());
+    };
+    const HOUR = 3_600_000;
+    for (let ms = Date.UTC(2020, 0, 1, 0, 7); ms < Date.UTC(2034, 0, 1); ms += 31 * HOUR + 13 * 60_000) check(ms);
+    for (const turn of [Date.UTC(2026, 2, 29, 1), Date.UTC(2026, 9, 25, 1), Date.UTC(2027, 2, 28, 1), Date.UTC(2027, 9, 31, 1)]) {
+      for (let ms = turn - 3 * HOUR; ms <= turn + 3 * HOUR; ms += 60_000) check(ms);
+      check(turn - 1);
+    }
+  });
+
+  it('zonedParts asks the browser once per hour: it took three quarters of the time of the day strip', () => {
+    // Rotterdam, 2026-12-24: 970 ms for the fourteen days on a laptop, most of it in formatToParts.
+    const real = Intl.DateTimeFormat.prototype.formatToParts;
+    let asked = 0;
+    Intl.DateTimeFormat.prototype.formatToParts = function counted(...args) {
+      asked += 1;
+      return real.apply(this, args);
+    };
+    try {
+      const at = Date.UTC(2041, 4, 5, 6);
+      for (let i = 0; i < 600; i += 1) zonedParts(at + i * 6_000);
+    } finally {
+      Intl.DateTimeFormat.prototype.formatToParts = real;
+    }
+    assert.ok(asked <= 1, `${asked} times for one hour`);
   });
 
   it('converts wall-clock time to UTC in both summer and winter time', () => {
@@ -123,8 +171,8 @@ describe('timeWindowRange', () => {
   it('weekend looks ahead to Friday 20:00 → Monday 06:00 local on a weekday', () => {
     const { from, to } = timeWindowRange('weekend', WED);
     assert.equal(iso(from), '2026-09-11T18:00:00.000Z'); // Friday 20:00 CEST
-    assert.equal(iso(to), '2026-09-14T04:00:00.000Z'); // Monday 06:00 CEST
-    assert.equal(to - from, 58 * MS.hour);
+    assert.equal(iso(to), '2026-09-14T03:59:59.999Z'); // until Monday 06:00 CEST
+    assert.equal(to + 1 - from, 58 * MS.hour);
   });
 
   it('weekend clamps `from` to now while the weekend is running', () => {
@@ -134,7 +182,7 @@ describe('timeWindowRange', () => {
     for (const now of [sat, sun, monEarly]) {
       const { from, to } = timeWindowRange('weekend', now);
       assert.equal(from, now, `from clamped for ${iso(now)}`);
-      assert.equal(iso(to), '2026-09-14T04:00:00.000Z');
+      assert.equal(iso(to), '2026-09-14T03:59:59.999Z');
     }
   });
 
@@ -148,14 +196,14 @@ describe('timeWindowRange', () => {
     const thu = Date.parse('2026-10-22T10:00:00Z');
     const { from, to } = timeWindowRange('weekend', thu);
     assert.equal(iso(from), '2026-10-23T18:00:00.000Z'); // Friday 20:00 CEST
-    assert.equal(iso(to), '2026-10-26T05:00:00.000Z'); // Monday 06:00 CET
-    assert.equal(to - from, 59 * MS.hour);
+    assert.equal(iso(to + 1), '2026-10-26T05:00:00.000Z'); // Monday 06:00 CET
+    assert.equal(to + 1 - from, 59 * MS.hour);
   });
 
   it('weekend keeps the local wall clock across the DST switch', () => {
     const { from, to } = timeWindowRange('weekend', Date.parse('2026-10-22T10:00:00Z'));
     assert.equal(zonedParts(from).hour, 20);
-    assert.equal(zonedParts(to).hour, 6);
+    assert.equal(zonedParts(to + 1).hour, 6);
   });
 });
 
@@ -182,6 +230,10 @@ describe('matchesTimeWindow', () => {
     assert.equal(matchesTimeWindow(nextWeekend, 'weekend', WED), true);
     assert.equal(matchesTimeWindow(tomorrow, 'weekend', WED), false);
     assert.equal(matchesTimeWindow(active, 'weekend', WED), false);
+    // Works that start on Monday at 06:00 stood on /dit-weekend/, and coloured their road on the map for the weekend.
+    const monday = { start: '2026-09-14T04:00:00Z', end: '2026-09-18T16:00:00Z' };
+    assert.equal(matchesTimeWindow(monday, 'weekend', WED), false);
+    assert.equal(matchesTimeWindow({ ...monday, start: '2026-09-14T03:59:00Z' }, 'weekend', WED), true);
   });
 
   it('7d and 30d widen the window', () => {

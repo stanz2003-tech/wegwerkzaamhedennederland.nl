@@ -176,8 +176,9 @@ describe('the answer stands directly under the title (mobiel-7, vooruit-7, overz
       const live = html.indexOf('class="entity-live"');
       const intro = html.indexOf('{{{intro}}}');
       assert.ok(header > 0 && forecastAt > header && live > forecastAt && intro > live, name);
-      // Nothing but whitespace between the header and the forecast block.
-      assert.match(html.slice(header, forecastAt), /^<\/header>\s*$/);
+      // Nothing but whitespace between them, save a notice on the few pages that have one (page-notices.test.mjs).
+      const notice = '{{#if notice}}<p class="entity-notice">{{{notice}}}</p>{{/if}}';
+      assert.equal(html.slice(header, forecastAt).replace(name === 'road.html' ? notice : '', '').trim(), '</header>');
       assert.match(html, /<section class="entity-about" aria-labelledby="over-title">/);
     });
 
@@ -272,6 +273,22 @@ describe('mode and moment travel between map and entity pages (zoek-10, zoek-6)'
     assert.equal(dayFromUrl(urlState.parseUrlState('?t=weekend'), SAT), null);
   });
 
+  // 25 Dec 2026: /weg/n11/?dag=2026-12-01 said "Geen hinder gemeld" about 1 December. What has ended
+  // is no longer in the data, so nothing is known about that day. The site led there itself: until the
+  // next build the links of /vandaag/ and /dit-weekend/ hold the day they were made.
+  it('a link to a day or moment before today opens on now', () => {
+    const from = (qs) => urlState.withoutPast(urlState.parseUrlState(qs), SAT);
+    const when = ({ moment, day, part }) => ({ moment, day, part });
+    const none = { moment: null, day: null, part: null };
+    assert.deepEqual(when(from('?dag=2026-10-02&deel=nacht&v=fiets')), none);
+    assert.equal(from('?dag=2026-10-02&v=fiets').mode, 'fiets');
+    assert.deepEqual(when(from('?t=2026-10-02T23:59')), none);
+    for (const qs of ['?dag=2026-10-03', '?dag=2026-10-03&deel=ochtend', '?dag=2026-10-20', '?t=2026-10-03T00:00', '?t=morgen', '']) {
+      const url = urlState.parseUrlState(qs);
+      assert.equal(urlState.withoutPast(url, SAT), url, qs);
+    }
+  });
+
   it('the road answer on the map links to the road page only when that page exists', () => {
     const els = () => ({
       panel: { classList: { add() {}, remove() {} } },
@@ -306,18 +323,40 @@ describe('the forecast block keeps its place while the data loads (CLS)', () => 
   // pushing the map and the list a whole screen down (Cloudflare: CLS "poor" for 22 % of visits).
   const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
+  // The coming days stand under the answer in the HTML too: a reader without a script, and Google,
+  // see the same as the page script writes.
+  it('the coming days follow the answer, in the build and in the script; not on a street page', () => {
+    const slot = /<div class="forecast__answer forecast-snapshot">\{\{\{snapshotAnswer\}\}\}<\/div><div class="agenda">\{\{\{snapshotAgenda\}\}\}<\/div>/;
+    for (const name of ['road.html', 'place.html', 'bridge.html']) assert.match(read(`../templates/${name}`), slot, name);
+    assert.doesNotMatch(read('../templates/street.html'), /snapshotAgenda/);
+    const src = read('../src/ui/forecast-block.ts');
+    assert.match(src, /data-fc-answer><\/div>\s*<div class="agenda" data-fc-agenda><\/div>\s*<div class="forecast__when">/);
+    assert.match(read('../src/styles/entity-list.css'), /\.agenda:empty\s*\{\s*display:\s*none/);
+  });
+
   for (const name of ['road.html', 'place.html']) {
     it(`${name}: the forecast slot is reserved in the static HTML`, () => {
       const html = read(`../templates/${name}`);
       const slot = html.slice(html.indexOf('<section class="entity-forecast"'), html.indexOf('</section>', html.indexOf('<section class="entity-forecast"')));
       // With the build's snapshot the slot holds the morning's answer (data-reserve), else the skeleton.
       assert.match(slot, /id="entity-forecast" \{\{#if hasSnapshot\}\}data-reserve\{\{else\}\}data-pending\{\{\/if\}\} aria-label=/);
-      assert.match(slot, /\{\{#if hasSnapshot\}\}<div class="forecast__answer forecast-snapshot">\{\{\{snapshotAnswer\}\}\}<\/div>\{\{else\}\}/);
+      assert.match(slot, /\{\{#if hasSnapshot\}\}<div class="forecast__answer forecast-snapshot">\{\{\{snapshotAnswer\}\}\}<\/div><div class="agenda">\{\{\{snapshotAgenda\}\}\}<\/div>\{\{else\}\}/);
       assert.match(slot, /<div class="forecast-pending" aria-hidden="true">/);
       // Screen readers hear that the answer is coming instead of an empty region.
       assert.match(slot, /<p class="sr-only">Het antwoord wordt geladen\.<\/p>/);
     });
   }
+
+  // Until the web font is in, "Wegwerkzaamheden" beside the A27 sign was wider than a phone, and
+  // the whole page 27 px too wide with it (measured with the fonts blocked, 24 Dec 2026).
+  it('a title wider than the screen breaks instead of widening the page', () => {
+    assert.match(read('../src/styles/pages.css'), /\.page-head h1,\s*\.entity-hero h1\s*\{[^}]*overflow-wrap:\s*break-word/);
+    // Beside the road sign the title had 260 px on a phone and read "Wegwerkzaamhede / n N862",
+    // beside the word TUNNEL "Heinenoordtunne / l" (2026-12-24). The answer card right under it
+    // opens with the road sign, and the title says "tunnel" itself. Both classes of the header in the
+    // selector: `.entity-hero .badge` further down sets a display too.
+    assert.match(read('../src/styles/pages.css'), /@media \(max-width: 480px\) \{\s*\.entity-hero\.entity-hero--compact > \.badge \{ display: none; \}/);
+  });
 
   it('reserves a height per layout and hides the slot without JavaScript', () => {
     const css = read('../src/styles/pages.css');
@@ -329,7 +368,13 @@ describe('the forecast block keeps its place while the data loads (CLS)', () => 
     // A snapshot is content: the same reserve, but it never collapses, and without JavaScript no gap.
     assert.match(css, /\.entity-forecast\[data-reserve\]\s*\{[^}]*min-height:\s*var\(--forecast-reserve\)/);
     assert.doesNotMatch(css, /\.entity-forecast\[data-reserve\]\s*\{[^}]*animation/);
-    assert.match(read('../templates/_head.html'), /\.entity-forecast\[data-reserve\]\s*\{\s*min-height:\s*0;?\s*\}/);
+    // The stylesheets come after this line and have the same weight: 156 px of nothing under the answer.
+    assert.match(read('../templates/_head.html'), /\.entity-forecast\[data-reserve\]\s*\{\s*min-height:\s*0 !important;?\s*\}/);
+  });
+
+  // The script writes both in one box with room between them; the heading of the build stood against the card.
+  it('the days of the build stand apart from the card', () => {
+    assert.match(read('../src/styles/pages.css'), /\.forecast-snapshot \+ \.agenda\s*\{\s*margin-top:\s*var\(--s-3\)/);
   });
 
   it('the block releases its slot as soon as it has written its markup', () => {

@@ -6,7 +6,7 @@
  * group shortens the list, it never hides a melding.
  */
 import { esc } from './format';
-import { groupToggleLabel, partsNote, seriesWhen, type ListGroup } from './list-group';
+import { groupNote, groupToggleLabel, seriesWhen, type ListGroup } from './list-group';
 import type { ListItemOptions } from './list-item';
 
 /** The span fields a group row reads from its members. */
@@ -21,9 +21,7 @@ export interface Span {
  */
 export function renderGroupHtml<T extends Span>(group: ListGroup<T>, row: (member: T, extra: Partial<ListItemOptions>) => string): string {
   if (group.kind === 'single' || group.members.length < 2) return row(group.lead, {});
-  const n = group.members.length;
-  const extra: Partial<ListItemOptions> =
-    group.kind === 'series' ? { whenText: seriesWhen(group.members) } : { note: partsNote(n, group.lead.road !== null) };
+  const extra: Partial<ListItemOptions> = group.kind === 'series' ? { whenText: seriesWhen(group.members) } : { note: groupNote(group) };
   const label = groupToggleLabel(group, (m) => m);
   const members = group.members.map((m) => row(m, { index: 99 })).join('');
   return `<div class="item-group" data-group="${group.kind}">

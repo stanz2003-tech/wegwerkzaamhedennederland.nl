@@ -30,6 +30,7 @@ export const MAX_OPENINGS = 50;
  * @property {string=} provCode
  * @property {number} lon
  * @property {number} lat
+ * @property {true=} hand   its name and its road were set by hand: a rebuild keeps them
  */
 
 /**

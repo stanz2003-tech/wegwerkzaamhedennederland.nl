@@ -1,7 +1,7 @@
 /**
  * Entry script for /brug/<slug>/ (template `web/templates/bridge.html`).
  *
- * A bridge in a road (`data-road`, 286 of the 429) answers "Kan ik over de Merwedebrug?" like a
+ * A bridge in a road (`data-road`, 284 of the 429) answers "Kan ik over de Merwedebrug?" like a
  * road page does, from the meldingen of its road that touch the bridge (pages/bridge-road.ts,
  * data/bridge-select.ts); its openings, if it has any, follow below the answer.
  *

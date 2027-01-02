@@ -135,6 +135,36 @@
   }
 }
 
+/* The whole warning of a page left open ("Let op: gegevens van za 2 jan 07:01") pushed the menu button off
+   the screen up to 684 px: a phone on its side gets the short one too (2 January 2027). */
+@media (min-width: 561px) and (max-width: 699px) {
+  .live[data-state='stale'] .live__text,
+  .live[data-state='error'] .live__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .live[data-state='stale'] .live__short,
+  .live[data-state='error'] .live__short {
+    display: inline;
+  }
+}
+
+/* With that text there is no room for the name beside the menu button: of the two, the warning stays.
+   The link keeps its aria-label. */
+@media (max-width: 519px) {
+  .topbar:has(.live[data-state='stale']) .brand__word,
+  .topbar:has(.live[data-state='error']) .brand__word,
+  .topbar:has(.live[data-state='stale']) .brand__sub,
+  .topbar:has(.live[data-state='error']) .brand__sub {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------------ navigation */
 
 .topbar__nav {

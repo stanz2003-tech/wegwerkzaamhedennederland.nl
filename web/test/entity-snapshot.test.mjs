@@ -1,5 +1,5 @@
 /**
- * The server-visible content of road and place pages (ui/entity-snapshot.ts, ui/road-questions.ts,
+ * The server-visible content of road and place pages (ui/entity-snapshot.ts,
  * scripts/lib/snapshot.mjs): what crawlers that run no script read. Pinned with the fixture roads
  * and gemeenten, at the fixture's "now" (wednesday 9 September 2026, 14:00).
  */
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { loadFixtureData, readJson } from './helpers/fixtures.mjs';
-import { entityFile, entityList, entitySections, entitySnapshot, roadQuestions, time } from './helpers/src.mjs';
+import { agendaBlock, entityCard, entityFile, entityList, entityRow, entitySections, entitySnapshot } from './helpers/src.mjs';
 import { BRIDGE_SNAPSHOT_SLOTS, createFingerprinter, createSnapshotter, loadEntityFiles, loadSnapshotModules } from '../scripts/lib/snapshot.mjs';
 
 const NOW = loadFixtureData().now;
@@ -16,28 +16,100 @@ const gemeente = (slug) => readJson(`gemeenten/${slug}.json`).items;
 const text = (html) => html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 const { entitySnapshot: snapshotOf, SNAPSHOT_ROWS } = entitySnapshot;
-const { roadQuestions: questionsOf, placeQuestions, renderRoadQuestions, nightWindow } = roadQuestions;
 
 describe('entitySnapshot', () => {
   it('a road: the answer card for nu, the stamp with the count and the roadworks as text', () => {
     const snap = snapshotOf({ items: road('a2'), subject: { kind: 'road', name: 'A2' }, roadType: 'A', now: NOW, asOf: 'wo 9 sep 14:00', mapHref: '/?b=1' });
     assert.equal(snap.count, 2);
-    assert.match(snap.headline, /^Dicht in één richting/);
+    assert.match(snap.answerHtml, /<h2 class="answer__headline"[^>]*>Dicht in één richting/);
     assert.match(text(snap.answerHtml), /Kan ik nu over de A2\?/);
     assert.match(text(snap.answerHtml), /gegevens van wo 9 sep 14:00/);
     const list = text(snap.listHtml);
     assert.match(list, /^Stand van wo 9 sep 14:00: 2 meldingen op de A2, nu en de komende 30 dagen\./);
     assert.match(list, /Vinkeveen → Holendrecht/);
-    assert.match(list, /Nu actief/);
+    assert.match(list, /Nu dicht/);
+    assert.match(snap.listHtml, /<details class="item-row"><summary class="item"/, 'a row opens in place, also without a script');
   });
 
-  it('a gemeente: at most SNAPSHOT_ROWS rows, then "en nog N" with a link to the map', () => {
+  // 2026-12-24: the HTML stopped after twenty rows; six closed streets of Deventer were in none.
+  it('a gemeente: every melding is in the HTML, as a row that opens or as a line', () => {
     const items = gemeente('amsterdam');
-    const snap = snapshotOf({ items, subject: { kind: 'gemeente', name: 'Amsterdam' }, now: NOW, asOf: 'x', mapHref: '/?c=4.9,52.37&z=11', limit: 3 });
-    const rows = (snap.listHtml.match(/<a class="item[" ]/g) ?? []).length;
-    assert.ok(rows >= 3, 'the first rows are there');
-    if (snap.count > 3) assert.match(snap.listHtml, /En nog \d+ meldingen?: <a href="\/\?c=4\.9,52\.37&amp;z=11">bekijk ze op de kaart<\/a>/);
-    assert.ok(SNAPSHOT_ROWS >= 10 && SNAPSHOT_ROWS <= 20);
+    const snap = snapshotOf({ items, subject: { kind: 'gemeente', name: 'Amsterdam' }, now: NOW, asOf: 'x', mapHref: '/?c=4.9,52.37&z=11' });
+    const rows = (snap.listHtml.match(/<(?:a|summary) class="item[" ]/g) ?? []).length;
+    const lines = (snap.listHtml.match(/<ul class="entity-lines">.*?<\/ul>/g) ?? []).join('').match(/<li>/g)?.length ?? 0;
+    assert.ok(rows > 0, 'the first rows are there');
+    assert.ok(rows + lines >= snap.count, `${rows} rows and ${lines} lines for ${snap.count} meldingen`);
+    assert.doesNotMatch(snap.listHtml, /bekijk ze op de kaart/);
+    assert.ok(SNAPSHOT_ROWS >= 10 && SNAPSHOT_ROWS <= 20, 'the limit of the list pages');
+  });
+
+  it('says how many are left when a place has more than fit, with a link to the map', () => {
+    const one = gemeente('amsterdam')[0];
+    const items = Array.from({ length: 200 }, (_, i) => ({ f: { ...one.f, geometry: { type: 'Point', coordinates: [4 + i / 50, 52] }, properties: { ...one.f.properties, id: `X${i}`, title: `Straat ${i}, Amsterdam`, road: undefined, imp: 'dicht', cat: 'afsluiting', veh: undefined, start: '2026-09-01T00:00:00Z', end: `2026-10-01T0${i % 10}:${String(i % 60).padStart(2, '0')}:00Z` } }, d: { id: `X${i}`, src: 'x' } }));
+    const snap = snapshotOf({ items, subject: { kind: 'gemeente', name: 'Amsterdam' }, now: NOW, asOf: 'x', mapHref: '/?c=4.9,52.37&z=11' });
+    assert.match(snap.listHtml, /En nog 35 meldingen: <a href="\/\?c=4\.9,52\.37&amp;z=11">bekijk ze op de kaart<\/a>/);
+  });
+
+  it('links a row to the page of its street when the build has one', () => {
+    const items = gemeente('amsterdam').map((it) => ({ f: { ...it.f, properties: { ...it.f.properties, road: undefined, woonplaats: 'Amsterdam' } }, d: { ...it.d, street: 'Teststraat', desc: 'Werk in de Teststraat' } }));
+    const snap = snapshotOf({ items, subject: { kind: 'gemeente', name: 'Amsterdam' }, now: NOW, asOf: 'x', mapHref: '/', streetHrefs: new Set(['/straat/teststraat-amsterdam/']) });
+    assert.match(snap.listHtml, /href="\/straat\/teststraat-amsterdam\/"/);
+  });
+
+  // The heading and the card name the road or the place; sixteen rows need not say it again.
+  it('its rows leave out what the page is about, on a road, a place and a street, not at a bridge', () => {
+    const { saidByPage } = entityRow;
+    assert.deepEqual(saidByPage({ kind: 'road', name: 'A2' }), { onRoad: 'A2' });
+    assert.deepEqual(saidByPage({ kind: 'gemeente', name: 'Zwolle' }), { here: 'Zwolle' });
+    assert.deepEqual(saidByPage({ kind: 'straat', name: 'Dorpsstraat' }, { place: 'Zwolle' }), { here: 'Zwolle' });
+    // Around a crossing lie the meldingen of two roads and a street: there the sign tells them apart.
+    assert.deepEqual(saidByPage({ kind: 'road', name: 'A16' }, { bridge: 'de Van Brienenoordbrug' }), {});
+    const own = { items: road('a2'), subject: { kind: 'road', name: 'A2' }, roadType: 'A', now: NOW, asOf: 'x', mapHref: '/' };
+    assert.doesNotMatch(snapshotOf(own).listHtml, /class="badge/);
+    assert.match(snapshotOf({ ...own, bridge: 'de Papendorpse brug' }).listHtml, /class="badge badge--a/);
+  });
+
+  // The page is built twice a day: a queue of 06:41 is no news at noon, and AI answers quoted it.
+  it('leaves out what is gone within the hour, and says so', () => {
+    const items = road('a2');
+    const passing = ['file', 'incident', 'brug'].map((cat, i) => ({ f: { ...items[0].f, properties: { ...items[0].f.properties, id: `P${i}`, cat, sub: undefined, imp: 'dicht', title: `A2 · Verdwenen ${i}` } }, d: null }));
+    const base = { subject: { kind: 'road', name: 'A2' }, roadType: 'A', now: NOW, asOf: 'wo 9 sep 14:00', mapHref: '/' };
+    const without = snapshotOf({ ...base, items });
+    const snap = snapshotOf({ ...base, items: [...passing, ...items] });
+    assert.equal(snap.count, without.count);
+    assert.equal(snap.answerHtml, without.answerHtml);
+    assert.doesNotMatch(snap.listHtml, /Verdwenen/);
+    assert.match(text(snap.listHtml), /^Stand van wo 9 sep 14:00: 2 meldingen op de A2, nu en de komende 30 dagen \(zonder files, ongevallen en brugopeningen\)\./);
+    assert.equal(snapshotOf({ ...base, items: passing }).count, 0);
+  });
+
+  // "Wanneer is de A2 dicht?" is asked in an AI answer as often as "is de A2 dicht?" (24 Dec 2026).
+  it('the coming days, from the same meldingen and moment as the card', () => {
+    const items = road('a2');
+    const base = { subject: { kind: 'road', name: 'A2' }, roadType: 'A', now: NOW, asOf: 'x', mapHref: '/' };
+    const snap = snapshotOf({ ...base, items });
+    assert.equal(snap.agendaHtml, agendaBlock.agendaHtml({ items, mode: 'auto', subject: base.subject, now: NOW }));
+    assert.match(text(snap.agendaHtml), /^Wanneer is de A2 dicht\? Vandaag wo 9 sep /);
+    const queue = { f: { ...items[0].f, properties: { ...items[0].f.properties, id: 'P1', cat: 'file', sub: undefined, imp: 'dicht', title: 'A2 · Verdwenen' } }, d: null };
+    assert.equal(snapshotOf({ ...base, items: [queue, ...items] }).agendaHtml, snap.agendaHtml, 'a queue is gone before it is read');
+    const crossing = snapshotOf({ ...base, items, bridge: 'de Papendorpse brug' });
+    assert.match(text(crossing.agendaHtml), /^Afsluitingen op en rond de Papendorpse brug /);
+    assert.equal(snapshotOf({ ...base, items, subject: { kind: 'straat', name: 'Brink' }, bridge: 'de Brink in Deventer' }).agendaHtml, '');
+  });
+
+  // "Geldt niet voor auto's (12)" is a fold of its own in the list right under the card: counted
+  // twice they read as twice as many (taal-8). A picked day has no such fold.
+  it('what does not concern cars is counted in the list, not in the card for nu as well', () => {
+    const [first] = road('a2');
+    const cyclists = { f: { ...first.f, properties: { ...first.f.properties, id: 'F1', veh: ['bicycle'] } }, d: { ...first.d, id: 'F1' } };
+    const snap = snapshotOf({ items: [...road('a2'), cyclists], subject: { kind: 'road', name: 'A2' }, roadType: 'A', now: NOW, asOf: 'x', mapHref: '/' });
+    assert.doesNotMatch(snap.answerHtml, /answer__hidden/);
+    assert.match(text(snap.listHtml), /Geldt niet voor auto(?:'|&#39;)s/);
+    const model = { subject: { kind: 'gemeente', name: 'Zwolle' }, mode: 'auto', answer: { hidden: [1, 2] }, total: 2, whenLabel: 'x', questionWhen: 'x' };
+    assert.equal(entityCard.entityCard({ ...model, isNow: true }).hiddenNote, false);
+    assert.equal(entityCard.entityCard({ ...model, isNow: false }).hiddenNote, true);
+    assert.equal(entityCard.entityCard({ ...model, isNow: false }).backToNow, true);
+    assert.equal(entityCard.entityCard({ ...model, isNow: true }).subject, 'de gemeente Zwolle');
   });
 
   it('nothing reported: says so for that moment, never as a timeless fact', () => {
@@ -50,89 +122,14 @@ describe('entitySnapshot', () => {
   it('lists the same sections, in the same order, as the page script', () => {
     const items = road('a2');
     const rows = items.map((it) => entityFile.indexItemFromFeature(it.f, NOW));
-    const sections = entitySections.entitySections({ subjectKind: 'road', mode: 'auto', active: rows, upcoming: [], now: NOW, listOpts: {} });
-    assert.deepEqual(sections.map((s) => s.title), ['Nu actief', 'Gepland (komende 30 dagen)']);
-    const { html, more } = entityList.renderSectionsHtml(sections, NOW, {}, 1);
-    assert.equal((html.match(/<a class="item[" ]/g) ?? []).length, 1);
-    assert.equal(more, 1);
-  });
-});
-
-describe('roadQuestions', () => {
-  it('answers today, tonight, the weekend and how long, from the same answers as the card', () => {
-    const qs = questionsOf(road('a2'), 'A2', NOW);
-    assert.deepEqual(qs.map((q) => q.q), ['Is de A2 vandaag dicht?', 'Is de A2 vannacht dicht?', 'Is de A2 dit weekend dicht?', 'Hoe lang is de A2 nog dicht?']);
-    const by = Object.fromEntries(qs.map((q) => [q.id, q.a]));
-    assert.match(by.vandaag, /^Ja\. Dicht in één richting /);
-    assert.match(by.vannacht, /^Ja, dezelfde afsluiting als vandaag( \(.+\))?\.$/, 'closed until 04:00, so tonight too');
-    assert.equal(by.weekend, 'Nee, voor dit weekend is op de A2 geen afsluiting gemeld.');
-    assert.match(by.hoelang, /^Dicht in één richting .*: tot /);
-  });
-
-  it('a road without anything says no, and how long names the next closure or none', () => {
-    const qs = questionsOf([], 'N999', NOW);
-    assert.equal(qs[0].a, 'Nee, voor vandaag is op de N999 geen afsluiting gemeld.');
-    assert.equal(qs[3].a, 'Nu is de N999 niet dicht, en voor de komende 30 dagen is geen afsluiting gemeld.');
-  });
-
-  it('"vannacht" is 21:00–06:00 local time, from now on', () => {
-    const w = nightWindow(NOW); // 14:00 CEST
-    assert.equal(time.wallClockKey(w.from), '21:00');
-    assert.equal(time.wallClockKey(w.to + 1), '06:00');
-    const early = Date.parse('2026-09-10T02:00:00Z'); // 04:00 CEST
-    assert.equal(nightWindow(early).from, early);
-    assert.equal(time.wallClockKey(nightWindow(early).to + 1), '06:00');
-  });
-
-  it('a place: today, tomorrow, the weekend and the next closure, from the same answers as the card', () => {
-    const qs = placeQuestions(road('a2'), { kind: 'woonplaats', name: 'Vinkeveen' }, NOW);
-    assert.deepEqual(qs.map((q) => q.id), ['vandaag', 'morgen', 'weekend', 'volgende']);
-    assert.deepEqual(qs.map((q) => q.q), [
-      'Is er vandaag een weg dicht in Vinkeveen?',
-      'Is er morgen een weg dicht in Vinkeveen?',
-      'Is er dit weekend een weg dicht in Vinkeveen?',
-      'Wanneer is de eerstvolgende afsluiting in Vinkeveen?',
-    ]);
-    const by = Object.fromEntries(qs.map((q) => [q.id, q.a]));
-    // A place page names the road of a closure: "A2 dicht in één richting tussen Hintham en Vught".
-    assert.match(by.vandaag, /^Ja\. A2 dicht in één richting /);
-    // 2026-12-21: the same closure sentence stood six times on a page (card, weekend line, four
-    // answers), 45-83% of the page the same text as other pages. Said once, then referred to.
-    assert.equal(by.morgen, 'Ja, dezelfde afsluiting als vandaag (tot do 10 sep 04:00).', 'closed until 04:00 tomorrow: only the time is new');
-    assert.equal(by.weekend, 'Nee, voor dit weekend is in Vinkeveen geen afsluiting gemeld.');
-    assert.doesNotMatch(by.volgende, /A2 dicht in één richting/, 'the next closure is a new one, not the one of today again');
-    assert.match(by.volgende, /^Er is nu al een afsluiting \(zie vandaag\)/);
-  });
-
-  it('the next closure is the first one that starts later, with its time', () => {
-    const items = road('a2');
-    const later = items.filter((x) => Date.parse(x.f.properties.start) > NOW);
-    const qs = placeQuestions(items, { kind: 'woonplaats', name: 'Vinkeveen' }, NOW);
-    const volgende = qs.find((q) => q.id === 'volgende').a;
-    if (later.length > 0) assert.match(volgende, /^Er is nu al een afsluiting \(zie vandaag\)\. Daarna: .+\./);
-    else assert.match(volgende, /geen nieuwe gemeld/);
-  });
-
-  it('a road says a repeated closure once as well', () => {
-    const by = Object.fromEntries(questionsOf(road('a2'), 'A2', NOW).map((q) => [q.id, q.a]));
-    assert.match(by.vannacht, /^Ja, dezelfde afsluiting als vandaag/);
-    assert.doesNotMatch(by.vannacht, /Hintham/);
-  });
-
-  it('a gemeente says "in de gemeente"; nothing reported is a no for every question', () => {
-    const qs = placeQuestions([], { kind: 'gemeente', name: 'Lopik' }, NOW);
-    assert.equal(qs[0].q, 'Is er vandaag een weg dicht in de gemeente Lopik?');
-    assert.equal(qs[0].a, 'Nee, voor vandaag is in de gemeente Lopik geen afsluiting gemeld.');
-    assert.equal(qs[1].a, 'Nee, voor morgen is in de gemeente Lopik geen afsluiting gemeld.');
-    assert.equal(qs[3].a, 'Voor de komende 30 dagen is in de gemeente Lopik geen afsluiting gemeld.');
-  });
-
-  it('renders a definition list with the moment of the data', () => {
-    const html = renderRoadQuestions([{ id: 'vandaag', q: 'Is de A2 vandaag dicht?', a: 'Nee & niets.' }], 'stand van wo 9 sep 14:00');
-    assert.equal(
-      html,
-      "<dl class=\"road-questions__list\"><div class=\"road-questions__item\" data-q=\"vandaag\"><dt>Is de A2 vandaag dicht?</dt><dd>Nee &amp; niets.</dd></div></dl><p class=\"road-questions__meta\">Voor auto's · stand van wo 9 sep 14:00</p>",
-    );
+    const details = new Map(items.map((it) => [it.f.properties.id, it.d]));
+    const listOpts = { mode: 'auto', at: NOW, details, coming: true, disclosure: true };
+    const sections = entitySections.entitySections({ subjectKind: 'road', mode: 'auto', active: rows, upcoming: [], now: NOW, listOpts });
+    const live = sections.filter((s) => s.items.length > 0).map((s) => s.title);
+    const snap = snapshotOf({ items, subject: { kind: 'road', name: 'A2' }, roadType: 'A', now: NOW, asOf: 'x', mapHref: '/' });
+    const built = [...snap.listHtml.matchAll(/class="entity-list__group-title">(?:<span>)?([^<]+?)(?:<\/span>)? </g)].map((m) => m[1]);
+    assert.deepEqual(built, live);
+    assert.equal(live[0], 'Nu dicht');
   });
 });
 
@@ -183,7 +180,7 @@ describe('snapshot.mjs (build side)', () => {
 
     const a2 = snapshotFor({ type: 'road', entity: { road: 'A2', slug: 'a2', type: 'A' } }, { mapHref: '/' });
     assert.equal(a2.count, 2);
-    assert.match(a2.questionsHtml, /Is de A2 vannacht dicht\?/);
+    assert.match(a2.agendaHtml, /Wanneer is de A2 dicht\?/);
     assert.match(a2.asOf, /9 sep/);
 
     const a12 = snapshotFor({ type: 'road', entity: { road: 'A12', slug: 'a12', type: 'A' } }, { mapHref: '/' });
@@ -193,8 +190,7 @@ describe('snapshot.mjs (build side)', () => {
 
     const utrecht = snapshotFor({ type: 'place', kind: 'gemeente', entity: { naam: 'Utrecht', slug: 'utrecht' } }, { mapHref: '/' });
     assert.ok(utrecht.count > 0);
-    assert.match(utrecht.questionsHtml, /Is er vandaag een weg dicht in de gemeente Utrecht\?/);
-    assert.match(utrecht.questionsHtml, /stand van /);
+    assert.match(utrecht.agendaHtml, /Wegafsluitingen in Utrecht/);
 
     const all = files.gemeenten.get('utrecht');
     const villages = new Set(all.map((it) => it.f.properties.woonplaats).filter(Boolean));
@@ -204,11 +200,30 @@ describe('snapshot.mjs (build side)', () => {
 
     assert.equal(snapshotFor({ type: 'bridge', entity: { id: 'x' } }, { mapHref: '/' }), null);
 
-    // A place with nothing reported: the answer card already says "Niets gemeld"; four times
-    // "Nee, … in X" would only be the same sentences again on ~2,000 pages.
+    // A place with nothing reported: the answer card already says "Niets gemeld"; "Nee, … in X" per
+    // day would only be the same sentences again on ~2,000 pages.
     const empty = snapshotFor({ type: 'place', kind: 'woonplaats', entity: { naam: 'Nergensdorp', gemeente: 'Utrecht', slug: 'x' } }, { mapHref: '/' });
     assert.equal(empty.count, 0);
-    assert.equal(empty.questionsHtml, '');
+    assert.equal(empty.agendaHtml, '');
+    assert.deepEqual([empty.closures.named, empty.closures.others], [[], 0]);
+  });
+
+  // The street pages were reachable only through the chips at the foot of a place page.
+  it('links the rows of a place to the street pages of this build', async () => {
+    const mods = await loadSnapshotModules();
+    const closed = {
+      f: { type: 'Feature', geometry: { type: 'Point', coordinates: [5.12, 52.09] }, properties: { id: 'S1', cat: 'afsluiting', sub: 'carriagewayClosures', sev: 4, title: 'Dorpsstraat, Utrecht', gemeente: 'Utrecht', woonplaats: 'Utrecht', start: '2026-09-01T00:00:00Z', end: '2026-12-01T00:00:00Z', closed: true, imp: 'dicht', src: 'Gemeente Utrecht' } },
+      d: { id: 'S1', src: 'Gemeente Utrecht', upd: '2026-09-01T00:00:00Z', street: 'Dorpsstraat' },
+    };
+    const files = { roads: new Map(), gemeenten: new Map([['utrecht', [closed]]]), failed: 0 };
+    const snapshotFor = createSnapshotter({ mods, live: { index: readJson('index/all.json'), meta: readJson('meta.json') }, files, now: NOW });
+    const page = { type: 'place', kind: 'gemeente', entity: { naam: 'Utrecht', slug: 'utrecht' } };
+    assert.match(snapshotFor(page, { mapHref: '/', streetHrefs: new Set(['/straat/dorpsstraat-utrecht/']) }).listHtml, /href="\/straat\/dorpsstraat-utrecht\/"/);
+    assert.doesNotMatch(snapshotFor(page, { mapHref: '/' }).listHtml, /\/straat\//);
+    // Its own page says the place in its heading and never links to itself.
+    const own = snapshotFor({ type: 'street', entity: { street: 'Dorpsstraat', named: 'de Dorpsstraat', woonplaats: 'Utrecht', gemeente: 'Utrecht', gemeenteSlug: 'utrecht' } }, { mapHref: '/', streetHrefs: new Set(['/straat/dorpsstraat-utrecht/']) });
+    assert.doesNotMatch(own.listHtml, /href="\/straat\//);
+    assert.match(own.listHtml, /class="item__title" title="Dorpsstraat">/);
   });
 
   it('writes at most BRIDGE_SNAPSHOT_SLOTS openings of a busy bridge into the HTML', async () => {
@@ -234,6 +249,36 @@ describe('snapshot.mjs (build side)', () => {
     assert.equal(snapshotFor({ type: 'list', list: 'files' }, { mapHref: '/' }), null);
   });
 
+  // 2 January 2027: "stilstaand voertuig · sinds 05:23" and an open bridge stood in the HTML of seven provinces.
+  it('leaves out what is gone within the hour, like a road page', async () => {
+    const mods = await loadSnapshotModules();
+    const index = readJson('index/all.json');
+    const row = (id, cat, sub) => index.rows[0].map((v, i) => ({ 0: id, 1: cat, 2: sub, 4: `A2 · ${id}`, 5: 'A2', 6: 'A', 9: 'Utrecht', 10: '2026-09-09T05:00Z', 11: cat === 'afsluiting' ? '2026-09-10T05:00Z' : null, 14: 1, 16: 1, 17: 'dicht' })[i] ?? v);
+    const rows = [row('Brug', 'brug', 'bridgeSwingInOperation'), row('Ongeval', 'incident', 'accident'), row('File', 'file', 'stationaryTraffic'), row('Werk', 'afsluiting', 'roadClosed')];
+    const snapshotFor = createSnapshotter({ mods, live: { index: { ...index, rows }, meta: readJson('meta.json') }, files: null, now: NOW });
+    for (const page of [{ type: 'province', entity: { name: 'Utrecht' } }, { type: 'list', list: 'vandaag' }, { type: 'list', list: 'afsluitingen' }]) {
+      const { listHtml } = snapshotFor(page, { mapHref: '/' });
+      assert.match(listHtml, /Werk/);
+      assert.doesNotMatch(text(listHtml), /Brug|Ongeval|File/, JSON.stringify(page));
+      assert.match(text(listHtml), /^Stand van [^(]*\(zonder files, ongevallen en brugopeningen\)/, 'and says so, or the number beside it is a riddle');
+    }
+    const works = createSnapshotter({ mods, live: { index: { ...index, rows: rows.slice(-1) }, meta: readJson('meta.json') }, files: null, now: NOW });
+    assert.doesNotMatch(text(works({ type: 'list', list: 'vandaag' }, { mapHref: '/' }).listHtml), /zonder files/, 'nothing left out, nothing to say');
+  });
+
+  // The page that is built on Monday at 05:45 stays until the afternoon: it listed the weekend that was over at 06:00.
+  it('/dit-weekend/ built on Monday before 06:00 is about the weekend that comes', async () => {
+    const mods = await loadSnapshotModules();
+    const index = readJson('index/all.json');
+    const row = (id, start, end) => index.rows[0].map((v, i) => ({ 0: id, 1: 'afsluiting', 2: 'roadClosed', 4: `A2 · ${id}`, 5: 'A2', 6: 'A', 10: start, 11: end, 16: 0, 17: 'dicht' })[i] ?? v);
+    const rows = [row('Voorbij', '2026-09-11T20:00Z', '2026-09-14T05:00Z'), row('Komend', '2026-09-18T20:00Z', '2026-09-21T03:00Z')];
+    const listAt = (now) => text(createSnapshotter({ mods, live: { index: { ...index, rows }, meta: readJson('meta.json') }, files: null, now: Date.parse(now) })({ type: 'list', list: 'weekend' }, { mapHref: '/' }).listHtml);
+    const early = listAt('2026-09-14T03:45:00Z');
+    assert.match(early, /Komend/);
+    assert.doesNotMatch(early, /Voorbij/);
+    assert.match(listAt('2026-09-13T12:45:00Z'), /Voorbij/, 'on Sunday it is the weekend that is there');
+  });
+
   it('gives a province page today\'s rows of its own province only, with its map link', async () => {
     const mods = await loadSnapshotModules();
     const live = { index: readJson('index/all.json'), meta: readJson('meta.json') };
@@ -246,15 +291,21 @@ describe('snapshot.mjs (build side)', () => {
     assert.equal(snapshotFor({ type: 'province', entity: { name: 'Nergenshuizen' } }, { mapHref: '/' }), null, 'no rows: no snapshot');
   });
 
-  it('hands a road page today\'s answer for its meta description', async () => {
+  it('hands every page the closures its meta description may name', async () => {
     const mods = await loadSnapshotModules();
-    const live = { index: readJson('index/all.json'), meta: readJson('meta.json') };
-    const snapshotFor = createSnapshotter({ mods, live, files: null, now: NOW });
-    const a2 = snapshotFor({ type: 'road', entity: { road: 'A2', slug: 'a2', type: 'A' } }, { mapHref: '/' });
-    assert.match(a2.todayAnswer, /^(Ja\. |Nee, )/);
-    assert.match(a2.questionsHtml, new RegExp(a2.todayAnswer.slice(0, 20).replace(/[.()]/g, '\\$&')), 'the same sentence as the question block');
-    const place = snapshotFor({ type: 'place', kind: 'gemeente', entity: { naam: 'Utrecht', slug: 'utrecht' } }, { mapHref: '/' });
-    assert.equal(place.todayAnswer, '');
+    const long = (id, props, d) => ({
+      f: { type: 'Feature', geometry: { type: 'LineString', coordinates: [[5.1, 52.1], [5.11, 52.1]] }, properties: { id, cat: 'afsluiting', sub: 'roadClosed', sev: 4, src: 'NDW', start: '2026-09-01T05:00:00Z', end: '2026-10-30T15:00:00Z', imp: 'dicht', ...props } },
+      d: { id, src: 'NDW', ...d },
+    });
+    const files = {
+      roads: new Map([['a2', [long('A', { title: 'A2 · Urmond → Born', road: 'A2', roadType: 'A' }, { from: 'Urmond', to: 'Born' })]]]),
+      gemeenten: new Map([['utrecht', [long('B', { title: 'Biltstraat, Utrecht', gemeente: 'Utrecht', woonplaats: 'Utrecht' }, { street: 'Biltstraat' })]]]),
+      failed: 0,
+    };
+    const snapshotFor = createSnapshotter({ mods, live: { index: { rows: [] }, meta: readJson('meta.json') }, files, now: NOW });
+    const closuresOf = (page) => snapshotFor(page, { mapHref: '/' }).closures.named;
+    assert.deepEqual(closuresOf({ type: 'road', entity: { road: 'A2', slug: 'a2', type: 'A' } }), [{ name: 'Urmond → Born', when: 'tot vr 30 okt' }]);
+    assert.deepEqual(closuresOf({ type: 'place', kind: 'gemeente', entity: { naam: 'Utrecht', slug: 'utrecht' } }), [{ name: 'Biltstraat', when: 'tot vr 30 okt' }]);
   });
 
   it('gives a bridge its next opening, or nothing when none is planned', async () => {

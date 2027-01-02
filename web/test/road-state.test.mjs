@@ -4,6 +4,7 @@
  * only ever a closure, and old data is named with its day.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { loadFixtureData } from './helpers/fixtures.mjs';
 import { dataIndex, entity, roadState, staleBanner, topbar, verdict } from './helpers/src.mjs';
@@ -102,5 +103,42 @@ describe('stale data wording', () => {
     assert.match(staleBanner.staleBannerText({ kind: 'error' }, later), /Let op de borden langs de weg\.$/);
     assert.equal(staleBanner.staleBannerText({ kind: 'ok', generated: '2026-09-28T18:17Z' }, later), null);
     assert.equal(staleBanner.staleBannerText({ kind: 'loading' }, later), null);
+  });
+
+  // /plaats/ijzendijke/, opened at 02:46 and looked at again at 09:50: still "nu" and green, while the
+  // Markt was shut. The data is not old, the page is, so "geen nieuwe gegevens" would be untrue.
+  it('a page that was left open says from when it is', () => {
+    const MIN = 60_000;
+    const opened = Date.parse('2027-01-02T01:50:00Z');
+    const textAt = (now, generated = '2027-01-02T01:46Z') => staleBanner.oldPageText(generated, opened, now);
+    assert.equal(textAt(opened + 29 * MIN), null);
+    assert.equal(textAt(opened + 31 * MIN), 'Deze pagina is van 02:46. Wat er daarna is veranderd, zie je nog niet.');
+    assert.match(textAt(opened + 30 * 60 * MIN), /^Deze pagina is van za 2 jan 02:46\./);
+    assert.match(textAt(opened + 31 * MIN, null), /^Deze pagina is van 02:50\./, 'no data: when it was opened');
+  });
+
+  // 144 bridge pages and the lists had no place for it: "Nu open voor scheepvaart" stood there for hours.
+  it('every page with data of this moment has a place for both', () => {
+    const count = (name, selector) => {
+      const html = readFileSync(new URL(`../templates/${name}.html`, import.meta.url), 'utf8');
+      return html.split(selector.startsWith('#') ? `id="${selector.slice(1)}"` : `class="${selector.slice(1)}"`).length - 1;
+    };
+    const blocks = staleBanner.BLOCKS_OF_NOW.split(', ');
+    for (const name of ['road', 'place', 'street', 'list', 'province']) assert.ok(blocks.some((b) => count(name, b) === 1), name);
+    assert.ok(blocks.some((b) => count('bridge', b) === 2), 'a bridge in a numbered road and one in a street');
+  });
+
+  // Without any data a list says so itself, in the place of its rows: the same twice was one too many.
+  it('without data only the answer gets the warning, old data is said on a list as well', () => {
+    assert.equal(staleBanner.blocksToWarn('error'), '#entity-forecast');
+    assert.equal(staleBanner.blocksToWarn('stale'), staleBanner.BLOCKS_OF_NOW);
+  });
+
+  // On /files/ it stood 16 px in from the text above it: the lists do not load answer-card.css.
+  it('stands in line with the text, in the styles that every page loads', () => {
+    const css = readFileSync(new URL('../src/styles/components.css', import.meta.url), 'utf8');
+    const at = css.indexOf('.stale-banner {');
+    assert.ok(at > css.indexOf('.banner {'), 'after the banner it corrects');
+    assert.match(css.slice(at, css.indexOf('}', at)), /margin:\s*0;/);
   });
 });

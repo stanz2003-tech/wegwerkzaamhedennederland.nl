@@ -8,8 +8,8 @@
  */
 import { matchesRoad, orderAlongRoad } from '../data/entity';
 import { matchesQuery, midpointOf, sortItems, type SortId } from '../data/filter';
-import { liveAppliesAt } from '../data/forecast';
-import { DEFAULT_TIME_WINDOW, isActiveAt, overlapsWindow, timeWindowTest, toMs } from '../data/time';
+import { liveAppliesAt, liveAskedFrom } from '../data/forecast';
+import { DEFAULT_TIME_WINDOW, isActiveAt, overlapsWindow, timeWindowRange, timeWindowTest, toMs } from '../data/time';
 import type { ItemFeature, ItemProperties } from '../data/types';
 import type { UrlState } from '../data/url-state';
 import { VERDICT_SEVERITY, verdictFor, type VehicleMode, type VerdictLevel } from '../data/verdict';
@@ -50,8 +50,10 @@ export function inTimeTest(q: TimeQuestion, now: number): (p: ItemProperties) =>
   const moment = q.moment;
   if (moment !== null) return (p) => isActiveAt(p, moment) && liveAppliesAt(p, moment, now);
   const day = dayWindowOf(q, now);
-  if (day) return (p) => overlapsWindow(p, day.from, day.to) && liveAppliesAt(p, day.from, now);
-  return timeWindowTest(q.time, now);
+  if (!day && q.time === 'nu') return timeWindowTest(q.time, now);
+  const isInWindow = day ? (p: ItemProperties): boolean => overlapsWindow(p, day.from, day.to) : timeWindowTest(q.time, now);
+  const asked = liveAskedFrom(day ? day.from : timeWindowRange(q.time, now).from, now);
+  return (p) => isInWindow(p) && liveAppliesAt(p, asked, now);
 }
 
 export interface Selection {

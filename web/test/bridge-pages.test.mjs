@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { PAGE_TYPES, buildEntityManifest, buildModel, renderPage } from '../scripts/lib/pages.mjs';
 import { loadPartials, loadTemplates } from '../scripts/lib/render.mjs';
-import { createFingerprinter, createSnapshotter, loadSnapshotModules } from '../scripts/lib/snapshot.mjs';
+import { createClosureCheck, createFingerprinter, createSnapshotter, loadSnapshotModules } from '../scripts/lib/snapshot.mjs';
 import { TITLE_MAX } from '../scripts/lib/text.mjs';
 import { roadBridgeTitle, shortBridgeName } from '../scripts/lib/bridge-pages.mjs';
 
@@ -37,6 +37,29 @@ describe('a bridge in a road', () => {
     // A fixed bridge has no openings block; a lift bridge in a road keeps one under the answer.
     assert.doesNotMatch(page, /id="bridge-openings-block"/);
     assert.match(html(model, '/brug/brug-in-de-rijksweg-a15-bij-botlek-rotterdam/'), /id="bridge-openings-block" aria-labelledby="openingen" hidden/);
+  });
+
+  // 2026-12-24, on a phone: name, intro, five facts and a paragraph about the radius came first,
+  // the answer stood 820 px down.
+  it('answers first; where the bridge is and what counts stand below the meldingen', () => {
+    const page = html(model, MERWEDE);
+    const order = ['<h1>', 'id="entity-forecast"', 'id="entity-list"', '<h2 id="over-title">Over de Merwedebrug bij Gorinchem</h2>'].map((s) => page.indexOf(s));
+    assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), order.join(','));
+    const about = /<section class="entity-about"[\s\S]*?<\/section>/.exec(page)[0];
+    // On a phone the two facts of the head take a line each: a loose "·" stood before the second.
+    assert.match(page, /<p class="entity-hero__meta">Brug in de A27 · over de Merwede · Zuid-Holland<\/p>\s*<p class="entity-hero__meta">Pagina bijgewerkt /);
+    assert.match(about, /De Merwedebrug bij Gorinchem ligt in de <a href="\/weg\/a27\/">A27<\/a> over de Merwede, in <a href="\/gemeente\/gorinchem\/">Gorinchem<\/a> \(Zuid-Holland\)\./);
+    assert.match(about, /alle meldingen op de A27 binnen 1,2 km van de brug, en meldingen die de brug bij naam noemen\.<\/p>/);
+    assert.match(about, /href="\/uitleg\/meldingen-lezen\/"/);
+    // Each said once: the kicker names road, water and province, the sentence the rest.
+    assert.doesNotMatch(page, /entity-facts|entity-scope|Hieronder zie je|Zo mis je ook|class="faq/);
+  });
+
+  it('a movable bridge keeps its own question about openings, and says that it opens', () => {
+    const page = html(model, '/brug/brug-in-de-rijksweg-a15-bij-botlek-rotterdam/');
+    assert.match(page, /Het is een beweegbare brug: gaat hij open voor de scheepvaart, dan staat het verkeer erover stil\./);
+    assert.equal(page.split('class="faq__item"').length - 1, 1);
+    assert.match(page, /<summary>Wanneer gaat [^<]+ open\?<\/summary>/);
   });
 
   it('every bridge title fits and is unique; a bridge without a road keeps its openings title', () => {
@@ -95,14 +118,26 @@ describe('the build snapshot of a bridge in a road', async () => {
 
   it('holds the bridge question, its verdict and only the meldingen that touch the bridge', () => {
     assert.match(page, /Kan ik nu over de Merwedebrug bij Gorinchem\?/);
-    assert.match(page, /Dicht in één richting tussen Gorinchem en Werkendam/);
+    assert.match(page, /Merwedebrug dicht in één richting, richting Werkendam/);
     assert.match(page, /1 melding op en rond de Merwedebrug bij Gorinchem/);
     assert.doesNotMatch(page, /Breda → Oosterhout|Van Gochstraat/);
     assert.match(page, /<section class="entity-forecast" id="entity-forecast" data-reserve/);
   });
 
-  it('the meta description carries the current verdict', () => {
-    assert.match(descriptionOf(page), /^Kan ik over de Merwedebrug bij Gorinchem \(A27\)\? Stand .+?: Dicht in één richting tussen Gorinchem en Werkendam/);
+  // Google shows a description for days: "Stand wo 4 nov: Dicht …" was read as the state of today.
+  it('the meta description does not name a closure that is over before Google shows it', () => {
+    // "Dicht" is what people type with a bridge or a tunnel, and a quiet page had that word nowhere.
+    assert.match(descriptionOf(page), /^Is de Merwedebrug bij Gorinchem \(A27\) dicht\? Afsluitingen en werk op en rond de brug/);
+    assert.doesNotMatch(descriptionOf(page), /Stand |Gorinchem en Werkendam/);
+  });
+
+  it('counts as a page with something to say while a closure on it lasts, not for one of a few days', () => {
+    const closureOn = (roadItems, d = { ...files, roads: new Map([['a27', roadItems]]) }) => createClosureCheck({ mods, live, files: d, now })(withData.byPath.get(MERWEDE));
+    const until = (item, end) => ({ ...item, f: { ...item.f, properties: { ...item.f.properties, end } } });
+    assert.equal(closureOn([onBridge]), false, 'open again in two days');
+    assert.equal(closureOn([until(onBridge, '2027-04-21T21:59:00Z')]), true);
+    assert.equal(closureOn([until(farAway, '2027-04-21T21:59:00Z')]), false, 'elsewhere on the road');
+    assert.equal(createClosureCheck({ mods, live, files, now })({ type: 'bridge', entity: { id: 'x', name: 'Voorstraatbrug' } }), false, 'a bridge without a road has no meldingen of its own');
   });
 
   it('its lastmod follows the meldingen on the bridge, not those elsewhere on the road', () => {

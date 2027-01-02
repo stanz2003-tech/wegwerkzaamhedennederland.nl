@@ -41,6 +41,19 @@ describe('vehicle gate', () => {
     assert.equal(onlyForLabel(['bus', 'agricultural']), 'alleen bussen en landbouwverkeer');
   });
 
+  // 24 Dec 2026, Kudelstaartseweg: shut for cars, lorries and buses, and the page told cyclists
+  // "Geldt niet voor fietsers". Nobody said they can pass; they are only not named (45 meldingen).
+  it('a list with cars that leaves you out says you are not named, not that it is not for you', () => {
+    const cars = item({ imp: 'dicht', veh: ['car', 'lorry', 'bus'] });
+    assert.deepEqual(verdictFor(cars, 'fiets'), { level: 'nvt', label: 'Fietsers niet genoemd', detail: "gemeld voor auto's, vrachtverkeer en bussen" });
+    assert.deepEqual(verdictFor(item({ imp: 'dicht', veh: ['car', 'bicycle'] }), 'vracht'), { level: 'nvt', label: 'Vrachtverkeer niet genoemd', detail: "gemeld voor auto's en fietsers" });
+    assert.equal(verdictFor(item({ imp: 'dicht', veh: ['car'] }), 'fiets').detail, "gemeld voor auto's");
+    // The same in a stretch of the timeline.
+    const tl = [['2026-12-21T06:00Z', '2026-12-28T06:00Z', 'dicht', ['car']]];
+    assert.equal(verdictFor(item({ imp: 'dicht' }), 'fiets', { tl, now: Date.parse('2026-12-22T06:00Z') }).label, 'Fietsers niet genoemd');
+    assert.equal(verdictFor(item({ imp: 'dicht' }), 'fiets', { tl, window: { from: Date.parse('2026-12-22T06:00Z'), to: Date.parse('2026-12-23T06:00Z') } }).label, 'Fietsers niet genoemd');
+  });
+
   it('the same measure is a real verdict for the mode it applies to', () => {
     assert.equal(verdictFor(item({ imp: 'dicht', veh: ['bicycle', 'moped'] }), 'fiets').level, 'dicht');
     assert.equal(verdictFor(item({ imp: 'hinder', veh: ['lorry'], spd: 90 }), 'vracht').detail, 'max 90 km/u');
@@ -234,6 +247,15 @@ describe('verdictMeaning: the verdict in one plain sentence (detail view)', () =
     );
     assert.match(verdictMeaning(verdictFor(item, 'auto'), item, {}, 'A27'), /^Eén rijrichting is dicht\./);
     assert.match(verdictMeaning(verdictFor(item, 'auto', { to: 'Utrecht' }), item, { to: 'Utrecht' }, null), /^De weg is richting Utrecht dicht\./);
+  });
+
+  // The N3 at Dordrecht, 2 January 2027: the melding of either direction called the other one open.
+  it('one direction while another melding shuts the other: never "de andere kant op kun je door"', () => {
+    const item = { ...closure('rijbaan'), both: 'samen' };
+    assert.equal(
+      verdictMeaning(verdictFor(item, 'auto', { to: 'Papendrecht' }), item, { to: 'Papendrecht' }, 'N3'),
+      'De N3 is richting Papendrecht dicht. Ook de andere kant op is een afsluiting gemeld.',
+    );
   });
 
   it('closed: nobody gets through, and both directions when the data says so', () => {

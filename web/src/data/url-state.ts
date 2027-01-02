@@ -15,7 +15,7 @@
 import type { Stop } from './routing';
 import type { Category } from './types';
 import { CATEGORIES } from './types';
-import { DEFAULT_TIME_WINDOW, isDateKey, isDayPart, isTimeWindowId, zonedParts, zonedToMs, type DayPart, type TimeWindowId } from './time';
+import { DEFAULT_TIME_WINDOW, isDateKey, isDayPart, isTimeWindowId, localDateKey, startOfDay, zonedParts, zonedToMs, type DayPart, type TimeWindowId } from './time';
 import { DEFAULT_VEHICLE_MODE, isVehicleMode, type VehicleMode } from './verdict';
 
 export interface UrlState {
@@ -249,6 +249,16 @@ export function setWhenParams(params: URLSearchParams, s: WhenParams): void {
     params.set('dag', s.day);
     if (s.part) params.set('deel', s.part);
   } else if (s.time !== undefined && s.time !== DEFAULT_TIME_WINDOW) params.set('t', s.time);
+}
+
+/**
+ * Drops a day or moment before today. What has ended is no longer in the data, so nothing is known
+ * about it, and an old link said "Geen hinder gemeld" of a day that may have been full of it.
+ * The same object when there is nothing to drop.
+ */
+export function withoutPast<T extends Pick<UrlState, 'moment' | 'day' | 'part'>>(url: T, now: number): T {
+  const isPast = url.moment !== null ? url.moment < startOfDay(now) : url.day !== null && url.day < localDateKey(now);
+  return isPast ? { ...url, moment: null, day: null, part: null } : url;
 }
 
 export function readUrlState(): UrlState {

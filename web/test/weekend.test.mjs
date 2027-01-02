@@ -4,8 +4,8 @@
  * "wegafsluitingen dit weekend" from Thursday on. The answer existed, but on road and place pages
  * it stood under the list, five to nine phone screens down, and /dit-weekend/ opened with counts.
  * Now: one sentence that names the motorways at the top of /dit-weekend/ (and /vandaag/), the
- * motorways in its title and description, a weekend line under the answer of every road and place
- * page with a link to /dit-weekend/, and "Dit weekend" in the main menu.
+ * motorways in its title and description, "Dit weekend" in the main menu and at the foot of every
+ * road and place page. The weekend of the page itself is a row of its coming days (agenda.test.mjs).
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,28 +33,26 @@ const WEEKEND = [
 describe('motorwaySentence: the motorways in one sentence', () => {
   const say = (lines, when = 'dit weekend') => motorwayBlock.motorwaySentence(lines, when);
 
-  it('names the roads that are closed somewhere, then those closed in one direction', () => {
-    assert.equal(
-      say(WEEKEND),
-      'Dit weekend is op 3 snelwegen een stuk helemaal dicht: A2, A7 en A15. Op 2 andere snelwegen is één richting dicht: A1 en A4.',
-    );
+  // The index rows have no direction. For the weekend of 15 January 2027 it read "Op 4 andere snelwegen is één richting
+  // dicht: A2, …" while nobody got past Maastricht either way, and on 4 January "een stuk helemaal dicht" of the A58, which
+  // was open one way: Rijkswaterstaat files "weg dicht" for one carriageway too.
+  it('names the motorways that are shut somewhere, and leaves the direction to their pages', () => {
+    assert.equal(say(WEEKEND), 'Dit weekend is op 5 snelwegen een stuk dicht, in één of beide richtingen: A2, A7, A15, A1 en A4.');
+    assert.equal(say([WEEKEND[3], WEEKEND[4]]), 'Dit weekend is op 2 snelwegen een stuk dicht, in één of beide richtingen: A1 en A4.');
   });
 
-  it('reads right for one road of a kind', () => {
-    assert.equal(say([WEEKEND[0]]), 'Dit weekend is op de A2 een stuk helemaal dicht.');
-    assert.equal(say([WEEKEND[3]]), 'Dit weekend is op de A1 één richting dicht.');
-    assert.equal(say([WEEKEND[0], WEEKEND[3]]), 'Dit weekend is op de A2 een stuk helemaal dicht. Op de A1 is één richting dicht.');
-    assert.equal(say([WEEKEND[3], WEEKEND[4]]), 'Dit weekend is op 2 snelwegen één richting dicht: A1 en A4.');
+  it('reads right for one road', () => {
+    for (const only of [WEEKEND[0], WEEKEND[3]]) assert.equal(say([only]), `Dit weekend is op de ${only.road} een stuk dicht, in één of beide richtingen.`);
   });
 
   it('works for today as well', () => {
     assert.match(say([WEEKEND[0]], 'vandaag'), /^Vandaag is op de A2 /);
   });
 
-  it('names at most ten roads of a kind and counts the rest', () => {
+  it('names at most ten roads and counts the rest', () => {
     const many = Array.from({ length: 13 }, (_, i) => line(`A${i + 1}`, 'dicht', ''));
     const s = say(many);
-    assert.match(s, /^Dit weekend is op 13 snelwegen een stuk helemaal dicht: A1, A2, .*A10 en 3 andere\.$/);
+    assert.match(s, /^Dit weekend is op 13 snelwegen een stuk dicht, in één of beide richtingen: A1, A2, .*A10 en 3 andere\.$/);
   });
 
   it('says nothing without a closed motorway, rather than claiming they are open', () => {
@@ -90,11 +88,8 @@ describe('the generated pages', () => {
   const partials = loadPartials(join(WEB_ROOT, 'templates'), { warn: quiet });
   const { templates } = loadTemplates(join(WEB_ROOT, 'templates'), partials, PAGE_TYPES);
   const now = new Date('2026-11-30T16:09:00Z');
-  const weekendAnswer = 'Ja. Dicht op meerdere plekken, o.a. bij Assen (vr 4 dec 20:00–06:00).';
   const snapshotFor = (page) => {
-    const base = { count: 3, lasting: 1, answerHtml: '<p>Antwoord</p>', listHtml: '<p>Lijst</p>', questionsHtml: '<dl></dl>', todayAnswer: '', asOf: 'ma 30 nov 17:04' };
-    if (page.type === 'road') return { ...base, weekend: { q: `Is de ${page.entity.road} dit weekend dicht?`, a: weekendAnswer } };
-    if (page.type === 'place') return { ...base, weekend: { q: `Is er dit weekend een weg dicht in ${page.entity.naam}?`, a: 'Nee, voor dit weekend is daar geen afsluiting gemeld.' } };
+    if (page.type === 'road' || page.type === 'place') return { count: 3, answerHtml: '<p>Antwoord</p>', agendaHtml: '<h2>Wanneer</h2>', listHtml: '<p>Lijst</p>', asOf: 'ma 30 nov 17:04' };
     if (page.type === 'list' && (page.list === 'weekend' || page.list === 'vandaag')) {
       return { summary: '12 meldingen', listHtml: '<p>Lijst</p>', asOf: 'ma 30 nov 17:04', motorways: WEEKEND, motorwayAnswer: motorwayBlock.motorwaySentence(WEEKEND, page.list === 'weekend' ? 'dit weekend' : 'vandaag') };
     }
@@ -115,8 +110,8 @@ describe('the generated pages', () => {
     const doc = html(live, '/dit-weekend/');
     const at = doc.indexOf('id="list-answer"');
     assert.ok(at > doc.indexOf('<h1>') && at < doc.indexOf('id="list-items"'), 'between the heading and the list');
-    assert.match(doc, /<p class="page-head__answer" id="list-answer">Dit weekend is op 3 snelwegen een stuk helemaal dicht: A2, A7 en A15\./);
-    assert.match(html(live, '/vandaag/'), /id="list-answer">Vandaag is op 3 snelwegen/);
+    assert.match(doc, /<p class="page-head__answer" id="list-answer">Dit weekend is op 5 snelwegen een stuk dicht, in één of beide richtingen: A2, A7, A15, A1 en A4\./);
+    assert.match(html(live, '/vandaag/'), /id="list-answer">Vandaag is op 5 snelwegen/);
   });
 
   it('without data /dit-weekend/ keeps its own title and an empty, hidden sentence the script can fill', () => {
@@ -126,23 +121,13 @@ describe('the generated pages', () => {
     assert.doesNotMatch(html(live, '/afsluitingen/'), /id="list-answer"/, 'only the pages with a motorway block');
   });
 
+  // Until 2026-12-24 a line of its own said it under the answer, right above the coming days.
   for (const [kind, prefix] of [['road', '/weg/a'], ['gemeente', '/gemeente/'], ['place', '/plaats/']]) {
-    it(`${kind}: the weekend question and answer under the answer card, with a link to /dit-weekend/`, () => {
-      const path = firstPath(live, prefix);
-      const doc = html(live, path);
-      const block = /<p class="weekend-line"[\s\S]*?<\/p>/.exec(doc)?.[0] ?? '';
-      assert.ok(block, `${path} has the line`);
-      assert.match(block, /dit weekend/);
-      assert.match(block, /<span data-weekend-answer>(Ja\.|Nee,)/);
-      assert.match(block, /<a [^>]*href="\/dit-weekend\/"[^>]*>Alle afsluitingen dit weekend<\/a>/);
-      const at = doc.indexOf('class="weekend-line"');
-      assert.ok(doc.indexOf('id="entity-forecast"') < at, 'under the answer');
-      assert.ok(at < doc.indexOf('class="entity-live"'), 'above the map and the list');
-      assert.ok(at < doc.indexOf('data-ad-slot='), 'above the first ad');
-    });
-
-    it(`${kind}: no weekend line without an answer from the data`, () => {
-      assert.doesNotMatch(html(bare, firstPath(bare, prefix)), /class="weekend-line"/);
+    it(`${kind}: the way to /dit-weekend/ at the foot, and no weekend line beside the coming days`, () => {
+      const doc = html(live, firstPath(live, prefix));
+      const content = doc.slice(doc.indexOf('<main'), doc.indexOf('</main>'));
+      assert.doesNotMatch(content, /class="weekend-line"/);
+      assert.equal((content.match(/href="\/dit-weekend\/"/g) ?? []).length, 1);
     });
   }
 

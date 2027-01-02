@@ -23,4 +23,4 @@ Op de brugpagina staat of de brug **nu open** is (uit het actuele verkeersbeeld,
 
 ## Wat betekent een opening voor het wegverkeer?
 
-Zolang de brug open staat, is de weg erover in beide richtingen dicht en wacht het verkeer voor de slagbomen; een omleiding is er meestal niet. Een opening duurt doorgaans enkele minuten tot een kwartier. Veel bruggen hebben bloktijden waarin ze niet opengaan, bijvoorbeeld in de ochtend- en avondspits; andere draaien op aanvraag van de scheepvaart. Op de kaart zijn actuele brugopeningen blauwgroen; meer uitleg staat bij de [veelgestelde vragen](/veelgestelde-vragen/).
+Zolang de brug open staat, is de weg erover in beide richtingen dicht en wacht het verkeer voor de slagbomen; een omleiding is er meestal niet. Een opening duurt doorgaans enkele minuten tot een kwartier. Veel bruggen hebben bloktijden waarin ze niet opengaan, bijvoorbeeld in de ochtend- en avondspits; andere draaien op aanvraag van de scheepvaart. Op de kaart is een open brug rood, net als elke andere weg die dicht is; meer uitleg staat bij de [veelgestelde vragen](/veelgestelde-vragen/).

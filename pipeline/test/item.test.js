@@ -84,6 +84,49 @@ test('a live measure gets no timeline: what the live feed publishes is in force 
   assert.equal(built.item.props.imp, 'dicht');
 });
 
+test('an opening without a VILD location gets the number and the name of the bridge (Haringvlietbrug, 2026-09-23)', async () => {
+  const now = Date.parse('2026-09-08T15:55:00Z');
+  const opening = async (vild, geo, bridge) => {
+    const [situation] = await parseSnippet(fixture('bridge.xml').replaceAll('MOS01', 'ODS01'));
+    const { item } = buildItem(situation, 'live', { vild, nowMs: now });
+    assert.ok(item);
+    const { props, detail } = finalizeItem(item, geo, now, bridge);
+    return [props.road, props.roadType, props.title, props.imp, detail.street];
+  };
+  const a29 = { straat: 'A29', gemeente: 'Hoeksche Waard', prov: 'Zuid-Holland', provCode: 'PV28' };
+  const goudseweg = { straat: 'Goudseweg', woonplaats: 'Bodegraven', gemeente: 'Bodegraven-Reeuwijk', prov: 'Zuid-Holland', provCode: 'PV28' };
+
+  assert.deepEqual(await opening(NO_VILD, a29, { road: 'A29', name: 'Haringvlietbrug' }), ['A29', 'A', 'A29 · Haringvlietbrug', 'dicht', undefined]);
+  assert.deepEqual(await opening(NO_VILD, goudseweg, { road: 'N458' }), ['N458', 'N', 'N458 · Goudseweg, Bodegraven', 'dicht', undefined]);
+  assert.deepEqual(await opening(NO_VILD, goudseweg, undefined), [undefined, 'lokaal', 'Goudseweg, Bodegraven', 'dicht', 'Goudseweg']);
+  // The Stolperbasculebrug: the publisher's own location says N248, the course of the N503 is nearer.
+  const filed = { point: () => undefined, describe: () => ({ road: 'N248', from: 'Stolperbasculebrug' }) };
+  assert.deepEqual(await opening(filed, goudseweg, { road: 'N503', name: 'Andere brug' }), ['N248', 'N', 'N248 · Stolperbasculebrug', 'dicht', undefined]);
+  // The Lage Euvelgunnerbrug in Groningen: its own location says a street, the course of the N7 lies 14 metres beside it.
+  const osloweg = { straat: 'Osloweg', woonplaats: 'Groningen', gemeente: 'Groningen', prov: 'Groningen', provCode: 'PV20' };
+  const street = { point: () => undefined, describe: () => ({ road: 'x021', from: 'Lage Euvelgunnerbrug' }) };
+  assert.deepEqual(await opening(street, osloweg, { road: 'N7' }), await opening(street, osloweg, undefined));
+  assert.equal((await opening(street, osloweg, { road: 'N7' }))[0], undefined);
+});
+
+test('an opening is not in the road its nearest street is named after: the Botlekbrug beside the tunnel of the A15 (2027-01-02)', async () => {
+  const now = Date.parse('2026-09-08T15:55:00Z');
+  const rijkswegA15 = { straat: 'Rijksweg A15', woonplaats: 'Botlek Rotterdam', gemeente: 'Rotterdam', prov: 'Zuid-Holland', provCode: 'PV28' };
+  // MOS01 reads "Rijkswaterstaat / NDW", which may name a motorway; ODS01 may not.
+  for (const publisher of ['MOS01', 'ODS01']) {
+    const opening = async (bridge) => {
+      const [situation] = await parseSnippet(fixture('bridge.xml').replaceAll('MOS01', publisher));
+      const { item } = buildItem(situation, 'live', { vild: NO_VILD, nowMs: now });
+      assert.ok(item);
+      const { props } = finalizeItem(item, rijkswegA15, now, bridge);
+      return [props.road, props.roadType, props.title, props.imp];
+    };
+    assert.deepEqual(await opening({ name: 'Botlekbrug' }), [undefined, 'lokaal', 'Botlekbrug', 'dicht'], publisher);
+    assert.deepEqual(await opening({ road: 'A15' }), ['A15', 'A', 'A15 · Rijksweg A15, Botlek Rotterdam', 'dicht'], publisher);
+    assert.deepEqual(await opening(undefined), [undefined, 'lokaal', 'Rijksweg A15, Botlek Rotterdam', 'dicht'], publisher);
+  }
+});
+
 test('a planning item whose closure phase runs today is active, even when the main record lists no block today', async () => {
   // AND01_32A834BD256640AD8DAD3C850DA52ACC on 2026-09-23: the roadClosed record runs 14 Sep to
   // 9 Oct, the main record's blocks only start on 12 Oct. Reading the main record alone filed the
@@ -345,6 +388,42 @@ test('a cycle path that is shut gets the route for cyclists, not the one for car
   };
   assert.deepEqual(await detailFor('bicycle'), ['dicht', ['bicycle'], [[5, 51.9], [5.1, 51.9]], ['bicycle']]);
   assert.deepEqual(await detailFor(''), ['dicht', undefined, [[5, 51.7], [5.1, 51.7]], undefined], 'for all traffic: the route cars may follow');
+});
+
+// The review of 2026-12-25: the first route of a closure was 40 metres long, the one after it led around.
+test('a route that leads nowhere is not published; the next one that does is', async () => {
+  const [situation] = await parseSnippet(fixture('rijbaan_omleiding.xml'));
+  const nowMs = Date.parse('2026-10-15T12:00:00Z');
+  const real = situation.recs.find((r) => r.detourLine);
+  const [lon, lat] = real.detourLine[0];
+  const stub = { ...real, id: 'STUB', detourLine: [[lon, lat], [lon + 0.0005, lat]] };
+  const detailWith = (...routes) => {
+    const recs = [...situation.recs.filter((r) => r.type !== 'ReroutingManagement'), ...routes];
+    const { item } = buildItem({ ...situation, recs }, 'planning', { vild: NO_VILD, nowMs });
+    return finalizeItem(item, GEO, nowMs).detail;
+  };
+  assert.deepEqual(detailWith(stub, real).detourGeom, detailWith(real).detourGeom);
+  const without = detailWith({ ...stub, vehicles: ['bicycle'] });
+  assert.deepEqual(['detourGeom' in without, 'detourVeh' in without], [false, false]);
+});
+
+// The A20 at Maassluis, 23 September 2026: the exit is shut, and the way round is to turn at the next one: six
+// kilometres over the A20 itself. The line of the melding is the A20, not the exit.
+test('a route over the road itself stays when that road is not shut', async () => {
+  const nowMs = Date.parse('2026-10-15T12:00:00Z');
+  const detailFor = async (measure) => {
+    const [situation] = await parseSnippet(`<sit:situation id="T"><sit:situationRecord xsi:type="sit:RoadOrCarriagewayOrLaneManagement" id="T_1">
+      <sit:validity><com:validityTimeSpecification><com:overallStartTime>2026-10-20T06:00:00Z</com:overallStartTime><com:overallEndTime>2026-11-20T15:00:00Z</com:overallEndTime></com:validityTimeSpecification></sit:validity>
+      <sit:locationReference xsi:type="loc:LinearLocation"><loc:gmlLineString><loc:posList>51.9 4.2 51.9 4.3</loc:posList></loc:gmlLineString></sit:locationReference>
+      <sit:roadOrCarriagewayOrLaneManagementType>${measure}</sit:roadOrCarriagewayOrLaneManagementType></sit:situationRecord>
+      <sit:situationRecord xsi:type="sit:ReroutingManagement" id="T_2">
+      <sit:alternativeRoute xsi:type="loc:LinearLocation"><loc:gmlLineString><loc:posList>51.9 4.21 51.9 4.29</loc:posList></loc:gmlLineString></sit:alternativeRoute></sit:situationRecord></sit:situation>`);
+    const { item } = buildItem(situation, 'planning', { vild: NO_VILD, nowMs });
+    const { props, detail } = finalizeItem(item, GEO, nowMs);
+    return [props.imp, detail.detourGeom];
+  };
+  assert.deepEqual(await detailFor('laneClosures'), ['hinder', [[4.21, 51.9], [4.29, 51.9]]]);
+  assert.deepEqual(await detailFor('roadClosed'), ['dicht', undefined]);
 });
 
 test('a comment that is cut off in the title is in the description as a whole', async () => {

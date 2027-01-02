@@ -32,11 +32,7 @@ const fakeSnapshot = (page) => ({
   answerHtml: '<section class="answer"><h2 class="answer__headline">Dicht in één richting bij Teststraat</h2></section>',
   listHtml: `<p class="entity-snapshot__stamp">Stand van di 20 okt 06:41: 3 meldingen.</p><a class="item">Teststraat · ${page.entity.naam ?? page.entity.road}</a>`,
   count: 3,
-  headline: 'Dicht in één richting bij Teststraat',
-  questionsHtml:
-    page.type === 'road'
-      ? '<dl class="road-questions__list"><div><dt>Is de A2 vandaag dicht?</dt><dd>Ja.</dd></div></dl>'
-      : `<dl class="road-questions__list"><div><dt>Is er morgen een weg dicht in ${page.entity.naam}?</dt><dd>Nee.</dd></div></dl>`,
+  agendaHtml: '<h2 class="agenda__title" id="agenda-title">Wanneer is het dicht?</h2><dl class="agenda__list"><div class="agenda__row"><dt>Vandaag</dt><dd>Teststraat</dd></div></dl>',
   asOf: 'di 20 okt 06:41',
 });
 
@@ -52,26 +48,24 @@ describe('the snapshot in the HTML', () => {
     assert.match(html('/gemeente/eindhoven/'), /<div id="entity-list" class="entity-list" data-snapshot>/);
   });
 
-  it('a road page carries the question block, visible', () => {
-    const page = html('/weg/a2/');
-    assert.match(page, /<section class="road-questions" id="road-questions" aria-labelledby="rq-title">/);
-    assert.match(visibleText(page), /Is de A2 dicht\? Is de A2 vandaag dicht\? Ja\./);
-  });
-
-  it('a place page carries its own question block: today, tomorrow, the weekend', () => {
-    const page = html('/gemeente/eindhoven/');
-    assert.match(page, /<section class="road-questions" id="road-questions" aria-labelledby="rq-title">/);
-    assert.match(visibleText(page), /Is er iets dicht in de gemeente Eindhoven\? Is er morgen een weg dicht in Eindhoven\? Nee\./);
-    assert.match(visibleText(html('/plaats/lexmond/')), /Is er iets dicht in Lexmond\?/);
+  // 2026-12-24: one closure stood in the card, a weekend line, four questions, "Wat er speelt", a
+  // row of street buttons and the FAQ. On a phone Deventer was thirteen screens of the same news.
+  it('says everything once: the answer, the coming days, the list', () => {
+    for (const path of ['/weg/a2/', '/gemeente/eindhoven/', '/plaats/lexmond/']) {
+      const page = html(path);
+      const [answer, agenda, list] = ['class="answer"', 'class="agenda__title"', 'id="entity-list"'].map((s) => page.indexOf(s));
+      assert.ok(answer > 0 && answer < agenda && agenda < list, `${path}: answer ${answer}, coming days ${agenda}, list ${list}`);
+      assert.doesNotMatch(page, /road-questions|melding-facts|weekend-line|closed-streets|class="faq/, path);
+    }
   });
 
   // 2026-12-21: an empty page carried the heading "Is er iets dicht in X?" with nothing under it,
   // hidden only by CSS; text extraction, reader views and Google's cache still read it.
-  it('without a snapshot the page renders as before: skeleton slot, and no question heading without answers', () => {
+  it('without a snapshot the page renders as before: skeleton slot, and no heading without content', () => {
     const plain = buildModel({ webRoot: WEB_ROOT, repoRoot: REPO_ROOT, warn: quiet });
     const page = renderPage(plain.byPath.get('/weg/a2/'), plain, templates);
     assert.match(page, /class="forecast-pending"/);
-    assert.doesNotMatch(page, /id="road-questions"|rq-title/);
+    assert.doesNotMatch(page, /agenda__title|class="answer/);
     // No rows from the build: only the ad slot that lives in the list (ui/entity-list.ts keeps it there).
     assert.match(page, /<div id="entity-list" class="entity-list"><div class="ad-slot ad-slot--article ad-slot--feed" data-ad-slot="feed" data-list-break aria-hidden="true"><\/div><\/div>/);
   });

@@ -8,13 +8,14 @@ import { mountSavedPlaces } from './saved-places';
 import { loadMeta } from '../data/load';
 import { toMs } from '../data/time';
 import { slugify, type Meta } from '../data/types';
+import { linkableDetails } from './open-rows';
 import { holdAdsUntil, mountAds, wireCmpLinks } from './ads';
 import { mountAnalytics } from './analytics';
 import { mountEmbed } from './embed-bar';
 import { fmtDayTime } from './format';
-import { renderStaleBanner } from './stale-banner';
+import { BLOCKS_OF_NOW, blocksToWarn, oldPageText, renderOldPage, renderStaleBanner } from './stale-banner';
 import { showToast } from './toast';
-import { hydrateLivePill, liveStatusFromMeta, mountTopbar, staleDataLabel, type Topbar } from './topbar';
+import { hydrateLivePill, liveStatusFromMeta, mountTopbar, staleDataLabel, type LiveStatus, type Topbar } from './topbar';
 
 const NO_CMP_TEXT = 'Op deze pagina staan geen advertenties, dus er zijn ook geen advertentiecookies om in te stellen.';
 
@@ -33,6 +34,7 @@ export interface PageBoot {
 
 /** Mounts the shared chrome and starts loading meta.json. Safe to call once per page. */
 export function bootPage(): PageBoot {
+  const openedAt = Date.now();
   mountEmbed();
   let topbar: Topbar | null = null;
   try {
@@ -59,7 +61,10 @@ export function bootPage(): PageBoot {
         () => null,
       );
 
-  void meta.then(showStaleBanner);
+  void meta.then((m) => {
+    showStaleBanner(m);
+    watchPageAge(m, openedAt, topbar);
+  });
   const adsAfter = (work: Promise<unknown>): void => {
     holdAdsUntil(
       work.catch((err: unknown) => {
@@ -76,21 +81,48 @@ export function dataAsOfLabel(meta: Meta | null): string | undefined {
 }
 
 /**
- * On road and place pages: the stale-data warning directly above the answer (#entity-forecast),
- * the same banner the map shows. Other pages have no "nu" answer to qualify and keep the pill.
+ * The stale-data warning directly above what the page says of this moment, the same banner the map
+ * shows. A page without it (an article) has nothing to qualify and keeps the pill.
  */
 function showStaleBanner(meta: Meta | null): void {
-  const forecast = document.getElementById('entity-forecast');
-  if (!forecast?.parentElement) return;
-  let host = document.querySelector<HTMLElement>('[data-stale]');
-  if (!host) {
-    host = document.createElement('div');
-    host.className = 'entity-stale';
-    host.dataset.stale = '';
-    host.hidden = true;
-    forecast.parentElement.insertBefore(host, forecast);
-  }
-  renderStaleBanner(host, meta ? liveStatusFromMeta(meta) : { kind: 'error' });
+  const status: LiveStatus = meta ? liveStatusFromMeta(meta) : { kind: 'error' };
+  const host = staleHost(blocksToWarn(status.kind));
+  if (host) renderStaleBanner(host, status);
+}
+
+/** The place directly above the answer or the list for what the reader must know about the data; null on a page without. */
+function staleHost(blocks = BLOCKS_OF_NOW): HTMLElement | null {
+  const block = document.querySelector<HTMLElement>(blocks);
+  if (!block?.parentElement) return null;
+  const known = document.querySelector<HTMLElement>('[data-stale]');
+  if (known) return known;
+  const host = document.createElement('div');
+  host.className = 'entity-stale';
+  host.dataset.stale = '';
+  host.hidden = true;
+  block.parentElement.insertBefore(host, block);
+  return host;
+}
+
+/**
+ * A page keeps the data it was opened with, unlike the map. Whoever comes back to it after half an hour
+ * reads from when it is: /plaats/ijzendijke/ still said "nu" and green while the Markt was shut.
+ */
+function watchPageAge(meta: Meta | null, openedAt: number, topbar: Topbar | null): void {
+  const check = (): void => {
+    const text = oldPageText(meta?.generated, openedAt);
+    if (text === null) return;
+    if (meta) topbar?.setLive({ kind: 'stale', generated: meta.generated });
+    const host = staleHost();
+    if (host) renderOldPage(host, text, () => window.location.reload());
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') check();
+  });
+  // Back from another page: the browser shows the page as it was left.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) check();
+  });
 }
 
 /* ------------------------- deep links into the FAQ ------------------------- */
@@ -98,7 +130,7 @@ function showStaleBanner(meta: Meta | null): void {
 /** Gives every `<details>` a stable id derived from its summary, so it can be linked to. */
 function ensureDetailsIds(): void {
   const used = new Set<string>();
-  document.querySelectorAll<HTMLDetailsElement>('main details').forEach((d) => {
+  linkableDetails(document.querySelectorAll<HTMLDetailsElement>('main details')).forEach((d) => {
     if (d.id) {
       used.add(d.id);
       return;
@@ -135,7 +167,7 @@ function openFromHash(): void {
 
 /** Reflects an opened item in the URL so the reader can copy the link to it. */
 function trackOpenState(): void {
-  document.querySelectorAll<HTMLDetailsElement>('main details[id]').forEach((d) => {
+  linkableDetails(document.querySelectorAll<HTMLDetailsElement>('main details[id]')).forEach((d) => {
     d.addEventListener('toggle', () => {
       if (!d.open) return;
       const next = `#${d.id}`;

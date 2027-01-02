@@ -26,9 +26,6 @@ import { readUrlState } from '../data/url-state';
 import { renderEntityNotice, renderEntitySkeleton } from '../ui/entity-list';
 import { bodyAttr, bootPage, dataAsOfLabel, showListNotice, stampUpdated, startEntityList } from '../ui/page-boot';
 import { releaseForecastSlot } from '../ui/forecast-slot';
-import { updateQuestionBlock } from '../ui/question-block';
-import { roadQuestions } from '../ui/road-questions';
-import { horizonMs } from '../data/horizon';
 import { loadEntitySource, runEntityPage, sourceFromIndex, type EntitySource } from './entity-page';
 
 const DATA_NOTICE = 'De actuele meldingen konden niet worden geladen. Probeer het later nog eens of bekijk de kaart.';
@@ -74,8 +71,6 @@ async function main(): Promise<void> {
     showListNotice(listEl, DATA_NOTICE, renderEntityNotice);
     return;
   }
-
-  updateQuestionBlock((now) => roadQuestions(source.items, road, now, horizonMs()), meta);
 
   const bbox =
     parseBbox(bodyAttr('bbox')) ??

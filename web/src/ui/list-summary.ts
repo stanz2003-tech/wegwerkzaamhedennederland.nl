@@ -32,6 +32,8 @@ export interface ListCounts {
   active: number;
   upcoming: number;
   background: number;
+  /** How many of `active` are incidents: /files/ names them apart. */
+  incidents?: number;
 }
 
 /**
@@ -45,6 +47,9 @@ export const LIST_WINDOW: Record<DataList, TimeWindowId> = {
   vandaag: 'vandaag',
   weekend: 'weekend',
 };
+
+/** Second heading of /files/: a car that broke down on the hard shoulder is not a traffic jam. */
+export const INCIDENTS_TITLE = 'Incidenten op dit moment';
 
 export interface ListTitles {
   active: string;
@@ -72,7 +77,7 @@ export const LIST_TITLES: Record<DataList, ListTitles> = {
   },
   weekend: {
     active: 'Loopt al en duurt dit weekend door',
-    upcoming: 'Begint dit weekend',
+    upcoming: 'Begint voor of in dit weekend',
     backgroundNote: 'Deze maatregelen liepen al voor vrijdagavond 20:00 en lopen na maandagochtend 06:00 door.',
   },
 };
@@ -85,9 +90,16 @@ function closuresSummary({ active, upcoming, background }: ListCounts): string {
   return parts.join(' · ');
 }
 
-function filesSummary({ active, background }: ListCounts): string {
-  if (active === 0 && background === 0) return 'Op dit moment zijn er geen files gemeld';
-  const parts: string[] = [active > 0 ? `${plural(active, 'file', 'files')} op dit moment` : 'Op dit moment geen files'];
+/** "3 files en 22 incidenten op dit moment". */
+function filesNow(files: number, incidents: number): string {
+  const others = incidents > 0 ? plural(incidents, 'incident', 'incidenten') : '';
+  if (files === 0) return `Op dit moment geen files${others && `, wel ${others}`}`;
+  return `${plural(files, 'file', 'files')}${others && ` en ${others}`} op dit moment`;
+}
+
+function filesSummary({ active, background, incidents = 0 }: ListCounts): string {
+  if (active === 0 && background === 0) return 'Op dit moment zijn er geen files of incidenten gemeld';
+  const parts: string[] = [filesNow(active - incidents, incidents)];
   if (background > 0) parts.push(backgroundPhrase(background));
   return parts.join(' · ');
 }

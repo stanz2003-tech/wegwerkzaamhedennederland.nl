@@ -86,6 +86,12 @@ export async function collectBridges(stream, into) {
 }
 
 /**
+ * Bridges in a street that the table gives the number of the road beside them, because its own bridge
+ * lies within RIS_MATCH_M: the Schipholbrug in the Schipholweg is 94 metres from the one in the A9.
+ */
+const BESIDE_THAT_ROAD = new Set(['NLSPL002120533100119']);
+
+/**
  * Registry entry for one bridge.
  *
  * The name is always recomputed from the current inputs (so bad fallback names
@@ -102,9 +108,9 @@ export async function collectBridges(stream, into) {
 export function registryEntry({ obs, vild, risRoad, geo, existing }) {
   const prov = normalizeProvince(geo?.prov);
   const place = geo?.woonplaats ?? geo?.gemeente ?? existing?.woonplaats ?? existing?.gemeente;
-  const road = vild?.road ?? risRoad ?? existing?.road;
+  const road = BESIDE_THAT_ROAD.has(obs.id) ? undefined : existing?.hand ? existing.road : vild?.road ?? risRoad ?? existing?.road;
   const vildName = canonicalBridgeName(vild?.name);
-  const name = vildName ?? bridgeFallbackName({ id: obs.id, street: geo?.straat, place, road });
+  const name = existing?.hand ? existing.name : vildName ?? bridgeFallbackName({ id: obs.id, street: geo?.straat, place, road });
 
   /** @type {import('../src/bridges.js').RegistryEntry & { street?: string }} */
   const entry = {
@@ -119,6 +125,7 @@ export function registryEntry({ obs, vild, risRoad, geo, existing }) {
     provCode: prov?.code ?? existing?.provCode,
     lon: existing?.lon ?? obs.lon,
     lat: existing?.lat ?? obs.lat,
+    hand: existing?.hand,
     street: geo?.straat,
   };
   for (const k of Object.keys(entry)) if (k !== 'slug' && (entry[k] === undefined || entry[k] === '')) delete entry[k];
@@ -175,7 +182,7 @@ function serialize(bridges) {
   return bridges.map((b) => {
     /** @type {Record<string, unknown>} */
     const out = {};
-    for (const key of ['id', 'slug', 'name', 'road', 'water', 'gemeente', 'woonplaats', 'prov', 'provCode', 'lon', 'lat']) {
+    for (const key of ['id', 'slug', 'name', 'road', 'water', 'gemeente', 'woonplaats', 'prov', 'provCode', 'lon', 'lat', 'hand']) {
       if (b[key] !== undefined) out[key] = b[key];
     }
     return out;

@@ -118,12 +118,11 @@ Waar het in de code staat: de regels in `web/src/data/street.ts`, de pagina's in
 `web/scripts/lib/street-pages.mjs`, het sjabloon in `web/templates/street.html`, de tests in
 `web/test/street-pages.test.mjs`.
 
-**Twee knoppen om aan te draaien:**
+**De knop om aan te draaien:**
 
 | Knop | Waar | Nu |
 |---|---|---|
-| Vanaf hoeveel dagen een straat een pagina krijgt | `STREET_MIN_CLOSURE_DAYS` in `web/src/data/street.ts` | 14 |
-| Hoeveel straten een gemeentepagina bij naam noemt | `MAX_STREET_LINKS` in `web/scripts/lib/street-pages.mjs` | 100 |
+| Vanaf hoeveel dagen een straat een pagina krijgt | `STREET_MIN_CLOSURE_DAYS` in `web/src/data/street.ts` | 30 (tot 19 december: 14) |
 
 ---
 

@@ -39,10 +39,19 @@ export function liveAppliesAt(p: { cat: Category; end?: string | null }, at: num
 }
 
 /**
+ * The moment that `liveAppliesAt` is asked about for a window that starts at `from`. One that starts on
+ * a later day is about that day, also within the hour: at 23:30 the bridge that was open then counted
+ * for all of "morgen" (25 December 2026).
+ */
+export function liveAskedFrom(from: number, now: number): number {
+  return from >= startOfDay(now, 1) ? Number.POSITIVE_INFINITY : from;
+}
+
+/**
  * When the item applies. Contract v4: taken from the timeline when there is one — it is built
  * from every record's own validity, whereas `periods` in v3 data came from the main record only.
  */
-export function periodsOf(item: ForecastItem): Period[] {
+export function periodsOf(item: ForecastItem): readonly Period[] {
   if (item.f.properties.per !== true) return [];
   const segments = parseTimeline(item.d?.tl);
   if (segments.length > 0) return parsePeriods(periodsFromTimeline(segments));
@@ -58,7 +67,7 @@ function knownUntil(item: ForecastItem): number {
 export function isActiveAtMoment(span: TimeSpan, periods: readonly Period[], at: number): boolean {
   if (!isActiveAt(span, at)) return false;
   if (periods.length === 0) return true;
-  return periods.some((p) => p.start <= at && at <= p.end);
+  return periods.some((p) => p.start <= at && at < p.end);
 }
 
 /**
@@ -75,20 +84,35 @@ export function touchesWindow(span: TimeSpan, periods: readonly Period[], from: 
 }
 
 /**
+ * The quoted sentence itself closes both directions — the same wordings the pipeline reads
+ * (impact.js `BOTH_WAYS_CLOSED_RE`, `saysBothWays`), also "in beide richtingen te worden afgesloten".
+ * "Verkeer in beide richtingen omgeleid" does not.
+ */
+const BOTH_WAYS_QUOTE_RE =
+  /\bbeide (?:rij)?richtingen (?:(?:is|zijn|te|worden|volledig|geheel) )*(?:afgesloten|dicht|gestremd)\b|\b(?:afgesloten|dicht|gestremd) in beide (?:rij)?richtingen\b|\b(?:volledig|geheel|helemaal|compleet) (?:afgesloten|dicht)\b(?!.*\brichting\b)/i;
+const NAMES_BOTH_WAYS_RE = /\bbeide (?:rij)?richtingen\b/i;
+
+/**
+ * "De N7 is volledig afgesloten" stood in one melding for each direction, each for another night
+ * (6 and 7 October 2026): with a direction of its own the words must name both.
+ */
+function quoteShutsBothWays(quote: string, d: ItemDetail): boolean {
+  return BOTH_WAYS_QUOTE_RE.test(quote) && (!d.dir || NAMES_BOTH_WAYS_RE.test(quote));
+}
+
+/**
  * The detail says the closure holds for both directions: Melvin's label, the road authority's
  * text, or a twin melding for the other direction (pipeline/src/both-ways.js).
  */
-/**
- * The quoted sentence itself closes both directions — the same wordings the pipeline reads
- * (impact.js `BOTH_WAYS_CLOSED_RE`, `saysBothWays`). "Verkeer in beide richtingen omgeleid" does not.
- */
-const BOTH_WAYS_QUOTE_RE =
-  /\bbeide (?:rij)?richtingen (?:(?:is|zijn|volledig|geheel) )*(?:afgesloten|dicht|gestremd)\b|\b(?:afgesloten|dicht|gestremd) in beide (?:rij)?richtingen\b|\b(?:volledig|geheel|helemaal|compleet) (?:afgesloten|dicht)\b(?!.*\brichting\b)/i;
-
 export function closedBothWays(d: ItemDetail | null | undefined): boolean {
   if (!d) return false;
   if (/\bbeide richtingen\b/i.test(d.gevolg ?? '')) return true;
-  return (d.chk ?? []).some((c) => c.c === 'paar-beide' || c.c === 'tekst-beide' || (c.c === 'tekst-dicht' && BOTH_WAYS_QUOTE_RE.test(c.q ?? '')));
+  return (d.chk ?? []).some((c) => c.c === 'paar-beide' || c.c === 'tekst-beide' || (c.c === 'tekst-dicht' && quoteShutsBothWays(c.q ?? '', d)));
+}
+
+/** `closedBothWays` for an item, also without its detail (the map): its feature says so too. */
+export function shutsBothWays({ f, d }: ForecastItem): boolean {
+  return f.properties.both === 'melding' || closedBothWays(d);
 }
 
 /**
@@ -100,7 +124,7 @@ export function itemVerdict(item: ForecastItem, mode: VehicleMode, at?: number, 
   const d = item.d ?? null;
   return verdictFor(item.f.properties, mode, {
     ...(d?.to ? { to: d.to } : {}),
-    ...(closedBothWays(d) ? { both: true } : {}),
+    ...(shutsBothWays(item) ? { both: true } : {}),
     ...(d?.delay ? { delay: d.delay } : {}),
     ...(typeof d?.delaySec === 'number' ? { delaySec: d.delaySec } : {}),
     ...(typeof d?.queueM === 'number' ? { queueM: d.queueM } : {}),
@@ -135,6 +159,8 @@ export function aheadWindow(span: TimeSpan, at: number, tlTo?: string | null): {
 export interface AnsweredItem {
   item: ForecastItem;
   verdict: Verdict;
+  /** When it shuts the road inside the asked window (data/closed-places.ts). Absent for one moment: what applies then is shut together. */
+  shut?: readonly { start: number; end: number }[];
 }
 
 export interface Selection {
@@ -184,10 +210,11 @@ export function selectAtMoment(items: readonly ForecastItem[], mode: VehicleMode
 
 /** What touches a window ("vandaag", "dit weekend"). */
 export function selectInWindow(items: readonly ForecastItem[], mode: VehicleMode, from: number, to: number, now = from): Selection {
+  const asked = liveAskedFrom(from, now);
   return collect(
     items,
     mode,
-    (item) => touchesWindow(item.f.properties, periodsOf(item), from, to, knownUntil(item)) && liveAppliesAt(item.f.properties, from, now),
+    (item) => touchesWindow(item.f.properties, periodsOf(item), from, to, knownUntil(item)) && liveAppliesAt(item.f.properties, asked, now),
     undefined,
     { from, to },
   );
@@ -284,24 +311,15 @@ function partWindows(cell: Pick<DayCell, 'from'>, now: number): PartWindow[] {
 
 /**
  * Night (00–06), morning, afternoon and evening of a strip cell, each with the heaviest verdict of
- * the items in it — `selectInWindow` over the part, so the same rules as the cell itself. Items in
- * `excludeIds` (the closures that are there every day, see `constantIds`) are left out, so the bar
- * shows what differs between days; the cell keeps them in its headline and in its top edge.
+ * the items in it — `selectInWindow` over the part, so the same rules as the cell itself.
  */
-export function dayParts(
-  items: readonly ForecastItem[],
-  mode: VehicleMode,
-  cell: Pick<DayCell, 'from'>,
-  now: number,
-  excludeIds: ReadonlySet<string> = new Set(),
-): DayPartCell[] {
-  const kept = excludeIds.size > 0 ? items.filter((it) => !excludeIds.has(it.f.properties.id)) : items;
+export function dayParts(items: readonly ForecastItem[], mode: VehicleMode, cell: Pick<DayCell, 'from'>, now: number): DayPartCell[] {
   return partWindows(cell, now).map((w) => ({
     part: w.part,
     from: w.from,
     to: w.to,
     ahead: w.judged !== null,
-    worst: w.judged ? selectInWindow(kept, mode, w.judged.from, w.judged.to, now).worst : null,
+    worst: w.judged ? selectInWindow(items, mode, w.judged.from, w.judged.to, now).worst : null,
   }));
 }
 
@@ -328,9 +346,8 @@ function sameLevelIn(item: ForecastItem, mode: VehicleMode, windows: readonly { 
 /**
  * The items that are the same on every day of the strip: in every cell's `ids`, with the same
  * level in every cell AND in every part of every cell that is still ahead. The part condition is
- * stricter than "same level per day": it is what makes "Elke dag, de hele dag" true, and what
- * makes leaving them out of the part bars safe — wherever a bar is drawn, the constant item
- * applies there at exactly its level, and the cell's top edge shows that level.
+ * stricter than "same level per day": it is what makes "every day, all day" true, so the sentence
+ * of a day (ui/strip-model.ts) may tell them apart from what comes on top.
  * Heaviest first. Empty for a strip of fewer than two days.
  */
 export function constantIds(cells: readonly DayCell[], items: readonly ForecastItem[], mode: VehicleMode, now: number): ConstantItem[] {

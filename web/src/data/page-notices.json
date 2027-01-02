@@ -1,0 +1,13 @@
+{
+  "uitleg": "Korte mededelingen die niet in de gegevens van het NDW staan, met de hand bijgehouden. Een mededeling staat boven het antwoord op de pagina's in 'paden', tot en met de dag 'tot'; daarna laat de build hem weg. Klopt hij eerder niet meer, haal hem dan hier weg. Alleen met een openbare bron. Zie docs/handleiding.md §13.",
+  "mededelingen": [
+    {
+      "paden": ["/tunnel/westerscheldetunnel/", "/weg/n62/"],
+      "tot": "2027-05-16",
+      "tekst": "Van 11 januari tot half mei 2027 mag je alleen met een ontheffing door de Westerscheldetunnel. Het verkeer rijdt dan om de beurt per richting door één buis.",
+      "link": { "tekst": "Ontheffing aanvragen", "href": "https://www.werkaandetunnel.nl/ontheffing-aanvragen/" },
+      "bron": "https://www.werkaandetunnel.nl/veelgestelde-vragen/",
+      "door": "Claude, 2026-12-26"
+    }
+  ]
+}

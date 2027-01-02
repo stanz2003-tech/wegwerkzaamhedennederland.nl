@@ -66,6 +66,25 @@ describe('route card wording', () => {
     assert.match(html, /openstreetmap\.org\/fixthemap/);
   });
 
+  // 24 Dec 2026, the N307: "Doorrijden mogelijk" and then "+ nog 3 plekken", with no first place above it.
+  it('"+ nog" counts on from a place the card named', () => {
+    const more = (over) => /class="answer__more"><a[^>]*>([^<]*?) </.exec(renderRouteCard(ready({ choices: [{ ...choice(2520, 'hinder'), answer: { ...answer('hinder', 'Doorrijden mogelijk'), closedCount: 0, closedLeft: 0, ...over } }], selected: 0 })))?.[1];
+    assert.equal(more({ moreCount: 3 }), '3 plekken met hinder op je route, zie de lijst');
+    assert.equal(more({ moreCount: 1 }), '1 plek met hinder op je route, zie de lijst');
+    assert.equal(more({ moreCount: 4, specifics: ['N307 bij Dronten: 10 minuten vertraging'] }), '+ nog 4 plekken met hinder op je route, zie de lijst');
+    assert.equal(more({ moreCount: 0 }), undefined);
+    // The headline names a closure; the other two are hindrance only.
+    const closed = { level: 'dicht', headline: 'N270 dicht tussen Weert en Stipdonk', closedCount: 1 };
+    assert.equal(more({ ...closed, moreCount: 2 }), '+ nog 2 plekken met hinder op je route, zie de lijst');
+  });
+
+  it('never calls a place "met hinder" that is shut, or of which that is not known', () => {
+    const more = (over) => /class="answer__more"><a[^>]*>([^<]*?) </.exec(renderRouteCard(ready({ choices: [{ ...choice(2520, 'dicht'), answer: { ...answer('dicht', 'Dicht op 6 plekken'), closedCount: 6, closedLeft: 3, ...over } }], selected: 0 })))?.[1];
+    assert.equal(more({ moreCount: 20, specifics: ['a', 'b', 'c'] }), '+ nog 20 plekken op je route, zie de lijst');
+    const unsure = { closedCount: 0, closedLeft: 0, counts: { ...answer(null).counts, hinder: 2, onbekend: 1 }, level: 'hinder', headline: 'Doorrijden mogelijk' };
+    assert.equal(more({ ...unsure, moreCount: 3 }), '3 plekken op je route, zie de lijst');
+  });
+
   it('escapes the stop names (they come from the URL)', () => {
     const html = renderRouteCard(ready({ to: { ...TO, name: '<img src=x onerror=alert(1)>' } }));
     assert.equal(html.includes('<img'), false);

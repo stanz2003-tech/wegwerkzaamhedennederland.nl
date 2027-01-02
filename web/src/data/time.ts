@@ -6,6 +6,7 @@
  * which items are active now (werk-actueel / live) and which are upcoming (werk-gepland).
  * Recurring sub-periods live in the detail shard and are only used for display.
  */
+import { perObject } from './lazy';
 
 export const TIME_ZONE = 'Europe/Amsterdam';
 
@@ -56,20 +57,28 @@ export interface TimeSpan {
   end?: string | null;
 }
 
-/** Returns the [start,end] interval of an item; end is +Infinity when absent. */
-export function itemInterval(p: TimeSpan): Interval {
+/**
+ * An end twenty years or more after the start, and still far off ("31 december 2099", "9999-12-30"),
+ * only fills a field the form insists on; it is no answer to "tot wanneer?".
+ */
+const PLACEHOLDER_SPAN_MS = 20 * 365 * MS_DAY;
+const PLACEHOLDER_FROM = Date.UTC(2045, 0, 1);
+
+/** Returns the [start,end] interval of an item; end is +Infinity when absent or a placeholder. */
+export const itemInterval: (p: TimeSpan) => Readonly<Interval> = perObject((p: TimeSpan) => {
   const start = toMs(p.start);
   const endMs = toMs(p.end);
+  const noEnd = Number.isNaN(endMs) || (endMs >= PLACEHOLDER_FROM && endMs - start >= PLACEHOLDER_SPAN_MS);
   return {
     start: Number.isNaN(start) ? Number.NEGATIVE_INFINITY : start,
-    end: Number.isNaN(endMs) ? Number.POSITIVE_INFINITY : endMs,
+    end: noEnd ? Number.POSITIVE_INFINITY : endMs,
   };
-}
+});
 
-/** Active = start <= now && (end == null || end >= now). */
+/** Active = start <= now && (end == null || end > now): at the minute it ends the road is open again. */
 export function isActiveAt(p: TimeSpan, now: number): boolean {
   const { start, end } = itemInterval(p);
-  return start <= now && end >= now;
+  return start <= now && end > now;
 }
 
 /**
@@ -109,21 +118,39 @@ const partsFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   hour: 'numeric',
   minute: 'numeric',
-  weekday: 'short',
 });
 
-const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+/**
+ * How far Amsterdam is ahead of UTC, per hour of UTC (it only changes on the hour). The working
+ * times of a melding are looked up hundreds of times per page, and asking the browser's calendar
+ * each time took three quarters of the time of the day strip (Rotterdam: 970 ms, 2026-12-24).
+ */
+const offsets = new Map<number, number>();
+/** More hours than a page ever asks about; a build that runs for minutes must not grow forever. */
+const MAX_OFFSETS = 50_000;
+
+function offsetAt(ms: number): number {
+  const hour = Math.floor(ms / MS_HOUR);
+  const known = offsets.get(hour);
+  if (known !== undefined) return known;
+  const start = hour * MS_HOUR;
+  const parts = partsFormatter.formatToParts(new Date(start));
+  const get = (type: string): number => Number(parts.find((p) => p.type === type)?.value ?? '0');
+  const offset = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute')) - start;
+  if (offsets.size >= MAX_OFFSETS) offsets.clear();
+  offsets.set(hour, offset);
+  return offset;
+}
 
 export function zonedParts(ms: number): ZonedParts {
-  const parts = partsFormatter.formatToParts(new Date(ms));
-  const get = (type: string): string => parts.find((p) => p.type === type)?.value ?? '0';
+  const local = new Date(ms + offsetAt(ms));
   return {
-    year: Number(get('year')),
-    month: Number(get('month')),
-    day: Number(get('day')),
-    hour: Number(get('hour')) % 24,
-    minute: Number(get('minute')),
-    weekday: WEEKDAY_INDEX[get('weekday')] ?? 0,
+    year: local.getUTCFullYear(),
+    month: local.getUTCMonth() + 1,
+    day: local.getUTCDate(),
+    hour: local.getUTCHours(),
+    minute: local.getUTCMinutes(),
+    weekday: local.getUTCDay(),
   };
 }
 
@@ -248,7 +275,8 @@ export function timeWindowBounds(id: TimeWindowId, now: number): { from: number;
       else fridayOffset = (5 - p.weekday + 7) % 7;
       return {
         from: zonedToMs(p.year, p.month, p.day + fridayOffset, WEEKEND_START_HOUR),
-        to: zonedToMs(p.year, p.month, p.day + fridayOffset + 3, WEEKEND_END_HOUR),
+        // The last millisecond, as of a day: works that start at 06:00 on Monday stood on /dit-weekend/.
+        to: zonedToMs(p.year, p.month, p.day + fridayOffset + 3, WEEKEND_END_HOUR) - 1,
       };
     }
     default:

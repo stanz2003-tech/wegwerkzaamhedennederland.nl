@@ -13,7 +13,7 @@ emptyText: Op dit moment zijn er bij NDW geen actuele of geplande afsluitingen a
 
 ## Wat zie je in deze lijst?
 
-Een **afsluiting** betekent dat de weg, de rijbaan, een op- of afrit of een tunnelbuis helemaal dicht is en dat je moet omrijden. Dat is iets anders dan werkzaamheden met een rijstrookafzetting, waarbij je met hinder wel kunt doorrijden; die staan op de [kaart](/) in het oranje. De lijst hierboven toont alleen meldingen die de wegbeheerder als afsluiting heeft aangemeld, en rangschikt ze op urgentie: eerst wat nu geldt, daarna wat gepland is. Klik op een afsluiting voor de exacte periode, de omleidingsroute en de wegbeheerder.
+Een **afsluiting** betekent dat de weg, de rijbaan, een op- of afrit of een tunnelbuis helemaal dicht is en dat je moet omrijden. Dat is iets anders dan werkzaamheden met een rijstrookafzetting, waarbij je met hinder wel kunt doorrijden; die staan op de [kaart](/) in het geel. De lijst hierboven toont alleen meldingen die de wegbeheerder als afsluiting heeft aangemeld, en rangschikt ze op urgentie: eerst wat nu geldt, daarna wat gepland is. Klik op een afsluiting voor de exacte periode, de omleidingsroute en de wegbeheerder.
 
 ## Soorten afsluitingen
 

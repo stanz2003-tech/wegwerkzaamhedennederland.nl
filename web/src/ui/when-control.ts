@@ -44,7 +44,7 @@ export function whenRangeLabel(id: TimeWindowId, now: number): string {
     case 'morgen':
       return `Morgen: ${fmtDay(from)}, hele dag`;
     case 'weekend':
-      return `Weekend: ${started ? 'nu' : fmtDayTime(from)} tot ${fmtDayTime(to)}`;
+      return `Weekend: ${started ? 'nu' : fmtDayTime(from)} tot ${fmtDayTime(to + 1)}`;
     default: {
       const label = TIME_WINDOWS.find((w) => w.id === id)?.label ?? id;
       return `${label}: ${fmtDay(from)} tot ${fmtDay(to)}`;

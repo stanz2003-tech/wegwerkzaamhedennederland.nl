@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DETOUR_MAX_POINTS, detourGeomOf, detourOf, douglasPeucker, simplifyDetour, thinUniform } from '../src/detour.js';
+import { DETOUR_MAX_POINTS, detourGeomOf, detourOf, douglasPeucker, leadsAround, simplifyDetour, thinUniform } from '../src/detour.js';
 import { NL_BBOX } from '../src/geometry.js';
 import { mergeSituation } from '../src/merge.js';
 import { parseFixture, parseSnippet } from './helpers.js';
@@ -97,6 +97,21 @@ test('detourOf: a measure that leaves cars alone keeps the route for its own tra
   assert.deepEqual(detourOf(recs, ['bicycle', 'car']), { line: all }, 'cars too: a route cars may follow');
   assert.deepEqual(detourOf(recs), { line: all });
   assert.deepEqual(detourOf([rerouting(lorry, ['lorry'])], ['bicycle']), { line: lorry, veh: ['lorry'] }, 'the only one there is, and it says for whom');
+});
+
+// Found by the review of 2026-12-25: "Omleiding in Google Maps" at the Fatimastraat in Tilburg opened a
+// route of 42 metres. Of the 2,478 routes of that day 82 were shorter than 100 metres, and 36 lay on the closed road itself.
+test('leadsAround: a route of a few metres, or one over the closed road, is no way round it', () => {
+  const road = { type: 'LineString', coordinates: [[5.0, 52.0], [5.02, 52.0]] };
+  assert.equal(leadsAround([[5.0, 52.0], [5.0, 52.01], [5.02, 52.01], [5.02, 52.0]], road), true, 'around the block, from one end to the other');
+  assert.equal(leadsAround([[5.0, 52.001], [5.0006, 52.001]], road), false, '41 metres');
+  assert.equal(leadsAround([[5.001, 52.0001], [5.01, 52.0], [5.019, 51.9999]], road), false, 'a kilometre long, over the closed road');
+  assert.equal(leadsAround([[5.001, 52.0001], [5.01, 52.0003], [5.019, 51.9999]], road), true, 'one point 33 metres beside it: the street next to it');
+  const twoStreets = { type: 'MultiLineString', coordinates: [[[5.0, 52.0], [5.02, 52.0]], [[5.02, 52.0], [5.02, 52.01]]] };
+  assert.equal(leadsAround([[5.001, 52.0], [5.02, 52.0], [5.02, 52.009]], twoStreets), false, 'over both closed streets');
+  assert.equal(leadsAround([[5.0, 52.001], [5.01, 52.001]], { type: 'Point', coordinates: [5.0, 52.0] }), true, 'a closure on one point of the map');
+  assert.equal(leadsAround([[5.001, 52.0], [5.019, 52.0]], undefined), true, 'the road itself is open: the way past a closed exit runs over it');
+  assert.equal(leadsAround([[5.0, 52.001], [5.0006, 52.001]], undefined), false);
 });
 
 test('merge: every usable route travels on with whom it is for', async () => {

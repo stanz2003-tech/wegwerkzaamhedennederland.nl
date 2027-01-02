@@ -281,6 +281,9 @@ describe('daySpan: the real hours of a strip day (review 2026-10-16)', () => {
 
   it('the morning after: "tot 05:30"', () => {
     assert.equal(daySpan([night], 'auto', 'dicht', SAT, SAT), 'tot 05:30');
+    const from2359 = item([['2026-10-02T21:59:00Z', '2026-10-03T03:30:00Z', 'dicht']]);
+    assert.equal(daySpan([from2359], 'auto', 'dicht', FRI, FRI_FROM_14), '23:59–05:30');
+    assert.equal(daySpan([from2359], 'auto', 'dicht', SAT, SAT), 'tot 05:30', 'not once more in the evening');
   });
 
   it('late in the evening the closure still has its own hours, not "hele dag" for the rest of today', () => {
@@ -372,4 +375,78 @@ it('a date more than ten months away carries its year (Merwedebrug cycle path un
   assert.match(label, /19 dec 2032 17:00$/);
   const near = Date.now() + 30 * 86_400_000;
   assert.doesNotMatch(timePhrase.dayTimeLabel(near), /20\d\d/);
+});
+
+/* "Wanneer is de A27 dicht?": a closure still to come, in one line (24 Dec 2026). */
+describe('closedPhrase and nextClosure: when a road shuts', () => {
+  const { closedPhrase, nextClosure } = timePhrase;
+  const DAY = 24 * HOUR;
+  const MON = ms('2026-10-05T07:00:00Z'); // ma 5 okt 09:00
+  const until = ms('2026-11-30T00:00:00Z');
+  const span = (start, end, props = {}, d = {}) => ({ ...item([]), f: { type: 'Feature', geometry: { type: 'Point', coordinates: [5, 52] }, properties: { id: 's', cat: 'afsluiting', sev: 4, title: 'x', src: 'RWS', imp: 'dicht', start, ...(end ? { end } : {}), ...props } }, d });
+
+  it('a weekend, a day and a night each read the way people say them', () => {
+    assert.equal(closedPhrase(span('2026-10-16T19:00:00Z', '2026-10-19T03:00:00Z'), 'auto', MON, until), 'vr 16 okt 21:00 – ma 19 okt 05:00');
+    assert.equal(closedPhrase(span('2026-10-17T05:00:00Z', '2026-10-17T17:00:00Z'), 'auto', MON, until), 'za 17 okt 07:00–19:00');
+    assert.equal(closedPhrase(span('2026-10-16T20:00:00Z', '2026-10-17T03:00:00Z'), 'auto', MON, until), 'vr 16 okt 22:00–05:00');
+  });
+
+  // December 2026, N206: "Ma 4 jan 00:00 – wo 6 jan 23:59: vlak bij de brug".
+  it('whole days are named without their midnights', () => {
+    for (const end of ['2026-10-14T21:59:00Z', '2026-10-14T22:00:00Z']) assert.equal(closedPhrase(span('2026-10-11T22:00:00Z', end), 'auto', MON, until), 'ma 12 – wo 14 okt');
+    assert.equal(closedPhrase(span('2026-10-28T23:00:00Z', '2026-11-02T22:59:00Z'), 'auto', MON, ms('2026-12-01T00:00:00Z')), 'do 29 okt – ma 2 nov');
+    assert.equal(closedPhrase(span('2026-10-11T22:00:00Z', '2026-10-12T21:59:00Z'), 'auto', MON, until), 'ma 12 okt, hele dag');
+    assert.equal(closedPhrase(span('2026-10-11T22:00:00Z', '2026-10-14T03:00:00Z'), 'auto', MON, until), 'ma 12 okt 00:00 – wo 14 okt 05:00');
+  });
+
+  it('without an end it says so', () => {
+    assert.equal(closedPhrase(span('2026-10-16T19:00:00Z', null), 'auto', MON, until), 'vanaf vr 16 okt 21:00, einde niet opgegeven');
+  });
+
+  it('names the first closed stretch and counts the others; the hours you can pass are no closure', () => {
+    const x = item([
+      ['2026-10-05T04:00:00Z', '2026-10-09T19:00:00Z', 'hinder'],
+      ['2026-10-09T19:00:00Z', '2026-10-12T03:00:00Z', 'dicht'],
+      ['2026-10-12T03:00:00Z', '2026-10-16T19:00:00Z', 'hinder'],
+      ['2026-10-16T19:00:00Z', '2026-10-19T03:00:00Z', 'rijbaan'],
+      ['2026-10-23T19:00:00Z', '2026-10-26T04:00:00Z', 'dicht'],
+    ]);
+    assert.equal(closedPhrase(x, 'auto', MON, until), 'vr 9 okt 21:00 – ma 12 okt 05:00, en nog 2 keer');
+  });
+
+  it('counts "minstens" when the working times are not known further ahead', () => {
+    const x = item([['2026-10-09T19:00:00Z', '2026-10-12T03:00:00Z', 'dicht'], ['2026-10-16T19:00:00Z', '2026-10-19T03:00:00Z', 'dicht']], { tlTo: '2026-11-05T23:00:00Z' }, { end: '2027-02-01T00:00:00Z' });
+    assert.equal(closedPhrase(x, 'auto', MON, ms('2027-02-01T00:00:00Z')), 'vr 9 okt 21:00 – ma 12 okt 05:00, en nog minstens 1 keer');
+  });
+
+  it('is empty when nothing closes for this traffic', () => {
+    assert.equal(closedPhrase(span('2026-10-16T19:00:00Z', '2026-10-19T03:00:00Z', { imp: 'hinder' }), 'auto', MON, until), '');
+    assert.equal(closedPhrase(span('2026-10-16T19:00:00Z', '2026-10-19T03:00:00Z', { veh: ['bicycle'] }), 'auto', MON, until), '');
+  });
+
+  // "Oprit dicht · begint 11 januari 2027" left out the question asked next: until when? A ramp
+  // shuts no road, so `closedPhrase` has nothing to say about it (24 Dec 2026).
+  it('holdsPhrase words the times of what shuts no road the same way', () => {
+    const { holdsPhrase } = timePhrase;
+    const ramp = span('2026-10-16T19:00:00Z', '2026-10-19T03:00:00Z', { imp: 'hinder', sub: 'exitSlipRoadClosed' });
+    assert.equal(holdsPhrase(ramp, 'auto', MON, until), 'vr 16 okt 21:00 – ma 19 okt 05:00');
+    assert.equal(holdsPhrase(span('2026-10-16T19:00:00Z', null, { imp: 'hinder' }), 'auto', MON, until), 'vanaf vr 16 okt 21:00, einde niet opgegeven');
+    const nights = item([['2026-10-09T19:00:00Z', '2026-10-10T03:00:00Z', 'hinder'], ['2026-10-10T19:00:00Z', '2026-10-11T03:00:00Z', 'hinder']]);
+    assert.equal(holdsPhrase(nights, 'auto', MON, until), 'vr 9 okt 21:00–05:00, en nog 1 keer');
+    // The heaviest level speaks, as in the pill next to it.
+    const mixed = item([['2026-10-05T04:00:00Z', '2026-10-09T19:00:00Z', 'hinder'], ['2026-10-09T19:00:00Z', '2026-10-12T03:00:00Z', 'dicht']]);
+    assert.equal(holdsPhrase(mixed, 'auto', MON, until), 'vr 9 okt 21:00 – ma 12 okt 05:00');
+    assert.equal(holdsPhrase(span('2026-10-16T19:00:00Z', '2026-10-19T03:00:00Z', { imp: 'hinder', veh: ['bicycle'] }), 'auto', MON, until), '');
+  });
+
+  // The A27 on 24 Dec: works that run for months and shut the road one weekend in January read
+  // "Geen hinder · buiten werktijden", with that weekend nowhere in the list.
+  it('nextClosure finds the coming closure of a measure that runs but is open right now', () => {
+    const x = item([['2026-10-05T04:00:00Z', '2026-10-09T19:00:00Z', 'hinder'], ['2026-10-09T19:00:00Z', '2026-10-12T03:00:00Z', 'dicht']]);
+    assert.deepEqual(nextClosure(x, 'auto', MON, 30 * DAY), { from: ms('2026-10-09T19:00:00Z'), to: ms('2026-10-12T03:00:00Z') - 1 });
+    assert.equal(nextClosure(x, 'auto', MON, 2 * DAY), null, 'not within the days asked about');
+    assert.equal(nextClosure(x, 'auto', ms('2026-10-10T08:00:00Z'), 30 * DAY), null, 'shut already');
+    const cars = item([['2026-10-05T04:00:00Z', '2026-10-09T19:00:00Z', 'hinder'], ['2026-10-09T19:00:00Z', '2026-10-12T03:00:00Z', 'dicht', ['bicycle']]]);
+    assert.equal(nextClosure(cars, 'auto', MON, 30 * DAY), null, 'not for cars');
+  });
 });

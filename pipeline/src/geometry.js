@@ -248,9 +248,16 @@ function metersToLine(p, line) {
  */
 export function metersApart(a, b) {
   const [as, bs] = [linesOf(a), linesOf(b)];
+  // Not Math.min(...): a line can have more points than a call takes arguments.
   const nearest = (/** @type {[number, number][][]} */ from, /** @type {[number, number][][]} */ to) =>
-    Math.min(...from.flat().flatMap((p) => to.map((line) => metersToLine(p, line))));
+    from.flat().reduce((min, p) => to.reduce((m, line) => Math.min(m, metersToLine(p, line)), min), Infinity);
   return Math.min(nearest(as, bs), nearest(bs, as));
+}
+
+/** The length of a line in metres. @param {[number, number][]} line */
+export function metersLong(line) {
+  const point = (/** @type {[number, number]} */ c) => /** @type {Geometry} */ ({ type: 'Point', coordinates: c });
+  return line.slice(1).reduce((sum, c, i) => sum + metersApart(point(line[i]), point(c)), 0);
 }
 
 /**
@@ -272,4 +279,32 @@ export function bboxOf(geometry) {
   else if (geometry.type === 'LineString') geometry.coordinates.forEach(visit);
   else geometry.coordinates.forEach((part) => part.forEach(visit));
   return [w, s, e, n];
+}
+
+/** One point is looked at for every this many metres of a line. */
+const STEP_M = 100;
+
+/** A point every STEP_M along a line; the line itself when it is shorter. @param {[number, number][]} line @returns {[number, number][]} */
+function pointsAlong(line) {
+  /** @type {[number, number][]} */
+  const points = [];
+  let next = STEP_M / 2;
+  for (let i = 1; i < line.length; i++) {
+    const [[x, y], [x2, y2]] = [line[i - 1], line[i]];
+    const length = metersToLine(line[i], [line[i - 1]]);
+    for (; next <= length; next += STEP_M) points.push([x + ((x2 - x) * next) / length, y + ((y2 - y) * next) / length]);
+    next -= length;
+  }
+  return points.length > 0 ? points : [line[0]];
+}
+
+/**
+ * How much of `a` runs within `nearM` of `b`: in metres, and as a share of `a`.
+ * @param {Geometry} a @param {Geometry} b @param {number} nearM
+ */
+export function runsAlong(a, b, nearM) {
+  const points = linesOf(a).flatMap(pointsAlong);
+  const lines = linesOf(b);
+  const near = points.filter((p) => lines.some((line) => metersToLine(p, line) <= nearM)).length;
+  return { metres: near * STEP_M, share: near / points.length };
 }

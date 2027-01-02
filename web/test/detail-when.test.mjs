@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { uiDetail } from './helpers/src.mjs';
+import { listItem, uiDetail } from './helpers/src.mjs';
 
 const NOW = Date.parse('2026-09-28T10:00:00Z');
 const AT = Date.parse('2026-10-21T10:00:00Z'); // wo 21 okt 12:00
@@ -78,5 +78,24 @@ describe('detail at a chosen moment', () => {
   it('a tlTo ends the rows with "werktijden nog niet bekend"', () => {
     const html = render({ at: NOW, detail: { ...detail, tlTo: '2026-10-29T16:00:00Z' } });
     assert.match(html, /Na do 29 okt 17:00: werktijden nog niet bekend/);
+  });
+});
+
+// Hart van Brabantlaan, Tilburg, with 5 January picked on the map (25 December 2026): "Evenement niet de
+// hele tijd; tijden in het detail · niet de hele tijd; tijden in het detail", and the same inside the detail.
+describe('a picked day, and the working times are not loaded', () => {
+  const day = { from: Date.parse('2026-10-21T22:00:00Z'), to: Date.parse('2026-10-22T22:00:00Z') - 1 };
+  const HINT = /niet de hele tijd; tijden in het detail/g;
+  const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  it('the row says it once, beside the dates of the works', () => {
+    const row = text(listItem.renderListItem(listItem.modelFromProps(props), NOW, { window: day }));
+    assert.equal(row.match(HINT)?.length, 1, row);
+    assert.match(row, /tot en met do 29 okt/);
+  });
+
+  it('the detail does not point at itself', () => {
+    assert.doesNotMatch(text(render({ window: day, detail: null, loading: true })), HINT);
+    assert.doesNotMatch(text(render({ window: day, detail: null, error: true })), HINT);
   });
 });

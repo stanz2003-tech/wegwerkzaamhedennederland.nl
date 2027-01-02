@@ -6,12 +6,12 @@ description: Antwoorden over de kaart: wat werkzaamheden, afsluiting, omleiding 
 heading: Veelgestelde vragen
 kicker: Uitleg
 lead: Hoe de kaart werkt, wat de begrippen betekenen en wat je kunt verwachten van de gegevens. Staat je vraag er niet bij? Kijk op de contactpagina.
-updated: 2026-11-09
+updated: 2027-01-02
 ---
 
 ## Wat telt als een wegwerkzaamheid op deze kaart?
 
-Alles wat een wegbeheerder als werkzaamheid heeft aangemeld in Melvin, het landelijke meldsysteem van de Nederlandse wegbeheerders. Dat loopt van groot onderhoud aan een snelweg tot het vervangen van een riool in een woonstraat. Meestal gaat het om asfaltonderhoud, werk aan bruggen en viaducten, kabels en leidingen, herinrichting van straten en het plaatsen of vervangen van verkeerslichten en geleiderails. Ook evenementen met verkeersmaatregelen (een wielerronde, een kermis, een marathon) staan op de kaart, in een eigen kleur.
+Alles wat een wegbeheerder als werkzaamheid heeft aangemeld in Melvin, het landelijke meldsysteem van de Nederlandse wegbeheerders. Dat loopt van groot onderhoud aan een snelweg tot het vervangen van een riool in een woonstraat. Meestal gaat het om asfaltonderhoud, werk aan bruggen en viaducten, kabels en leidingen, herinrichting van straten en het plaatsen of vervangen van verkeerslichten en geleiderails. Ook evenementen met verkeersmaatregelen (een wielerronde, een kermis, een marathon) staan op de kaart.
 
 ## Waarom staat een werkzaamheid die ik heb gezien niet op de kaart?
 
@@ -31,7 +31,7 @@ Ja. Druk op de kaart op **Route plannen** en vul in waar je vertrekt en waar je 
 
 ## Wat is het verschil tussen "werkzaamheden" en een "afsluiting"?
 
-Bij **werkzaamheden** kun je meestal wel doorrijden, maar met hinder: een of meer rijstroken zijn dicht, de rijstroken zijn smaller, er geldt een lagere maximumsnelheid of het verkeer wordt over de andere rijbaan geleid. Bij een **afsluiting** is de weg, de rijbaan, de op- of afrit of de tunnelbuis helemaal dicht en moet je omrijden. Op de kaart zijn afsluitingen rood-wit gestreept, werkzaamheden oranje. Een grote afsluiting heeft bijna altijd een omleiding.
+Bij **werkzaamheden** kun je meestal wel doorrijden, maar met hinder: een of meer rijstroken zijn dicht, de rijstroken zijn smaller, er geldt een lagere maximumsnelheid of het verkeer wordt over de andere rijbaan geleid. Bij een **afsluiting** is de weg, de rijbaan, de op- of afrit of de tunnelbuis helemaal dicht en moet je omrijden. Op de kaart zijn afsluitingen rood-wit gestreept; werk waarbij je kunt doorrijden is geel. Een grote afsluiting heeft bijna altijd een omleiding.
 
 ## Wat betekent "omleiding"?
 
@@ -39,7 +39,7 @@ Een omleiding is de route die de wegbeheerder adviseert zolang een weg of afrit 
 
 ## Wat betekenen de hindercategorieën A tot en met E?
 
-Wegbeheerders geven in Melvin bij elke werkzaamheid een **hindercategorie** op, van A (zeer veel hinder) tot E (nauwelijks hinder). De categorie zegt iets over de verwachte extra reistijd en het aantal weggebruikers dat er last van heeft. Grofweg: bij categorie A en B gaat het om afsluitingen van drukke wegen met een verwachte vertraging van tientallen minuten en lange omleidingen; bij C is de hinder merkbaar maar beperkt; bij D en E merk je er weinig van, bijvoorbeeld een afgezette parkeerstrook of een fietspad dat tijdelijk verlegd is. De exacte grenzen bepaalt de wegbeheerder. Op de wegpagina's staat de categorie bij elke melding, zodat je de grote klappers eruit kunt pikken. Hoe de categorie zich verhoudt tot het oordeel "weg dicht" of "doorrijden mogelijk", lees je in [zo lees je een melding](/uitleg/meldingen-lezen/).
+Wegbeheerders geven in Melvin bij elke werkzaamheid een **hindercategorie** op, van A (zeer veel hinder) tot E (nauwelijks hinder). De categorie zegt iets over de verwachte extra reistijd en het aantal weggebruikers dat er last van heeft. Grofweg: bij categorie A en B gaat het om afsluitingen van drukke wegen met een verwachte vertraging van tientallen minuten en lange omleidingen; bij C is de hinder merkbaar maar beperkt; bij D en E merk je er weinig van, bijvoorbeeld een afgezette parkeerstrook of een fietspad dat tijdelijk verlegd is. De exacte grenzen bepaalt de wegbeheerder. Op de kaart staat de categorie bij de melding als de wegbeheerder hem invulde. Hoe de categorie zich verhoudt tot het oordeel "weg dicht" of "doorrijden mogelijk", lees je in [zo lees je een melding](/uitleg/meldingen-lezen/).
 
 ## Wat betekenen de gele borden met letters of cijfers langs de weg?
 
@@ -83,7 +83,7 @@ Nog niet. Wegwerk stuurt geen notificaties of e-mails. Wat je wel kunt doen: de 
 
 ## Wat betekenen de kleuren en de rode en gele wegnummers?
 
-De kleuren op de kaart staan voor de soort melding: oranje voor werkzaamheden, rood-wit gestreept voor afsluitingen, donkerrood voor files, paarsrood voor incidenten, blauwgroen voor brugopeningen en paars voor evenementen. De wegnummers volgen de Nederlandse bebording: een **rode badge met witte letters** is een A-weg (autosnelweg, rijksweg), een **gele badge met zwarte letters** is een N-weg. Zo herken je in de lijst in één blik om wat voor weg het gaat.
+De kleur op de kaart zegt of je erdoor kunt: **rood** is dicht, **oranje** is dicht in één richting, **geel** is doorrijden met hinder, **groen** is geen hinder en **grijs** betekent dat de gevolgen onduidelijk zijn of dat de maatregel niet voor jou geldt. Een brug die open is voor de scheepvaart is dus rood. Alleen files (donkerrood) en incidenten (paarsrood) hebben een eigen kleur. De wegnummers volgen de Nederlandse bebording: een **rode badge met witte letters** is een A-weg (autosnelweg, rijksweg), een **gele badge met zwarte letters** is een N-weg. Zo herken je in de lijst in één blik om wat voor weg het gaat.
 
 ## Wat is het verschil tussen een A-weg en een N-weg?
 

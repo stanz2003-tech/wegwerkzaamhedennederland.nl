@@ -1,6 +1,7 @@
 /**
  * "Kan ik woensdag 30 september over de A2?" — the block under the hero of a road / gemeente /
- * woonplaats page: the vehicle mode, the answer card for the chosen moment, "Wanneer?" with a
+ * woonplaats page: the vehicle mode, the answer card for the chosen moment, the coming days in at
+ * most four lines (ui/agenda-block.ts), "Wanneer?" with a
  * 14-day strip (ui/forecast-strip.ts; a day filters the list to that day) and the date control
  * (ui/date-pick.ts): a date alone or a day part is a window, only "Precies tijdstip" a moment.
  *
@@ -13,10 +14,12 @@ import { PAGE_STRIP_DAYS, relativeDayLabel, selectAtMoment, selectInWindow, type
 import { horizonMs } from '../data/horizon';
 import { dayWindow, localDateKey, windowFromNow, type DayPart } from '../data/time';
 import type { VehicleMode } from '../data/verdict';
+import { agendaHtml } from './agenda-block';
 import { announce } from './announce';
 import { releaseForecastSlot } from './forecast-slot';
 import { answerAnnouncement, renderAnswerCard, type AnswerCardModel } from './answer-card';
 import { mountDatePick, pickHintKind, whenHint, type DatePick } from './date-pick';
+import { entityCard } from './entity-card';
 import { mountForecastStrip, type StripChoice } from './forecast-strip';
 import { fmtDay, fmtDayTime } from './format';
 import { mountModeSelect } from './mode-select';
@@ -135,6 +138,7 @@ export function mountForecastBlock(root: HTMLElement, opts: ForecastBlockOptions
   root.classList.add('forecast');
   root.innerHTML = `<div class="forecast__mode" data-fc-mode></div>
     <div class="forecast__answer" data-fc-answer></div>
+    <div class="agenda" data-fc-agenda></div>
     <div class="forecast__when">
       <p class="when__label forecast__label" id="fc-when-label">Wanneer?</p>
       <div class="forecast__strip" data-fc-strip></div>
@@ -145,11 +149,12 @@ export function mountForecastBlock(root: HTMLElement, opts: ForecastBlockOptions
   releaseForecastSlot(root);
   const modeEl = root.querySelector<HTMLElement>('[data-fc-mode]');
   const answerEl = root.querySelector<HTMLElement>('[data-fc-answer]');
+  const agendaEl = root.querySelector<HTMLElement>('[data-fc-agenda]');
   const stripEl = root.querySelector<HTMLElement>('[data-fc-strip]');
   const dateEl = root.querySelector<HTMLElement>('[data-fc-date]');
   const hintEl = root.querySelector<HTMLElement>('#fc-hint');
   const horizonEl = root.querySelector<HTMLElement>('#fc-horizon');
-  if (!modeEl || !answerEl || !stripEl || !dateEl || !hintEl || !horizonEl) throw new Error('forecast markup ontbreekt');
+  if (!modeEl || !answerEl || !agendaEl || !stripEl || !dateEl || !hintEl || !horizonEl) throw new Error('forecast markup ontbreekt');
 
   const state = (): ForecastState => {
     const now = nowFn();
@@ -170,21 +175,24 @@ export function mountForecastBlock(root: HTMLElement, opts: ForecastBlockOptions
   const renderAnswer = (): void => {
     const now = nowFn();
     const answer = answerFor(items, mode, whenOf(selection, now), opts.subject, now, horizonMs());
-    card = {
-      road: opts.subject.kind === 'road' ? opts.subject.name : null,
-      roadType: opts.roadType ?? null,
-      subject: opts.subject.kind === 'gemeente' ? `de gemeente ${opts.subject.name}` : opts.subject.name,
-      ...(opts.bridge ? { bridge: opts.bridge } : {}),
-      whenLabel: whenLabelOf(selection, now),
-      questionWhen: questionWhenOf(selection, now),
-      backToNow: selection.kind !== 'all',
+    card = entityCard({
+      subject: opts.subject,
+      roadType: opts.roadType,
+      bridge: opts.bridge,
       mode,
       answer,
       total: items.length,
-      exit: false,
-      ...(opts.dataAsOf ? { dataAsOf: opts.dataAsOf } : {}),
-    };
+      isNow: selection.kind === 'all',
+      whenLabel: whenLabelOf(selection, now),
+      questionWhen: questionWhenOf(selection, now),
+      dataAsOf: opts.dataAsOf,
+    });
     answerEl.innerHTML = renderAnswerCard(card);
+  };
+
+  /** The coming days: about the road or place itself, whatever day is picked. */
+  const renderAgenda = (): void => {
+    agendaEl.innerHTML = agendaHtml({ items, mode, subject: opts.subject, now: nowFn(), horizonMs: horizonMs(), crossing: opts.bridge });
   };
 
   /** The strip radio that is on: "Nu", a day, the day of a part, or none for a date outside it. */
@@ -233,6 +241,7 @@ export function mountForecastBlock(root: HTMLElement, opts: ForecastBlockOptions
   mountModeSelect(modeEl, mode, (m) => {
     mode = m;
     rebuild();
+    renderAgenda();
     emit();
   });
 
@@ -266,12 +275,14 @@ export function mountForecastBlock(root: HTMLElement, opts: ForecastBlockOptions
     strip.focusChecked();
   });
 
+  renderAgenda();
   renderAll();
   return {
     root,
     setItems(next) {
       items = next;
       rebuild();
+      renderAgenda();
       renderAll();
     },
     getState: state,

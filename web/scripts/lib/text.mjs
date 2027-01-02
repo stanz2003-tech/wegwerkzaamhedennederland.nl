@@ -1,7 +1,7 @@
 /**
- * Dutch copy for the generated entity pages: labels, intros, FAQs, titles and descriptions.
- * Everything here is built from the static facts we actually have (names, gemeente, provincie,
- * road/water) — no live counts, no promises we cannot keep.
+ * Dutch copy for the generated entity pages: labels, intros, titles and descriptions. Built from
+ * the static facts we actually have (names, gemeente, provincie, road/water) and, in a description,
+ * the closures that still hold a week from now — no live counts, no promises we cannot keep.
  */
 
 import { escapeHtml } from './render.mjs';
@@ -53,39 +53,6 @@ export function joinDutch(items) {
   const list = items.filter(Boolean);
   if (list.length <= 1) return list.join('');
   return `${list.slice(0, -1).join(', ')} en ${list[list.length - 1]}`;
-}
-
-/** Most publishers one answer names; the others become "en nog N andere". */
-const AUTHORITIES_SHOWN = 5;
-
-/**
- * Who reported the meldingen of a page, from its snapshot (`authorities`, entity-snapshot.ts), as
- * one HTML sentence: "Op ma 9 nov 14:12 kwamen de 9 meldingen op de N201 van Provincie
- * Noord-Holland (7), Gemeente Haarlemmermeer (1) en Gemeente Zandvoort (1)." Null without
- * publishers, so the caller falls back to its general text. Until 2026-11-09 every N-road and place
- * page answered this question with the same sentence; this answer is the page's own data, stamped
- * with its moment because the page script does not refresh it.
- * @param {readonly { name: string, count: number }[] | null | undefined} authorities
- * @param {string} where   "op de N201", "in Ossenisse", "in de gemeente Hulst" (plain text)
- * @param {string} asOf    "ma 9 nov 14:12"
- * @param {number | null} [count]  the page's own count (the stamp above the list); meldingen without
- *   a publisher then still add up to it ("en 1 zonder opgegeven bron")
- */
-export function authoritySentence(authorities, where, asOf, count = null) {
-  const list = Array.isArray(authorities) ? authorities.filter((a) => a && typeof a.name === 'string' && a.name.trim() && a.count > 0) : [];
-  if (list.length === 0) return null;
-  const at = asOf ? `Op ${escapeHtml(asOf)} ` : '';
-  const here = escapeHtml(where);
-  const reported = list.reduce((sum, a) => sum + a.count, 0);
-  const unnamed = Number.isFinite(count) && count > reported ? count - reported : 0;
-  const total = reported + unnamed;
-  if (total === 1) return `${at ? `${at}was er` : 'Er was'} één melding ${here}, aangemeld door ${escapeHtml(list[0].name)}.`;
-  const named = list.slice(0, AUTHORITIES_SHOWN).map((a) => `${escapeHtml(a.name)} (${a.count})`);
-  const rest = list.length - named.length;
-  if (rest > 0) named.push(`nog ${rest} andere`);
-  if (unnamed > 0) named.push(`${unnamed} zonder opgegeven bron`);
-  const from = list.length === 1 && unnamed === 0 ? escapeHtml(list[0].name) : joinDutch(named);
-  return at ? `${at}kwamen de ${total} meldingen ${here} van ${from}.` : `De ${total} meldingen ${here} kwamen van ${from}.`;
 }
 
 /** Meta descriptions: Google shows ~155–160 characters. */
@@ -284,7 +251,7 @@ function roadTypeSentence(road, type, hasRoute) {
         : `De ${road} is een autosnelweg (rijksweg), bijna overal in beheer bij Rijkswaterstaat; groot onderhoud wordt meestal 's nachts of in het weekend uitgevoerd en ruim vooraf aangemeld.`;
     case 'N':
       // With a route sentence this was the same sentence on all ~550 N-road pages ("De weg is een
-      // N-weg: …"); who manages the road is answered from the data in the FAQ (roadFaq).
+      // N-weg: …"); who reported a melding stands in its own row.
       if (hasRoute) return '';
       return `De ${road} is een N-weg: meestal een provinciale weg, bij de lagere nummers vaak een rijksweg van Rijkswaterstaat.`;
     case 'S':
@@ -297,12 +264,10 @@ function roadTypeSentence(road, type, hasRoute) {
 }
 
 /**
- * Pre-rendered intro paragraph (HTML) for a road page. How fresh the data is stands in the stamp
- * above the list; saying it again here made the same sentence part of ~600 road pages.
- * `summary`: the page's own numbers (melding-facts.mjs summaryHtml), in place of the general
- * "Op deze pagina zie je …" paragraph that every road page had (2026-12-21).
+ * "Over de A27" (HTML): where the road runs and whose it is. What the page shows and how fresh it
+ * is stands above, with the data; said here it was the same sentence on ~600 road pages.
  */
-export function roadIntro(entry, summary = '') {
+export function roadIntro(entry) {
   const { road, type, names } = entry;
   const { segments, eCodes, local } = analyseRoadNames(names);
   const parts = [];
@@ -313,12 +278,7 @@ export function roadIntro(entry, summary = '') {
   if (local.length === 1) parts.push(`Een deel van de weg staat ook bekend als ${local[0]}.`);
   else if (local.length > 1) parts.push(`Delen van de weg staan ook bekend als ${joinDutch(local.slice(0, 6))}.`);
   if (eCodes.length) parts.push(`De weg maakt deel uit van de Europese ${eCodes.length > 1 ? 'routes' : 'route'} ${joinDutch(eCodes)}.`);
-  const first = `<p>${escapeHtml(parts.join(' '))}</p>`;
-  if (summary) return first + summary;
-  const second =
-    `<p>Op deze pagina zie je alle werkzaamheden, afsluitingen, omleidingen en evenementen met verkeersmaatregelen op de ${escapeHtml(road)} ` +
-    `die nu gelden of binnen 30 dagen beginnen, plus de files van dit moment, uit de open data van het Nationaal Dataportaal Wegverkeer (NDW).</p>`;
-  return first + second;
+  return `<p>${escapeHtml(parts.join(' '))}</p>`;
 }
 
 export function roadRouteShort(entry) {
@@ -334,6 +294,35 @@ export function roadRouteShort(entry) {
  * the data is.
  */
 export const FRESHNESS = 'Elk kwartier bijgewerkt.';
+
+/**
+ * What a page without data has to say about its closures (src/data/lasting.ts `LastingClosures`).
+ * @type {{ named: readonly { name: string, when: string, tail?: string }[], others: number, through: string }}
+ */
+export const NO_CLOSURES = Object.freeze({ named: Object.freeze([]), others: 0, through: '' });
+
+/**
+ * A question answered with the closures that still hold a week from now (src/data/lasting.ts): "Is
+ * de A27 dicht? Afgesloten: Merwedebrug–Nieuwendijk (vr 15 – ma 18 jan) en t/m 22 jan nog 8 plekken.
+ * Elk kwartier bijgewerkt." Google shows it for days, so it holds dates and never "vandaag"; the
+ * others are counted up to a day, because most have yet to start. '' without a closure to name, or
+ * when not even one fits: the caller then has a text that is always true. "Verder in één richting"
+ * (`tail`) goes before a second closure does, and the last sentence before either.
+ * @param {string} question
+ * @param {typeof NO_CLOSURES} closures
+ * @param {[one: string, many: string]} noun   what the others are counted in: "plek", "plekken"
+ */
+export function closuresDescription(question, { named, others, through }, [one, many]) {
+  const answer = (count, hasTails) => {
+    const shown = named.slice(0, count).map((c) => `${c.name} (${hasTails && c.tail ? `${c.when}, ${c.tail}` : c.when})`);
+    const rest = others + named.length - count;
+    return `${question} Afgesloten: ${joinDutch(rest > 0 ? [...shown, `t/m ${through} nog ${rest} ${rest === 1 ? one : many}`] : shown)}.`;
+  };
+  const answers = named.map((_, i) => ({ whole: answer(i + 1, true), bare: answer(i + 1, false) })).reverse();
+  const fresh = ({ whole, bare }) => [`${whole} ${FRESHNESS}`, ...(whole === bare ? [] : [whole, `${bare} ${FRESHNESS}`])];
+  // Rather a closure without the last sentence than that sentence without a closure.
+  return [...answers.flatMap(fresh), ...answers.map((a) => a.bare)].find((v) => v.length <= DESCRIPTION_MAX) ?? '';
+}
 
 /**
  * Motorway pages ask the question people type: "A28 afgesloten? Werkzaamheden vandaag en dit
@@ -352,15 +341,10 @@ export function roadTitle(entry) {
 }
 
 /**
- * With the build's answer for today (snapshot.mjs, the question block's first answer) the
- * description gives the answer itself, the number of meldingen and the moment of the data: "Is de
- * A28 vandaag dicht? Ja. Rijbaan dicht bij Assen-Noord (…). 27 meldingen nu en de komende 30
- * dagen. Stand ma 23 nov 05:41." Google shows it for days, so the stamp is never left out; when
- * the answer is too long to fit with it, the fixed text.
- * @param {{ road: string, type?: string }} entry
- * @param {{ todayAnswer?: string, count?: number | null, asOf?: string } | null} [live]
+ * @param {{ road: string, names: string[] }} entry
+ * @param {typeof NO_CLOSURES} [closures]   the lasting ones (closuresDescription)
  */
-export function roadDescription(entry, live = null) {
+export function roadDescription(entry, closures = NO_CLOSURES) {
   const ask = `Is de ${entry.road} dicht?`;
   const what = `Afsluitingen en werkzaamheden op de ${entry.road}`;
   const route = roadRouteShort(entry);
@@ -369,61 +353,7 @@ export function roadDescription(entry, live = null) {
     `${ask} ${what}${route}: vandaag, dit weekend en de komende 30 dagen. ${FRESHNESS}`,
     `${ask} ${what}: vandaag, dit weekend en de komende 30 dagen, plus de files. ${FRESHNESS}`,
   ];
-  const answer = String(live?.todayAnswer ?? '').trim();
-  const asOf = String(live?.asOf ?? '').trim();
-  if (entry.type !== 'A' || !answer || !asOf) return fitText(fixed);
-  const n = live.count;
-  const meldingen = Number.isFinite(n) && n > 0 ? (n === 1 ? '1 melding' : `${n.toLocaleString('nl-NL')} meldingen`) : '';
-  const stamp = ` Stand ${asOf}.`;
-  const today = `Is de ${entry.road} vandaag dicht? ${answer}`;
-  const variants = meldingen
-    ? [`${today} ${meldingen} nu en de komende 30 dagen.${stamp}`, `${today} ${meldingen} in 30 dagen.${stamp}`, `${today}${stamp}`]
-    : [`${today}${stamp}`];
-  const withData = variants.map((v) => v.replace(/\s+/g, ' ').trim()).find((v) => v.length <= DESCRIPTION_MAX);
-  return withData ?? fitText(fixed);
-}
-
-/**
- * The questions that differ per road type. "Is de A2 dit weekend dicht?" and "how fresh" are
- * answered with data above the FAQ (the question block and the stamp), not with template text.
- * With a snapshot that names publishers, "who" is answered from the data: who reported the
- * meldingen on this road (authoritySentence); without one, the general text per road type.
- * @param {{ road: string, type: string }} entry
- * @param {{ authorities?: readonly { name: string, count: number }[], asOf?: string } | null} [data]
- */
-export function roadFaq(entry, data = null) {
-  const { road, type } = entry;
-  const r = escapeHtml(road);
-  const fromData = authoritySentence(data?.authorities, `op de ${road}`, data?.asOf ?? '', data?.count ?? null);
-  const announce = type === 'A'
-    ? `Rijkswaterstaat meldt afsluitingen op de ${r} doorgaans één tot twee weken vooraf aan`
-    : `Wegbeheerders melden afsluitingen op de ${r} meestal minstens een week vooraf aan`;
-  let authority;
-  switch (type) {
-    case 'A':
-      authority = `De ${r} is een rijksweg, bijna overal in beheer bij Rijkswaterstaat. Vragen of meldingen over de weg zelf kun je kwijt bij de gratis Landelijke Informatielijn 0800-8002 of via rijkswaterstaat.nl. Werk dat door een andere partij is aangemeld, bijvoorbeeld bij een aansluiting, staat met die partij als bron in de lijst.`;
-      break;
-    case 'N':
-      authority = `N-wegen zijn meestal in beheer bij de provincie; een aantal N-wegen met een laag nummer is rijksweg en valt onder Rijkswaterstaat. Bij elke melding in het overzicht staat welke wegbeheerder haar heeft ingevoerd; daar kun je ook terecht met vragen over de uitvoering.`;
-      break;
-    case 'S':
-      authority = `Stadsroutes (s-wegen) zijn in beheer bij de gemeente. Bij elke melding staat de gemeente of aannemer die haar heeft ingevoerd; meldingen over de weg zelf doe je via de website of app van de gemeente.`;
-      break;
-    default:
-      authority = `Bij elke melding in het overzicht staat welke wegbeheerder haar heeft ingevoerd: Rijkswaterstaat, een provincie of een gemeente. Daar kun je ook terecht met vragen over de uitvoering.`;
-  }
-  return [
-    {
-      q: `Hoe ver vooruit staan afsluitingen op de ${road}?`,
-      a: `${announce}; hierboven staan ze zodra dat is gebeurd. Alle afsluitingen van dit weekend in heel Nederland vind je op de pagina <a href="/dit-weekend/">dit weekend</a>.`,
-    },
-    fromData
-      ? {
-          q: `Wie heeft het werk op de ${road} aangemeld?`,
-          a: `${fromData}${type === 'A' ? ' Over de weg zelf: de gratis Landelijke Informatielijn van Rijkswaterstaat, 0800-8002.' : ''}`,
-        }
-      : { q: `Wie is de wegbeheerder van de ${road}?`, a: authority },
-  ];
+  return closuresDescription(ask, closures, ['plek', 'plekken']) || fitText(fixed);
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -483,14 +413,22 @@ function placeQuestionDescription(wheres) {
   ]);
 }
 
-export function placeDescription(place, kind, { sameNameKern = false } = {}) {
+/** The place as the description names it, the fullest form first. */
+function placeWheres(place, kind, sameNameKern) {
   const label = placeLabel(place.naam);
   const inProv = (where) => (place.prov ? [`${where} (${place.prov})`, where] : [where]);
-  if (kind === 'gemeente') return placeQuestionDescription(inProv(sameNameKern ? label : `de gemeente ${label}`));
-  if (place.naam === place.gemeente) return placeQuestionDescription(inProv(`de woonplaats ${label}`));
+  if (kind === 'gemeente') return inProv(sameNameKern ? label : `de gemeente ${label}`);
+  if (place.naam === place.gemeente) return inProv(`de woonplaats ${label}`);
   // The gemeente stays in every variant: it tells apart the 70 woonplaats names that occur twice.
   const gem = `gemeente ${place.gemeente}`;
-  return placeQuestionDescription(place.prov ? [`${label} (${gem}, ${place.prov})`, `${label} (${gem})`] : [`${label} (${gem})`]);
+  return place.prov ? [`${label} (${gem}, ${place.prov})`, `${label} (${gem})`] : [`${label} (${gem})`];
+}
+
+/** `closures`: the lasting ones of the page (closuresDescription). */
+export function placeDescription(place, kind, { sameNameKern = false, closures = NO_CLOSURES } = {}) {
+  const wheres = placeWheres(place, kind, sameNameKern);
+  // Without "nu": some of them have yet to start.
+  return closuresDescription(`Welke wegen zijn dicht in ${wheres[wheres.length - 1]}?`, closures, ['weg', 'wegen']) || placeQuestionDescription(wheres);
 }
 
 export function placeHeading(place, kind) {
@@ -508,12 +446,11 @@ export function mapHref(lon, lat, zoom) {
 }
 
 /**
- * Pre-rendered intro of a place page: where it lies and, for a gemeente, its places. How the
+ * "Over de gemeente Zwolle" (HTML): where it lies and, for a gemeente, its places. How the
  * meldingen get here (Melvin, NDW) is told once, in /uitleg/waar-komt-de-data-vandaan/; on every
- * place page it was ~60 identical words. `summary` (melding-facts.mjs summaryHtml) replaces the
- * general "Op deze pagina zie je …" sentence with the page's own numbers (2026-12-21).
+ * place page it was ~60 identical words.
  */
-export function placeIntro(place, kind, woonplaatsen, summary = '') {
+export function placeIntro(place, kind, woonplaatsen) {
   const naam = escapeHtml(place.naam);
   const prov = escapeHtml(place.prov ?? '');
   const alias = placeAlias(place.naam);
@@ -534,15 +471,12 @@ export function placeIntro(place, kind, woonplaatsen, summary = '') {
         : joinDutch(shown);
       parts.push(
         hasOwnName
-          ? `Naast ${naam} zelf ${names.length === 1 ? 'hoort' : 'horen'} volgens de Basisregistratie Adressen en Gebouwen ${escapeHtml(list)} bij de gemeente; elke plaats heeft hieronder een eigen pagina.`
-          : `Tot de gemeente ${names.length === 1 ? 'hoort' : 'horen'} volgens de Basisregistratie Adressen en Gebouwen ${escapeHtml(list)}; elke plaats heeft hieronder een eigen pagina.`,
+          ? `Naast ${naam} zelf ${names.length === 1 ? 'hoort' : 'horen'} ${escapeHtml(list)} bij de gemeente; elke plaats heeft hieronder een eigen pagina.`
+          : `Tot de gemeente ${names.length === 1 ? 'hoort' : 'horen'} ${escapeHtml(list)}; elke plaats heeft hieronder een eigen pagina.`,
       );
     } else if (hasOwnName) {
-      parts.push(`De gemeente telt volgens de Basisregistratie Adressen en Gebouwen één woonplaats: ${naam} zelf.`);
+      parts.push(`De gemeente telt één woonplaats: ${naam} zelf.`);
     }
-    if (!summary) parts.push(
-      `Op deze pagina zie je alle wegwerkzaamheden, afsluitingen, omleidingen en evenementen met verkeersmaatregelen binnen de gemeente die nu gelden of binnen 30 dagen beginnen: op rijkswegen (Rijkswaterstaat), provinciale wegen (provincie ${prov}) en op de straten van de gemeente zelf.`,
-    );
   } else {
     const sameName = place.naam === place.gemeente;
     parts.push(
@@ -550,40 +484,8 @@ export function placeIntro(place, kind, woonplaatsen, summary = '') {
         ? `${naam}${aka} is een woonplaats in de gelijknamige gemeente, in de provincie ${prov}.`
         : `${naam}${aka} is een woonplaats in de gemeente ${escapeHtml(place.gemeente)}, in de provincie ${prov}.`,
     );
-    if (!summary) parts.push(
-      `Op deze pagina zie je alle wegwerkzaamheden, afsluitingen, omleidingen en evenementen met verkeersmaatregelen in ${naam} die nu gelden of binnen 30 dagen beginnen.`,
-    );
   }
-  return `<p>${parts.join(' ')}</p>${summary}`;
-}
-
-/**
- * Questions about a place that the data above them does not answer. Why something may be missing
- * from the map is answered once, on /veelgestelde-vragen/. With a snapshot that names publishers,
- * "who" is answered from the data (authoritySentence); without one, the general text.
- * @param {{ authorities?: readonly { name: string, count: number }[], asOf?: string } | null} [data]
- */
-export function placeFaq(place, kind, data = null) {
-  const gemeente = escapeHtml(kind === 'gemeente' ? place.naam : place.gemeente);
-  const prov = escapeHtml(place.prov ?? '');
-  // Plain text: the template escapes `q` itself (`{{q}}`), `a` is HTML (`{{{a}}}`). An escaped name
-  // in `q` showed as "&#39;s-Hertogenbosch" on the gemeente page with the most visitors.
-  const here = kind === 'gemeente' ? `in de gemeente ${place.naam}` : `in ${place.naam}`;
-  const fromData = authoritySentence(data?.authorities, here, data?.asOf ?? '', data?.count ?? null);
-  if (fromData) {
-    return [
-      {
-        q: `Wie heeft het werk ${here} aangemeld?`,
-        a: fromData,
-      },
-    ];
-  }
-  return [
-    {
-      q: `Wie voert de werkzaamheden ${here} uit en waar kan ik terecht met vragen?`,
-      a: `Bij elke melding staat de wegbeheerder die haar heeft aangemeld: de gemeente ${gemeente} voor straten binnen de bebouwde kom, de provincie ${prov} voor provinciale N-wegen en Rijkswaterstaat voor rijkswegen. Vragen over planning, bereikbaarheid of overlast stel je aan die wegbeheerder; de gemeente heeft daarvoor meestal een meldpunt openbare ruimte op haar website.`,
-    },
-  ];
+  return `<p>${parts.join(' ')}</p>`;
 }
 
 /* ------------------------------------------------------------------------------------------ */

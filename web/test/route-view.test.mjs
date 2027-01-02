@@ -35,6 +35,19 @@ describe('routeSelection', () => {
     assert.equal(sel.pending, null);
   });
 
+  // 23 September 2026, 23:30, a trip for tomorrow over the A29: the card left the bridge that was open
+  // at that moment out, the list and the map showed it. A live melding without an end is about today.
+  it('leaves what is going on now out of a trip that starts tomorrow, like the card', () => {
+    const night = Date.parse('2026-10-11T21:50:00Z');
+    const open = item('open', [[5.005, LAT], [5.01, LAT]], { cat: 'brug', start: '2026-10-11T21:45Z' });
+    const listed = (at) => {
+      const asked = { mode: 'auto', when: { kind: 'moment', at: Date.parse(at) }, now: night };
+      return routeSelection(assessRoute(FAST, [open], new Map(), asked), [open], asked.when, night).base.map((f) => f.properties.id);
+    };
+    assert.deepEqual(listed('2026-10-11T22:10:00Z'), [], 'ten past midnight');
+    assert.deepEqual(listed('2026-10-11T21:55:00Z'), ['open'], 'five to twelve');
+  });
+
   it('keeps the map key stable within a minute', () => {
     const route = assessRoute(FAST, [], new Map(), q);
     const a = routeSelection(route, [], { kind: 'moment', at: NOW }, NOW).key;

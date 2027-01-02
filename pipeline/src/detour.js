@@ -10,10 +10,14 @@
  * `signedRerouting`, Melvin does not, so the flag is not a criterion.
  */
 
-import { inNl, roundCoord } from './geometry.js';
+import { inNl, metersApart, metersLong, roundCoord } from './geometry.js';
 import { vehicleGroupsOf } from './impact.js';
 
 export const DETOUR_MAX_POINTS = 12;
+/** A shorter route leads nobody around anything: the spot of a sign, or a slip of the hand that drew it. */
+const MIN_DETOUR_M = 100;
+/** A point of the route this close to the closed road lies on it. */
+const ON_THE_ROAD_M = 15;
 
 /**
  * @typedef {{ type: string, detourLine?: [number, number][], vehicles?: string[] }} ReroutingRecord
@@ -38,6 +42,18 @@ export function detourRoutesOf(recs) {
     const veh = vehicleGroupsOf(r.vehicles ?? []);
     return veh.length === 0 || veh.includes('car') ? [{ line }] : [{ line, veh }];
   });
+}
+
+/**
+ * Whether a route leads anywhere. On 2026-12-25 82 of the 2,478 routes were shorter than 100 metres and
+ * 36 ran over the closed road itself; the site offered them as "Omleiding in Google Maps".
+ * @param {[number, number][]} line
+ * @param {import('./geometry.js').Geometry} [closedRoad]   absent when the road itself is open: the way
+ *   past a closed exit runs over it
+ */
+export function leadsAround(line, closedRoad) {
+  if (metersLong(line) < MIN_DETOUR_M) return false;
+  return !closedRoad || line.some((c) => metersApart({ type: 'Point', coordinates: c }, closedRoad) > ON_THE_ROAD_M);
 }
 
 /**

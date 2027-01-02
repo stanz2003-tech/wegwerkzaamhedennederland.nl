@@ -192,3 +192,35 @@ describe('list row times from the chosen moment or day (vooruit-3, taal-3, taal-
     assert.ok(html.includes('<span class="sr-only">Afsluiting</span>'));
   });
 });
+
+// 2 January 2027: the 17 rows of /files/ said "einde niet opgegeven", and none what had happened there.
+describe('the row of a queue or an accident', () => {
+  const NIGHT = Date.parse('2027-01-02T04:30:00Z');
+  const live = (props) =>
+    renderListItem(modelFromProps({ id: 'l1', cat: 'incident', sub: 'accident', sev: 2, title: 'A10 · Ring Oost', road: 'A10', roadType: 'A', start: '2027-01-02T03:55:00Z', src: 'RWS', imp: 'hinder', ...props }), NIGHT);
+  const facts = (html) => /item__facts[^>]*>(.*?)<\/span><\/span>/s.exec(html)[1].replace(/<[^>]+>/g, '');
+
+  it('says what it is and since when', () => {
+    assert.equal(facts(live({})), 'ongeval · sinds 04:55');
+    assert.equal(facts(live({ sub: 'brokenDownVehicle', start: '2027-01-01T21:10:00Z' })), 'voertuig met pech · sinds vr 1 jan 22:10', 'the day too when it was not today');
+    assert.equal(facts(live({ sub: undefined })), 'incident · sinds 04:55');
+  });
+
+  // On a phone the time was cut off: "stilstaand voertuig · sinds 30 dec…".
+  it('wraps, and a screen reader hears once what it is', () => {
+    const html = live({});
+    assert.match(html, /class="item__facts item__facts--wrap"/);
+    assert.doesNotMatch(html, /sr-only/);
+    assert.match(live({ cat: 'file', sub: 'stationaryTraffic' }), /<span class="sr-only">Stilstaand verkeer<\/span>/, 'a queue does not name its kind');
+    assert.match(live({ end: '2027-01-02T06:00:00Z' }), /<span class="sr-only">Ongeval<\/span>/, 'nor does one with an end');
+  });
+
+  it('a queue says since when, before its length and delay', () => {
+    assert.match(facts(live({ cat: 'file', sub: 'stationaryTraffic', queueLengthM: 3200 })), /^sinds 04:55/);
+  });
+
+  it('an end that is published stays, and works without one are as they were', () => {
+    assert.equal(facts(live({ end: '2027-01-02T06:00:00Z' })), 'tot za 2 jan 07:00');
+    assert.equal(facts(live({ cat: 'werk', sub: 'maintenanceWork' })), 'einde niet opgegeven');
+  });
+});

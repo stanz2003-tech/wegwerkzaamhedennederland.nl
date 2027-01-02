@@ -372,7 +372,8 @@ export function detourLineFromNode(node) {
 function singleLocation(node) {
   /** @type {Location} */
   const loc = { kind: 'alertc' };
-  const posList = text(descend(node, 'gmlLineString', 'posList'));
+  // All of it: cut off at the length of a text the last point of a long detour lay 60 km away.
+  const posList = descend(node, 'gmlLineString', 'posList')?.t.trim();
   if (posList) {
     const line = parsePosList(posList);
     if (line.length >= 2) {

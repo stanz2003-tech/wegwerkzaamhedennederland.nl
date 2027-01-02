@@ -137,7 +137,14 @@ export function checkNotes(chk: readonly ConsistencyCheck[] | undefined, veh: re
 /** The checks behind a verdict that is lighter than what the road authority filed. */
 const LIGHTER: ReadonlySet<ConsistencyCheck['c']> = new Set(['correctie', 'langs-werk', 'langs-werk-project']);
 
-/** Only the notes a reader has to see wherever the verdict stands: we say less than the road authority did. */
-export function lighterNotes(chk: readonly ConsistencyCheck[] | undefined, veh: readonly Vehicle[] | null | undefined): CheckNote[] {
-  return checkNotes((chk ?? []).filter((c) => LIGHTER.has(c.c)), veh);
+/**
+ * Why we say less than the road authority did, in the words of an opened row: a reader who saw the
+ * closure elsewhere has to find that here as well. Null when the verdict is not lighter than what was
+ * filed. A correction says itself what is open and what is shut.
+ */
+export function lighterReason(chk: readonly ConsistencyCheck[] | undefined): string | null {
+  const check = chk?.find((c) => LIGHTER.has(c.c));
+  if (!check) return null;
+  if (check.c === 'correctie') return check.q ?? null;
+  return 'Rijkswaterstaat meldt een rijbaan als afgesloten, maar leidt het verkeer erlangs. Een nacht of een weekend kan de weg wel dicht zijn.';
 }

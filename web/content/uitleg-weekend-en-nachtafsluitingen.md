@@ -7,7 +7,7 @@ heading: Weekend- en nachtafsluitingen
 kicker: Uitleg
 lead: Het meeste werk aan Nederlandse snelwegen gebeurt als jij slaapt of vrij bent. Dat scheelt files in de spits, maar betekent wel dat je vrijdagavond, zaterdag of na tienen 's avonds vaker voor een afgesloten weg staat. Zo werkt het, en zo kijk je vooruit.
 published: 2026-10-25
-updated: 2026-10-25
+updated: 2027-01-02
 ---
 
 ## Waarom 's nachts en in het weekend?
@@ -36,7 +36,7 @@ Wegwerk toont alles wat nu bezig is of binnen dertig dagen begint. Op de pagina 
 
 **Een bepaalde dag of tijd.** Kies bij **Wanneer?** een datum en, als je wilt, een tijd. De kaart en de lijst geven dan het oordeel voor dát moment. Werk dat alleen 's nachts geldt, telt om drie uur 's middags niet mee, maar om elf uur 's avonds wel — als de wegbeheerder de werktijden heeft gepubliceerd.
 
-**Je eigen weg.** Op elke wegpagina, bijvoorbeeld [de A2](/weg/a2/) of [de A27](/weg/a27/), staat een strook met de komende dagen. Elke dag krijgt het zwaarste oordeel van die dag, dus ook een nachtafsluiting kleurt die dag. Zijn de werktijden bekend, dan staan de uren erbij.
+**Je eigen weg.** Op elke wegpagina, bijvoorbeeld [de A2](/weg/a2/) of [de A27](/weg/a27/), staat onder het antwoord wat er vandaag, morgen, dit weekend en later dichtgaat, met de uren erbij als die bekend zijn. De strook daaronder geeft elke dag het zwaarste oordeel van die dag, dus ook een nachtafsluiting kleurt die dag. Het balkje in elk vakje verdeelt de dag in nacht, ochtend, middag en avond, zodat je ziet of het alleen om de nacht gaat.
 
 **Vandaag.** De pagina [vandaag](/vandaag/) laat zien wat er vandaag nog gaat gebeuren, ook wat pas vanavond begint.
 

@@ -36,6 +36,34 @@ const fieldsOf = (r) => r;
 const group = (rows) => groupSeries(rows, levelOf, fieldsOf);
 const ids = (rows) => rows.map((r) => r.id).sort();
 
+describe('groupSeries: the sections of one closure on a numbered road', () => {
+  const section = (id, title, extra = {}) => ({ id, road: 'A27', title: `A27 · ${title}`, start: '2027-01-15T20:00:00Z', end: '2027-01-18T04:00:00Z', dir: 'negative', level: 'rijbaan', pos: [5, 51.8], ...extra });
+
+  it('folds the same road, dates, verdict and direction', () => {
+    const groups = group([section('a', 'Noordeloos → Gorinchem'), section('b', 'Gorinchem → Werkendam', { pos: [4.9, 51.6] })]);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].kind, 'sections');
+    assert.equal(groupToggleLabel(groups[0], (m) => m), 'Alle 2 wegvakken');
+    assert.equal(listGroup.groupNote(groups[0]), '2 wegvakken');
+  });
+
+  it('keeps apart what differs in direction, verdict, begin or end, and what gives no direction', () => {
+    const a = section('a', 'Noordeloos → Gorinchem');
+    for (const other of [{ dir: 'positive' }, { level: 'dicht' }, { start: '2027-01-15T21:00:00Z' }, { end: '2027-01-18T05:00:00Z' }, { road: 'A2' }, { dir: undefined }]) {
+      assert.equal(group([a, section('b', 'Gorinchem → Werkendam', other)]).length, 2, JSON.stringify(other));
+    }
+    assert.equal(group([section('a', 'x', { dir: undefined }), section('b', 'y', { dir: undefined })]).length, 2);
+  });
+
+  it('only closures: two lane closures or two ramps are two pieces of news', () => {
+    assert.equal(group([section('a', 'x', { level: 'hinder' }), section('b', 'y', { level: 'hinder' })]).length, 2);
+  });
+
+  it('streets without a number are never folded this way', () => {
+    assert.equal(group([section('a', 'x', { road: null, title: 'Dorpsstraat' }), section('b', 'y', { road: null, title: 'Kerkstraat' })]).length, 2);
+  });
+});
+
 describe('groupSeries: a nightly series becomes one row', () => {
   it('folds four nights of the same stretch, direction, verdict and clock window', () => {
     const rows = [night('ma', 28), night('di', 29), night('wo', 30)];
@@ -96,6 +124,43 @@ describe('groupSeries: safety', () => {
     const base = { road: 'A27', title: 'A27 vanuit Breda', start: '2026-10-12T18:00:00Z', end: '2026-11-20T04:00:00Z', level: 'rijbaan', pos: [4.9, 51.7] };
     const rows = [{ ...base, id: 'n', to: 'Utrecht' }, { ...base, id: 's', to: 'Breda', pos: [4.901, 51.701] }];
     assert.equal(group(rows).filter((g) => g.kind !== 'single').length, 0);
+  });
+
+  // N370, 11 and 12 January 2027: "Oprit dicht … 2 nachten", while on the second night it is the
+  // exit that is shut and the entrance is open (24 Dec 2026).
+  it('never folds an entrance with an exit: the row would call an open one shut', () => {
+    const entrance = { level: 'hinder', sub: 'entrySlipRoadClosed' };
+    assert.equal(group([night('a', 28, entrance), night('b', 29, { ...entrance, sub: 'exitSlipRoadClosed' })]).length, 2);
+    assert.equal(group([night('a', 28, entrance), night('b', 29, { ...entrance, sub: 'laneClosures' })]).length, 2);
+    assert.equal(group([night('a', 28, entrance), night('b', 29, entrance)]).length, 1);
+    // Another word for the same pill is no other news.
+    assert.equal(group([night('a', 28, { level: 'hinder', sub: 'laneClosures' }), night('b', 29, { level: 'hinder', sub: 'roadworks' })]).length, 1);
+    const part = { road: null, title: 'Dorpsstraat', start: '2026-09-20T06:00:00Z', end: '2026-10-09T15:00:00Z', level: 'hinder', pos: [5, 52] };
+    assert.equal(group([{ ...part, id: 'x', sub: 'entrySlipRoadClosed' }, { ...part, id: 'y', sub: 'exitSlipRoadClosed' }]).length, 2);
+  });
+
+  // Vredebestlaan, Poeldijk (24 Dec 2026): "tot vr 25 dec 16:00 · 2 delen van deze straat", while
+  // the other part stays shut until 31 March.
+  it('the part that is shut longest speaks for a street in parts', () => {
+    const part = { road: null, title: 'Vredebestlaan, Poeldijk', start: '2026-08-24T06:00:00Z', end: '2027-03-31T14:00:00Z', level: 'dicht', pos: [4.2, 52] };
+    const rows = [{ ...part, id: 'overdag', until: 1 }, { ...part, id: 'steeds', until: 3 }, { ...part, id: 'nachts', until: 2 }];
+    const [g, ...others] = groupSeries(rows, levelOf, fieldsOf, (r) => ({ from: 0, until: r.until }));
+    assert.equal(others.length, 0);
+    assert.equal(g.lead.id, 'steeds');
+    assert.deepEqual(g.members.map((r) => r.id), ['overdag', 'steeds', 'nachts'], 'the order stays');
+    assert.equal(groupSeries(rows, levelOf, fieldsOf, () => ({ from: 0, until: 5 }))[0].lead.id, 'overdag', 'all the same: the first');
+    const series = [night('a', 28), night('b', 29)];
+    assert.equal(groupSeries(series, levelOf, fieldsOf, (r) => ({ from: 0, until: r.id === 'b' ? 2 : 1 }))[0].lead.id, 'a', 'a series lists its nights from the first on');
+  });
+
+  // Maartensheem, Hillegom (25 December 2026): one row with the dates of the part that shuts longest,
+  // while another part shuts a week earlier.
+  it('parts that shut in different weeks are two rows, each with its own dates', () => {
+    const part = { road: null, title: 'Maartensheem, Hillegom', start: '2027-01-04T06:00:00Z', end: '2027-03-31T14:00:00Z', level: 'dicht', pos: [4.6, 52.3] };
+    const rows = [{ ...part, id: 'a' }, { ...part, id: 'b' }, { ...part, id: 'c' }];
+    const from = { a: '2027-01-11T06:00:00Z', b: '2027-01-18T06:00:00Z', c: '2027-01-11T08:00:00Z' };
+    const groups = groupSeries(rows, levelOf, fieldsOf, (r) => ({ from: Date.parse(from[r.id]), until: 9e12 }));
+    assert.deepEqual(groups.map((g) => g.members.map((r) => r.id)), [['a', 'c'], ['b']]);
   });
 
   it('two blocks on the same day are not a series', () => {

@@ -1,0 +1,107 @@
+/* entity-rows.css — rows that open in place on the road, place, street and bridge pages
+   (ui/entity-row.ts, ui/row-facts.ts) and the lines behind a button (ui/entity-lines.ts).
+   A closed row looks like every other row; what it holds costs no room until someone asks. */
+
+.item-row { border-bottom: 1px solid var(--border); }
+.item-row:last-child { border-bottom: 0; }
+.item-row > .item { border-bottom: 0; cursor: pointer; list-style: none; }
+.item-row > .item::-webkit-details-marker { display: none; }
+
+/* On a page the second line may wrap; in the narrow list beside the map it keeps to one line. */
+.item-row > .item .item__facts { white-space: normal; overflow: visible; }
+
+/* Down: opens here. The links of the list pages keep their arrow to the right. */
+.item-row > .item .item__chevron {
+  margin-top: 6px;
+  opacity: 1;
+  transform: rotate(135deg);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.item-row[open] > .item .item__chevron { margin-top: 12px; transform: rotate(-45deg); }
+.item-row[open] > .item { background: var(--surface-2); }
+.item-row[open] > .item::before { opacity: 1; }
+
+/* The title gets a line of its own under the pill when there is no room for a street beside it: a
+   pill and a road sign on a small phone, or in a folded group, left "Spijkenisserbrug" 14px. At
+   5.5rem 11 of the 65 titles of Rotterdam were cut short on a phone, at 8rem two. */
+.item-row > .item .item__where { flex-wrap: wrap; }
+.item-row > .item .item__title { flex: 1 1 8rem; }
+
+/* Open: the whole title, and sooner on that line of its own. */
+.item-row[open] > .item .item__title {
+  flex-basis: 11rem;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  overflow: visible;
+}
+
+/* The facts, on the same ground as their row: one block, not a new card. */
+.item-row__more {
+  display: grid;
+  gap: var(--s-3);
+  padding: 0 var(--s-4) var(--s-4);
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--border);
+}
+
+.item-facts {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.item-facts > div {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  gap: var(--s-2);
+}
+
+.item-facts dt { color: var(--text-2); }
+.item-facts dd { margin: 0; color: var(--text); overflow-wrap: break-word; }
+
+.item-row__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+}
+
+.item-row__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A folded group ("4 delen") inside its opened row: its members in a frame of their own. */
+.item-row__more > .item-group__more { margin: 0 calc(-1 * var(--s-2)) 0 calc(-1 * var(--s-3)); }
+.item-row__more > .item-group__more > .item-group__toggle { padding-left: var(--s-3); }
+.item-row__more .item-group__members { background: var(--surface); }
+
+/* ------------------------------------------------------------------ the rest, one line each */
+/* What the script turns into "Toon nog 21 afsluitingen": in the HTML the same words open the
+   lines, so every closed street is on the page without a script too. */
+.entity-list__rest { display: grid; gap: var(--s-2); justify-items: start; }
+.entity-list__rest > summary { cursor: pointer; list-style: none; }
+.entity-list__rest > summary::-webkit-details-marker { display: none; }
+
+.entity-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.entity-lines li { padding: 6px 0; }
+.entity-lines li + li { border-top: 1px solid var(--border); }
+.entity-lines a { color: var(--text); font-weight: 600; text-underline-offset: 3px; }

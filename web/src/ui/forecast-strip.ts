@@ -1,7 +1,7 @@
 /**
  * The 14-day strip of a road or place page as one radio group: "Nu" plus a button per day
- * (ui/strip-model.ts says what each one shows). Desktop: two rows of seven under "Deze week" /
- * "Volgende week". Phone: one row that scrolls sideways from "vandaag", with the picked day
+ * (ui/strip-model.ts says what each one shows). Desktop: two rows of seven, each under its own
+ * heading. Phone: one row that scrolls sideways from "vandaag", with the picked day
  * scrolled into view and a fade at the right edge as the cue that there is more.
  *
  * The buttons are built once; an update only changes classes, aria attributes, styles and span
@@ -31,7 +31,6 @@ function dayButton(i: number): string {
       <span class="forecast__day-name"></span>
       <span class="forecast__day-verdict"></span>
       <span class="forecast__day-parts" aria-hidden="true">${parts}</span>
-      <span class="forecast__day-line"></span>
     </button>`;
 }
 
@@ -40,20 +39,16 @@ export function mountForecastStrip(root: HTMLElement, days: number, labelledBy: 
   for (let w = 0; w * WEEK_LENGTH < days; w++) {
     const buttons: string[] = [];
     for (let i = w * WEEK_LENGTH; i < Math.min(days, (w + 1) * WEEK_LENGTH); i++) buttons.push(dayButton(i));
-    weeks.push(`<p class="forecast__week" aria-hidden="true">${w === 0 ? 'Deze week' : 'Volgende week'}</p><div class="forecast__row">${buttons.join('')}</div>`);
+    weeks.push(`<p class="forecast__week" aria-hidden="true">${w === 0 ? 'Komende 7 dagen' : 'De 7 dagen daarna'}</p><div class="forecast__row">${buttons.join('')}</div>`);
   }
-  // The strip first, the "Elke dag, de hele dag" lines after it: on a phone those lines pushed the
-  // strip — the answer to "which day can I go" — below the fold on busy roads like the A27.
   root.innerHTML = `<div class="forecast__pick" role="radiogroup" aria-labelledby="${esc(labelledBy)}" data-fc-group>
       <button type="button" class="datepick__chip forecast__now" role="radio" aria-checked="true" tabindex="0" data-fc-now>Nu</button>
       <div class="forecast__scroller" data-fc-scroller>${weeks.join('')}</div>
-    </div>
-    <ul class="forecast__constants" data-fc-constants hidden></ul>`;
-  const constantsEl = root.querySelector<HTMLElement>('[data-fc-constants]');
+    </div>`;
   const group = root.querySelector<HTMLElement>('[data-fc-group]');
   const scroller = root.querySelector<HTMLElement>('[data-fc-scroller]');
   const nowBtn = root.querySelector<HTMLButtonElement>('[data-fc-now]');
-  if (!constantsEl || !group || !scroller || !nowBtn) throw new Error('strook-markup ontbreekt');
+  if (!group || !scroller || !nowBtn) throw new Error('strook-markup ontbreekt');
   const dayBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-fc-day]'));
   const radios = [nowBtn, ...dayBtns];
   let checked: StripChoice | undefined = null;
@@ -74,12 +69,6 @@ export function mountForecastStrip(root: HTMLElement, days: number, labelledBy: 
   const update = (model: StripModel, next: StripChoice | undefined): void => {
     const changed = next !== checked;
     checked = next;
-    const lines = model.constantLines.map((l) => `<li><span class="forecast__swatch" aria-hidden="true"></span>${esc(l)}</li>`);
-    if (model.moreConstants > 0) lines.push(`<li class="forecast__constants-more">en ${model.moreConstants} andere die elke dag de hele dag gelden (zie de lijst)</li>`);
-    constantsEl.hidden = lines.length === 0;
-    constantsEl.innerHTML = lines.join('');
-    constantsEl.style.setProperty('--edge-color', colour(model.constants[0]?.level ?? null));
-
     nowBtn.setAttribute('aria-checked', next === null ? 'true' : 'false');
     nowBtn.classList.toggle('is-on', next === null);
     dayBtns.forEach((btn, i) => {
@@ -87,18 +76,13 @@ export function mountForecastStrip(root: HTMLElement, days: number, labelledBy: 
       btn.hidden = !c;
       if (!c) return;
       const on = next === i;
-      btn.className = `forecast__day forecast__day--${c.level ?? 'leeg'}${on ? ' is-on' : ''}${c.edge ? ' has-edge' : ''}`;
+      btn.className = `forecast__day forecast__day--${c.level ?? 'leeg'}${on ? ' is-on' : ''}`;
       btn.setAttribute('aria-checked', on ? 'true' : 'false');
       btn.setAttribute('aria-label', c.aria);
       btn.style.setProperty('--vpill-color', colour(c.level));
-      btn.style.setProperty('--edge-color', colour(c.edge));
-      const [name, verdict, partsEl, line] = Array.from(btn.children) as HTMLElement[];
+      const [name, verdict, partsEl] = Array.from(btn.children) as HTMLElement[];
       if (name) name.textContent = c.name;
       if (verdict) verdict.textContent = c.headline;
-      if (line) {
-        line.textContent = c.line;
-        line.hidden = c.line === '';
-      }
       partsEl?.querySelectorAll<HTMLElement>('[data-fc-part]').forEach((el, p) => {
         const part = c.parts[p];
         el.className = `forecast__part forecast__part--${part?.worst ?? 'leeg'}${part && !part.ahead ? ' is-past' : ''}`;

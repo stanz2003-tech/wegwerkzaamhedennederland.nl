@@ -4,7 +4,7 @@
  * its arguments (unit-tested in web/test/route-view.test.mjs).
  */
 import type { BBox } from '../data/filter';
-import { liveAppliesAt, type When } from '../data/forecast';
+import { liveAppliesAt, liveAskedFrom, type When } from '../data/forecast';
 import { deviatingPoints, type LonLat } from '../data/route-match';
 import { besideNote, tripWhen, type AssessedRoute, type RoutePlan } from '../data/route-plan';
 import type { RouteOption } from '../data/routing';
@@ -50,9 +50,10 @@ export function routeSelection(route: AssessedRoute, items: readonly ItemFeature
   const window = trip.kind === 'window' ? { from: trip.from, to: trip.to } : { from: trip.at, to: trip.at };
   const position = new Map(route.on.map((m) => [m.id, m.fromM]));
   const byId = new Map(items.map((f) => [f.properties.id, f]));
+  const asked = liveAskedFrom(window.from, now);
   const base = route.on
     .map((m) => byId.get(m.id))
-    .filter((f): f is ItemFeature => f !== undefined && overlapsWindow(f.properties, window.from, window.to) && liveAppliesAt(f.properties, window.from, now));
+    .filter((f): f is ItemFeature => f !== undefined && overlapsWindow(f.properties, window.from, window.to) && liveAppliesAt(f.properties, asked, now));
   // Minutes, not milliseconds: "nu" moves on every render and must not re-upload the map each time.
   const key = `route:${optionKeyOf(route.option)}:${Math.floor(window.from / MINUTE)}:${Math.floor(window.to / MINUTE)}:${base.length}`;
   return {

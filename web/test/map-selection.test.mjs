@@ -68,7 +68,7 @@ describe('map selection (ui/map-selection.ts)', () => {
       if (day) return time.overlapsWindow(p, day.from, day.to) && forecast.liveAppliesAt(p, day.from, now);
       if (q.time === 'nu') return time.isActiveAt(p, now);
       const { from, to } = time.timeWindowRange(q.time, now);
-      return time.overlapsWindow(p, from, to);
+      return time.overlapsWindow(p, from, to) && forecast.liveAppliesAt(p, from, now);
     };
     const gepland = JSON.parse(readFileSync(new URL('../fixtures/data/werk-gepland.geojson', import.meta.url), 'utf8')).features;
     const all = [...items, ...gepland];
@@ -84,6 +84,17 @@ describe('map selection (ui/map-selection.ts)', () => {
       assert.deepEqual(got, want, JSON.stringify({ time: q.time, moment: q.moment, day: q.day, part: q.part }));
       assert.ok(all.every((f) => inTime(f.properties, q, NOW) === reference(f.properties, q, NOW)));
     }
+  });
+
+  // The list for "Morgen" had the bridges that were open at that moment, the answer above it did not.
+  it('"Morgen" and a picked day leave out what is only about this hour', () => {
+    const open = { id: 'b', cat: 'brug', sub: 'bridgeOpening', sev: 3, title: 'Brug', src: 'NDW', imp: 'dicht', start: '2026-09-23T09:55:00Z' };
+    const isIn = (q, now) => inTime(open, { ...DEFAULT_URL_STATE, ...q }, now);
+    assert.deepEqual(['nu', 'vandaag', 'morgen', 'weekend'].map((chip) => isIn({ time: chip }, NOW)), [true, true, false, false]);
+    const late = Date.parse('2026-09-23T21:30:00Z');
+    assert.equal(isIn({ day: '2026-09-24', part: null }, late), false, 'half an hour before that day');
+    assert.equal(isIn({ time: 'morgen' }, late), false);
+    assert.equal(isIn({ day: '2026-09-23', part: null }, late), true);
   });
 
   it('hands the map only what its layers paint with, and every property they read', () => {

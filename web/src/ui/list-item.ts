@@ -7,17 +7,21 @@
  *           when counts from the chosen moment or day when the reader looks ahead
  *           (data/time-phrase.ts)
  * The wegbeheerder is in the detail only; the category no longer repeats the pill in words.
+ * A row that opens in place (`disclosure`) keeps line 2 to the when: on a phone the rest ran off
+ * the end of the line, and its opened part says it in full (ui/row-facts.ts).
  */
 import type { ForecastItem } from '../data/forecast';
 import type { IndexItem } from '../data/index';
 import { midpointOf } from '../data/filter';
-import { MS, toMs } from '../data/time';
+import { withoutContact } from '../data/safe-text';
+import { MS, startOfDay, toMs } from '../data/time';
 import { closesLaterPhrase, phraseAt, phraseIn, runLeft } from '../data/time-phrase';
+import { itemPlaceName } from '../data/way-name';
 import type { Category, Hindrance, Impact, ItemDetail, ItemFeature, ItemProperties, RoadType, Vehicle } from '../data/types';
-import { cleanVehicles, hoursOutsideOf, isImpact, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
+import { PERIOD_HINT, cleanVehicles, hoursOutsideOf, isImpact, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
 import { roadBadge } from './badge';
 import { CATEGORY_META } from './categories';
-import { esc, kindLabel, statusLine, whenLabel } from './format';
+import { esc, fmtDayTimeYear, fmtTime, kindLabel, statusLine, whenLabel } from './format';
 import { renderVerdictPill } from './verdict-pill';
 
 export interface ListItemModel {
@@ -51,7 +55,7 @@ export function modelFromProps(p: ItemProperties): ListItemModel {
     cat: p.cat,
     sub: p.sub ?? null,
     sev: p.sev,
-    title: p.title,
+    title: withoutContact(p.title),
     road: p.road ?? null,
     roadType: p.roadType ?? null,
     gemeente: p.gemeente ?? null,
@@ -75,7 +79,7 @@ export function modelFromIndexItem(it: IndexItem): ListItemModel {
     cat: it.cat,
     sub: it.sub,
     sev: it.sev,
-    title: it.title,
+    title: withoutContact(it.title),
     road: it.road,
     roadType: it.roadType,
     gemeente: it.gemeente,
@@ -102,6 +106,8 @@ export function modelFromFeature(f: ItemFeature): ListItemModel {
 export interface ListItemOptions {
   /** Render as a link to this href instead of a button. */
   href?: string;
+  /** Render as the `<summary>` of a row that opens in place (ui/entity-row.ts). */
+  disclosure?: boolean;
   selected?: boolean;
   /** Stagger index for the entrance animation (only the first few get one). */
   index?: number;
@@ -134,6 +140,13 @@ export interface ListItemOptions {
   whenText?: string;
   /** A short extra on line 2 ("3 delen van deze straat"). */
   note?: string;
+  /** Length and delay of a queue, from the detail. */
+  queueM?: number;
+  delaySec?: number;
+  /** The place the page is about: no row repeats it, and a street without a number needs no icon. */
+  here?: string;
+  /** The road the page is about: its rows need no sign. */
+  onRoad?: string;
 }
 
 /** Place shown next to the section: woonplaats when it adds information beyond the title, else gemeente. */
@@ -165,6 +178,8 @@ export function listItemVerdict(m: ListItemModel, now: number, opts: ListItemOpt
     ...(opts.window ? { window: opts.window } : opts.judge ? { window: opts.judge } : { now: opts.at ?? now }),
     ...(opts.to ? { to: opts.to } : {}),
     ...(opts.both ? { both: true } : {}),
+    ...(opts.queueM !== undefined ? { queueM: opts.queueM } : {}),
+    ...(opts.delaySec !== undefined ? { delaySec: opts.delaySec } : {}),
   });
 }
 
@@ -198,19 +213,42 @@ function runAhead(m: ListItemModel, now: number, opts: ListItemOptions): { from:
   return runLeft(forecastItemOf(m, opts), at);
 }
 
+interface RowWhen {
+  text: string;
+  /** The moment the text is about. */
+  ref: number;
+  /** It names a closure to come. */
+  later?: boolean;
+  /** With the hours that the pill's detail is about. */
+  saysHours?: boolean;
+  /** It is since when a queue or an accident is there; of an accident also what it is. */
+  live?: boolean;
+}
+
+/**
+ * "ongeval · sinds 04:55": nobody publishes when a queue or an accident ends, so what it is and since
+ * when is the news. On 2 January 2027 the 17 rows of /files/ all said "einde niet opgegeven".
+ */
+function liveWhen(m: ListItemModel, now: number): string {
+  const start = toMs(m.start);
+  if ((m.cat !== 'file' && m.cat !== 'incident') || m.end || !(start <= now)) return '';
+  const since = `sinds ${start >= startOfDay(now) ? fmtTime(start) : fmtDayTimeYear(start, now)}`;
+  return m.cat === 'incident' ? `${kindLabel(m.cat, m.sub).toLowerCase()} · ${since}` : since;
+}
+
 /**
  * The row's "when" (vooruit-3, taal-3): with a day picked, the stretches of that day ("wo 30 sep
  * 20:00–05:00", "hele dag"); at a chosen moment, how long what applies then lasts ("tot za 3 okt
  * 10:00"); otherwise the clock-time label from now. Falls back to the span label from the chosen
- * moment when the phrase has nothing to say. `later`: it names a closure to come; `saysHours`: with
- * the hours the pill's detail is about.
+ * moment when the phrase has nothing to say.
  */
-function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions, verdict: Verdict): { text: string; ref: number; later?: boolean; saysHours?: boolean } {
+function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions, verdict: Verdict): RowWhen {
   const span = { start: m.start, end: m.end };
   const mode = opts.mode ?? 'auto';
   if (opts.window) {
     const text = opts.whenText ?? phraseIn(forecastItemOf(m, opts), mode, opts.window.from, opts.window.to);
-    return { text: text || whenLabel(span, opts.window.from), ref: opts.window.from };
+    // The pill already says that the times are in the detail; the dates of the works are then the news.
+    return { text: text && text !== PERIOD_HINT ? text : whenLabel(span, opts.window.from), ref: opts.window.from };
   }
   const at = opts.at ?? now;
   if (opts.whenText !== undefined) return { text: opts.whenText, ref: at };
@@ -220,8 +258,15 @@ function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions, verdict: 
   // The closure and its hours come first: they are what the reader is after.
   if (hours !== null && later.endsWith(hours)) return { text: `${later} · ${whenLabel(span, at)}`, ref: at, later: true, saysHours: true };
   if (later) return { text: `${whenLabel(span, at)}, ${later}`, ref: at, later: true };
+  const live = Math.abs(at - now) < SAME_MOMENT_MS ? liveWhen(m, now) : '';
+  if (live) return { text: live, ref: now, live: true };
   if (Math.abs(at - now) < SAME_MOMENT_MS) return { text: whenLabel(span, now), ref: now };
   return { text: phraseAt(forecastItemOf(m, opts), mode, at) || whenLabel(span, at), ref: at };
+}
+
+/** The row's "when" on its own, for the lines the build writes (ui/entity-lines.ts). */
+export function rowWhenText(m: ListItemModel, now: number, opts: ListItemOptions = {}): string {
+  return rowWhen(m, now, opts, listItemVerdict(m, now, opts)).text;
 }
 
 /**
@@ -241,42 +286,86 @@ function directionText(verdict: Verdict, opts: ListItemOptions): string | null {
   return (verdict.detail ?? '').includes(text) ? null : text;
 }
 
+function sameName(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/** "Brink" from "Brink, Deventer" on the page of Deventer; another kern keeps its name. */
+function withoutPlace(text: string, here: string | undefined): string {
+  const tail = here ? `, ${here.toLowerCase()}` : '';
+  return tail && text.toLowerCase().endsWith(tail) ? text.slice(0, -tail.length) : text;
+}
+
+/** The place next to the section; a page about a place or a road leaves out what tells nothing there. */
+function placeBeside(m: ListItemModel, opts: ListItemOptions): string | null {
+  if (opts.here) return m.woonplaats && !sameName(m.woonplaats, opts.here) ? m.woonplaats : null;
+  if (opts.onRoad) return opts.from && opts.to ? null : m.woonplaats;
+  return placeTag(m);
+}
+
+/**
+ * "Weena · Stadhoudersweg → Hofplein": a street without a number keeps its name, the card above the
+ * list calls it by that (Rotterdam, 25 December 2026). A numbered road has its sign.
+ */
+function stretchText(m: ListItemModel, opts: ListItemOptions, ends: string): string {
+  const street = m.road ? null : itemPlaceName(forecastItemOf(m, opts));
+  return street && !ends.toLowerCase().includes(street.toLowerCase()) ? `${street} · ${ends}` : ends;
+}
+
+/** "Lunetten → Nieuwegein · Houten": where the row is about, without what the page says already. */
+function whereText(m: ListItemModel, opts: ListItemOptions): string {
+  const section = opts.from && opts.to ? stretchText(m, opts, `${opts.from} → ${opts.to}`) : withoutPlace(sectionOf(m), opts.here);
+  const place = placeBeside(m, opts);
+  // A title that only said whom to call is empty, and one of "N206, Zoeterwoude" repeats the sign: then
+  // the place, else what kind of melding it is.
+  if (section === '' || (m.road && sameName(section, m.road))) return place ?? categoryName(m);
+  return place && !section.toLowerCase().includes(place.toLowerCase()) ? `${section} · ${place}` : section;
+}
+
+/** Line 2 after the when. A row that opens leaves it to its facts; a queue is its length and delay. */
+function extraHtml(m: ListItemModel, verdict: Verdict, when: RowWhen, opts: ListItemOptions): string[] {
+  const dir = opts.disclosure ? null : directionText(verdict, opts);
+  const detail = (opts.disclosure && m.cat !== 'file') || when.saysHours ? undefined : verdict.detail;
+  // "weg dicht vanaf za 23 jan · alleen voor fietsers" would make the closure one for cyclists only.
+  const now = when.later && verdict.level === 'nvt' ? 'nu ' : '';
+  return [
+    ...(dir ? [`<span>${esc(dir)}</span>`] : []),
+    ...(detail ? [`<span class="item__verdict-detail">${esc(now + detail)}</span>`] : []),
+    ...(opts.note ? [`<span class="item__note">${esc(opts.note)}</span>`] : []),
+  ];
+}
+
+/** The road sign of the row; '' where the page itself is that sign. */
+function signHtml(m: ListItemModel, opts: ListItemOptions): string {
+  if (m.road ? opts.onRoad && sameName(m.road, opts.onRoad) : opts.here) return '';
+  const sign = roadBadge(m.road, m.roadType, { size: 'sm', place: m.woonplaats ?? m.gemeente });
+  // In the panel the badge opens road mode; in a row that opens in place it is only the sign.
+  return m.road && !opts.disclosure ? `<span class="item__badge" data-road="${esc(m.road)}" title="Alleen de ${esc(m.road)} tonen">${sign}</span>` : sign;
+}
+
 export function renderListItem(m: ListItemModel, now: number, opts: ListItemOptions = {}): string {
   const meta = CATEGORY_META[m.cat];
   const span = { start: m.start, end: m.end };
   const verdict = listItemVerdict(m, now, opts);
   const when = rowWhen(m, now, opts, verdict);
   const status = statusLine(span, when.ref);
-
-  const where: string[] = [];
-  if (opts.from && opts.to) where.push(`${opts.from} → ${opts.to}`);
-  else where.push(sectionOf(m));
-  const place = placeTag(m);
-  if (place && !where.join(' ').toLowerCase().includes(place.toLowerCase())) where.push(place);
-  const whereText = where.join(' · ');
-
+  const where = whereText(m, opts);
   const sep = ' <span aria-hidden="true">·</span> ';
-  const line2: string[] = [`<span class="item__when item__when--${status.kind}">${esc(when.text)}</span>`];
-  const dir = directionText(verdict, opts);
-  if (dir) line2.push(`<span>${esc(dir)}</span>`);
-  // "weg dicht vanaf za 23 jan · alleen voor fietsers" would make the closure one for cyclists only.
-  const detail = when.later && verdict.level === 'nvt' && verdict.detail ? `nu ${verdict.detail}` : verdict.detail;
-  if (detail && !when.saysHours) line2.push(`<span class="item__verdict-detail">${esc(detail)}</span>`);
-  if (opts.note) line2.push(`<span class="item__note">${esc(opts.note)}</span>`);
+  const line2 = [`<span class="item__when item__when--${status.kind}">${esc(when.text)}</span>`, ...extraHtml(m, verdict, when, opts)];
   const cat = categoryName(m);
+  const spoken = when.live && m.cat === 'incident' ? '' : `<span class="sr-only">${esc(cat)}</span>`;
+  const wraps = when.later || when.live ? ' item__facts--wrap' : '';
 
-  const tag = opts.href ? 'a' : 'button';
+  const tag = opts.disclosure ? 'summary' : opts.href ? 'a' : 'button';
   // A row opens the details; it is not a toggle, so no aria-pressed ("schakelknop, niet
   // ingedrukt" on every row). The open row is marked current instead (toeg-13).
-  const attrs = opts.href ? `href="${esc(opts.href)}"` : `type="button"${opts.selected ? ' aria-current="true"' : ''}`;
+  const button = `type="button"${opts.selected ? ' aria-current="true"' : ''}`;
+  const attrs = opts.disclosure ? '' : opts.href ? `href="${esc(opts.href)}"` : button;
   const style = opts.index !== undefined && opts.index < 8 ? ` style="--i:${opts.index}"` : '';
-  const badge = m.road
-    ? `<span class="item__badge" data-road="${esc(m.road)}" title="Alleen de ${esc(m.road)} tonen">${roadBadge(m.road, m.roadType, { size: 'sm', place: m.woonplaats ?? m.gemeente })}</span>`
-    : roadBadge(null, m.roadType, { size: 'sm', place: m.woonplaats ?? m.gemeente });
   return `<${tag} class="item${opts.selected ? ' is-selected' : ''}" data-id="${esc(m.id)}" data-cat="${m.cat}" data-verdict="${verdict.level}" ${attrs}${style}>
     <span class="item__body">
-      <span class="item__where">${renderVerdictPill(verdict, { size: 'sm' })}${badge}<span class="item__title" title="${esc(whereText)}">${esc(whereText)}</span></span>
-      <span class="item__meta"><span class="item__cat" title="${esc(cat)}">${meta.icon}<span class="sr-only">${esc(cat)}</span></span><span class="item__facts${when.later ? ' item__facts--wrap' : ''}">${line2.join(sep)}</span></span>
+      <span class="item__where">${renderVerdictPill(verdict, { size: 'sm' })}${signHtml(m, opts)}<span class="item__title" title="${esc(where)}">${esc(where)}</span></span>
+      <span class="item__meta"><span class="item__cat" title="${esc(cat)}">${meta.icon}${spoken}</span><span class="item__facts${wraps}">${line2.join(sep)}</span></span>
     </span>
     <span class="item__chevron" aria-hidden="true"></span>
   </${tag}>`;

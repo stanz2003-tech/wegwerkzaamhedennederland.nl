@@ -58,6 +58,31 @@ export function pickHintKind(p: DatePick | null): 'nu' | 'day' | 'part' | 'momen
   return p.part ? 'part' : 'day';
 }
 
+/** What has ended is gone from the data: there is no answer about a day before today. */
+export function isPickable(date: string, now: number): boolean {
+  return isDateKey(date) && date >= localDateKey(now);
+}
+
+/**
+ * The field offers no day before today. Written only when it changes: Chrome builds the field anew when
+ * `min` is written, also with the day it has, and a date that is being typed is then gone.
+ */
+export function keepFirstDay(field: { min: string }, now: number): void {
+  const today = localDateKey(now);
+  if (field.min !== today) field.min = today;
+}
+
+/**
+ * What the value of the field means for the question: a day to answer about, an emptied field, or a day
+ * that is over, for which the field gets its old day back. Before the reader has `left` the field those
+ * two are only a stage: whoever types 01-02-2027 over another date passes 1 January and an empty value.
+ */
+export function fieldStep(value: string, date: string | null, now: number, left: boolean): 'take' | 'clear' | 'restore' | 'wait' {
+  if (isPickable(value, now)) return value === date ? 'wait' : 'take';
+  if (!left || (value === '' && date === null)) return 'wait';
+  return value === '' ? 'clear' : 'restore';
+}
+
 export interface DatePickOptions {
   /** BEM block of the host ("when" / "forecast"): the date row keeps its `<block>__date` styling. */
   block: string;
@@ -123,6 +148,7 @@ export function mountDatePick(root: HTMLElement, opts: DatePickOptions): DatePic
     clear.hidden = !has;
     partsEl.hidden = !has;
     timeEl.hidden = !has || chip !== 'tijd';
+    keepFirstDay(dateInput, Date.now());
     if (dateInput.value !== (date ?? '') && document.activeElement !== dateInput) dateInput.value = date ?? '';
     partsEl.querySelectorAll<HTMLButtonElement>('[data-dp-chip]').forEach((btn) => {
       const on = btn.dataset.dpChip === chip;
@@ -140,28 +166,30 @@ export function mountDatePick(root: HTMLElement, opts: DatePickOptions): DatePic
     opts.onPick(next);
   };
 
-  const applyDate = (): void => {
-    const v = dateInput.value;
-    if (isDateKey(v)) {
-      if (v === date) return;
-      date = v;
-      emit();
+  // Not by document.activeElement: Chrome reports a full day part while the page has the focus for a moment.
+  const applyDate = (left: boolean): void => {
+    const step = fieldStep(dateInput.value, date, Date.now(), left);
+    if (step === 'wait') return;
+    if (step === 'restore') {
+      // Not through render(): after Enter the reader is still in the field.
+      dateInput.value = date ?? '';
       return;
     }
-    // A half-typed date reports '' in every browser; only a cleared field resets the question.
-    if (v === '' && date !== null && document.activeElement !== dateInput) {
+    if (step === 'take') date = dateInput.value;
+    else {
       date = null;
       chip = 'hele';
       timeInput.value = '';
-      emit();
     }
+    emit();
   };
-  dateInput.addEventListener('change', applyDate);
-  dateInput.addEventListener('blur', applyDate);
+  dateInput.addEventListener('change', () => applyDate(false));
+  dateInput.addEventListener('blur', () => applyDate(true));
   dateInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      applyDate();
+      // Done with the field, unless the date is only half there.
+      applyDate(!dateInput.validity.badInput);
     }
   });
 

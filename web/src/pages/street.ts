@@ -17,14 +17,11 @@ import '../styles/pages.css';
 import '../styles/answer-bar.css';
 
 import { parseCoord } from '../data/entity';
-import { horizonMs } from '../data/horizon';
 import { onStreet } from '../data/street';
 import { readUrlState } from '../data/url-state';
 import { renderEntityNotice, renderEntitySkeleton } from '../ui/entity-list';
 import { releaseForecastSlot } from '../ui/forecast-slot';
 import { bodyAttr, bootPage, dataAsOfLabel, showListNotice, stampUpdated, startEntityList } from '../ui/page-boot';
-import { updateQuestionBlock } from '../ui/question-block';
-import { streetQuestions } from '../ui/road-questions';
 import { loadEntitySource, runEntityPage } from './entity-page';
 
 const DATA_NOTICE = 'De actuele meldingen konden niet worden geladen. Probeer het later nog eens of bekijk de kaart.';
@@ -57,8 +54,6 @@ async function main(): Promise<void> {
     return;
   }
 
-  updateQuestionBlock((now) => streetQuestions(source.items, street, named, now, horizonMs()), meta);
-
   const lon = parseCoord(bodyAttr('lon'), 3.2, 7.3);
   const lat = parseCoord(bodyAttr('lat'), 50.5, 53.7);
   const view = lon !== null && lat !== null ? { center: [lon, lat] as [number, number], zoom: STREET_ZOOM } : {};
@@ -67,6 +62,7 @@ async function main(): Promise<void> {
     subject: { kind: 'straat', name: street },
     // The card asks about the street the way it asks about a bridge: "Kan ik nu over <straat> in <plaats>?"
     bridge: `${named} in ${place}`,
+    place,
     url: readUrlState(),
     source,
     view,

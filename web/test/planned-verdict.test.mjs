@@ -145,8 +145,9 @@ describe('a planned measure is judged over its own run', () => {
   });
 
   it('the small map on the page paints the same verdict as the row', () => {
+    // The same function decides the stretch for both (ui/entity-row.ts), so neither can drift.
     const text = readFileSync(new URL('../src/pages/entity-page.ts', import.meta.url), 'utf8');
-    assert.match(text, /aheadWindow\(/);
+    assert.match(text, /judgedStretch\(it, now, questionOf\(state\)\)/);
   });
 });
 

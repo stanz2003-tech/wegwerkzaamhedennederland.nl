@@ -5,8 +5,8 @@
  * The items are those of the road's file (`roads/<slug>.json`) plus the meldingen without a road
  * number of the bridge's gemeente (`gemeenten/<slug>.json`), narrowed to what touches the bridge
  * by data/bridge-select.ts. Without the road file it falls back to the index points of that road
- * (+ live.geojson for real lines), as the road page does. The verdicts and the answer come from
- * the unchanged answer code: only the selection is the bridge's own.
+ * (+ live.geojson for real lines), as the road page does. The answer is made like that of a road;
+ * what is on the bridge and what beside it is the page's own question (data/crossing-closure.ts).
  */
 import { bridgeProfile, bridgeSubject, bridgeWithArticle, selectBridgeItems, type BridgeProfile } from '../data/bridge-select';
 import { haversineKm } from '../data/filter';
