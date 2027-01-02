@@ -2,7 +2,7 @@
  * Entry script for the seven list pages (template `web/templates/list.html`).
  *
  * `afsluitingen`, `files`, `vandaag` and `dit-weekend` are data-driven: they load the index
- * (plus live.geojson for the files page), filter by category and time window, and render the
+ * (plus live.geojson for what goes on now), filter by category and time window, and render the
  * result in batches. `wegen`, `plaatsen` and `bruggen` are fully pre-rendered by the generator;
  * there we only add a small state label next to the existing links ("rijbaan dicht gemeld",
  * "nu open") and never touch that markup itself.
@@ -18,17 +18,18 @@ import '../styles/entity-list.css';
 import '../styles/pages.css';
 import '../styles/list-filter.css';
 
-import { dedupeItems, roadKey } from '../data/entity';
+import { roadKey } from '../data/entity';
 import { normalizeText } from '../data/filter';
-import { indexItemFromRow, loadIndexAll, loadIndexProv, rowsToItems, type IndexItem } from '../data/index';
-import { isIndexRow, loadBridges, loadLive } from '../data/load';
+import { loadIndexAll, loadIndexProv, rowsToItems, type IndexItem } from '../data/index';
+import { liveDetails, rowsWithLive } from '../data/live-items';
+import { LIVE_WAIT_MS, loadBridges, loadLive, within } from '../data/load';
 import { toMs } from '../data/time';
-import { slugify, type BridgeEntry } from '../data/types';
+import { slugify, type BridgeEntry, type ItemDetail } from '../data/types';
 import type { VerdictLevel } from '../data/verdict';
 import { renderEntityList, renderEntityNotice, renderEntitySkeleton } from '../ui/entity-list';
-import { esc, fmtDayTime, formatCount, plural } from '../ui/format';
+import { esc, fmtDayTime } from '../ui/format';
 import { listView } from '../ui/list-sections';
-import type { DataList } from '../ui/list-summary';
+import { bridgesSummary, type DataList } from '../ui/list-summary';
 import { bodyAttr, bootPage, setEmptyVisible, setText, showListNotice, stampUpdated, startEntityList } from '../ui/page-boot';
 import { roadStateHtml, worstActiveByKey } from '../ui/road-state';
 import { FILTER_LABELS, mountListFilter } from './list-filter';
@@ -37,9 +38,9 @@ const DATA_NOTICE = 'De actuele meldingen konden niet worden geladen. Probeer he
 
 type PrerenderedList = 'wegen' | 'plaatsen' | 'bruggen';
 
-/** Whether a page needs live.geojson merged in (which items it shows: ui/list-sections.ts). */
+/** Whether a page shows what goes on now (which items it shows: ui/list-sections.ts). */
 interface ListConfig {
-  /** Merge live.geojson so files/incidents show up even if the index lags behind. */
+  /** Take the queues, accidents and open bridges from live.geojson: newer than the index, with their length. */
   live: boolean;
 }
 
@@ -63,7 +64,7 @@ const list = bodyAttr('list');
 const prov = bodyAttr('prov');
 const provCode = bodyAttr('provCode');
 const itemsEl = document.getElementById('list-items');
-if (itemsEl && isDataList(list)) startEntityList(itemsEl, (el) => renderEntitySkeleton(el, 5));
+if (itemsEl && isDataList(list)) startEntityList(itemsEl, (el) => renderEntitySkeleton(el, 7));
 
 const boot = bootPage();
 
@@ -73,68 +74,41 @@ if (groupsEl && isPrerenderedList(list)) mountListFilter(groupsEl, FILTER_LABELS
 
 /* ------------------------------ data-driven lists ----------------------------- */
 
-/** Live features that the index does not know yet, as index items (so they render identically). */
-async function liveExtras(known: ReadonlySet<string>): Promise<IndexItem[]> {
-  const features = await loadLive();
-  const extras: IndexItem[] = [];
-  for (const f of features) {
-    const p = f.properties;
-    if (known.has(p.id)) continue;
-    const row: unknown = [
-      p.id,
-      p.cat,
-      p.sub ?? null,
-      p.sev,
-      p.title,
-      p.road ?? null,
-      p.roadType ?? null,
-      p.gemeente ?? null,
-      p.woonplaats ?? null,
-      p.prov ?? null,
-      p.start,
-      p.end ?? null,
-      f.geometry.type === 'Point' ? (f.geometry.coordinates[0] ?? 0) : 0,
-      f.geometry.type === 'Point' ? (f.geometry.coordinates[1] ?? 0) : 0,
-      p.closed === true ? 1 : 0,
-      p.hind ?? null,
-      1,
-      // Contract v3 positions; `imp` is absent in v2 files and then read as `onbekend`.
-      p.imp ?? 'onbekend',
-      p.veh ?? null,
-      p.per ? 1 : 0,
-      p.spd ?? null,
-      p.lc ?? null,
-    ];
-    if (isIndexRow(row)) extras.push(indexItemFromRow(row));
+interface ListRows {
+  rows: IndexItem[];
+  /** The details that came with the live file: the length and the delay of a queue. */
+  details?: ReadonlyMap<string, ItemDetail>;
+}
+
+/** The rows with the queues, accidents and open bridges of now; as they are when those do not load. */
+async function withLiveRows(rows: IndexItem[]): Promise<ListRows> {
+  try {
+    const live = await within(loadLive(), LIVE_WAIT_MS);
+    if (!live) return { rows };
+    return { rows: rowsWithLive(rows, live, isInProvince), details: liveDetails(live) };
+  } catch (err) {
+    console.warn('[wegwerk] live.geojson niet geladen:', err instanceof Error ? err.message : String(err));
+    return { rows };
   }
-  return extras;
 }
 
 /** On a province page only that province's rows (its own file, or the whole index as fallback). */
-function inProvince(rows: IndexItem[]): IndexItem[] {
-  return prov ? rows.filter((it) => it.prov === prov) : rows;
+function isInProvince(it: IndexItem): boolean {
+  return !prov || it.prov === prov;
 }
 
 async function renderDataList(id: DataList): Promise<IndexItem[]> {
-  const cfg = CONFIG[id];
-  let rows: IndexItem[];
+  let fromIndex: IndexItem[];
   try {
     const index = await (prov ? loadIndexProv(provCode) : loadIndexAll());
-    rows = inProvince(rowsToItems(index.rows));
+    fromIndex = rowsToItems(index.rows).filter(isInProvince);
   } catch (err) {
     console.warn('[wegwerk] index niet geladen:', err instanceof Error ? err.message : String(err));
     showListNotice(itemsEl, DATA_NOTICE, renderEntityNotice);
     return [];
   }
 
-  if (cfg.live) {
-    try {
-      rows = dedupeItems([...rows, ...inProvince(await liveExtras(new Set(rows.map((r) => r.id))))]);
-    } catch (err) {
-      console.warn('[wegwerk] live.geojson niet geladen:', err instanceof Error ? err.message : String(err));
-    }
-  }
-
+  const { rows, details }: ListRows = CONFIG[id].live ? await withLiveRows(fromIndex) : { rows: fromIndex };
   const now = Date.now();
   const view = listView(id, rows, now);
   setText('list-summary', view.summary);
@@ -142,7 +116,7 @@ async function renderDataList(id: DataList): Promise<IndexItem[]> {
   setEmptyVisible('list-empty', view.counts.changes === 0 && view.counts.background === 0);
 
   if (itemsEl) {
-    renderEntityList(itemsEl, view.sections, now, { linkQuery: view.linkQuery });
+    renderEntityList(itemsEl, view.sections, now, { linkQuery: view.linkQuery, ...(details ? { details } : {}) });
     if (view.motorwayHtml) itemsEl.insertAdjacentHTML('afterbegin', view.motorwayHtml);
   }
   return rows;
@@ -234,12 +208,8 @@ async function decorateBridges(): Promise<void> {
     else if ((entry.openings?.length ?? 0) > 0) planned += 1;
     addSiblingLabel(a, bridgeLabel(entry, now));
   });
-  if (open > 0 || planned > 0) {
-    const parts: string[] = [];
-    if (open > 0) parts.push(`${plural(open, 'brug', 'bruggen')} nu open`);
-    if (planned > 0) parts.push(`${formatCount(planned)} met geplande openingen`);
-    setText('list-summary', parts.join(' · '));
-  }
+  const summary = bridgesSummary({ open, planned });
+  if (summary) setText('list-summary', summary);
 }
 
 async function renderPrerendered(id: PrerenderedList): Promise<void> {

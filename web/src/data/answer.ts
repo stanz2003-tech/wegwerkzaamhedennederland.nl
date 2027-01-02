@@ -17,7 +17,7 @@ import { compareByImpact } from './filter';
 import { liveAppliesAt, liveAskedFrom, selectWhen, type AnsweredItem, type ForecastItem, type When } from './forecast';
 import { lazy } from './lazy';
 import { toMs } from './time';
-import { PERIOD_HINT, VERDICT_META, VERDICT_SEVERITY, countLevels, isNotNamed, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
+import { VERDICT_META, VERDICT_SEVERITY, countLevels, isNotNamed, isPeriodHint, modeNoun, sideClosureLabel, type VehicleMode, type VerdictLevel } from './verdict';
 
 export interface AnswerSubject {
   /** `straat`: one street in one woonplaats (pages/street.ts); its name is the street's. */
@@ -122,7 +122,7 @@ function beyondHorizonNote(horizonMs: number): string {
  */
 export function specificLine(x: AnsweredItem, subject: AnswerSubject, headline = ''): string {
   const { label, detail } = x.verdict;
-  if (detail === PERIOD_HINT) return '';
+  if (isPeriodHint(detail)) return '';
   if (!detail && label === headline) return '';
   const place = placeLabel(x, subject);
   // "Afrit dicht" is the news of the line; every other label only fills in for a missing detail

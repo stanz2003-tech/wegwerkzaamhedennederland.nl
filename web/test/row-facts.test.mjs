@@ -238,6 +238,27 @@ describe('rowFacts', () => {
     assert.ok(!asText(item({}, { chk: [{ c: 'gevolg-dicht', q: 'Weg dicht' }] })).some((l) => l.startsWith('Let op')));
   });
 
+  // Noordbuurtseweg, Zoeterwoude: the same sentence under "Let op" and under "Wat".
+  it('says a sentence once', () => {
+    const desc = 'asfaltwerkzaamheden, afsluiting voor vrachtverkeer.';
+    const lines = asText(item({ imp: 'hinder' }, { desc, chk: [{ c: 'tekst-groep', q: 'Asfaltwerkzaamheden, afsluiting voor vrachtverkeer' }] }));
+    assert.deepEqual(lines.filter((l) => l.toLowerCase().includes('asfalt')), ['Let op: De wegbeheerder schrijft: ‘Asfaltwerkzaamheden, afsluiting voor vrachtverkeer’']);
+    const other = asText(item({ imp: 'hinder' }, { desc: 'Herstraten van de rijbaan.', chk: [{ c: 'tekst-groep', q: 'Weg dicht voor fietsers' }] }));
+    assert.ok(other.some((l) => l.startsWith('Wat: Herstraten')), other.join(' | '));
+  });
+
+  // 2 January 2027: a street was filed as shut until 2030, and is only shut on working days from 16.00 to 18.30.
+  it('quotes the wegbeheerder where his words say more than the data, above the detour', () => {
+    const chk = [{ c: 'tekst-soms', q: 'Afsluiting alleen op werkdagen van 07.00 - 16.00 uur' }];
+    const lines = asText(item({ per: true }, { chk, detour: 'Verkeer wordt omgeleid via de Molenweg' }));
+    const at = lines.indexOf('Let op: De wegbeheerder schrijft: ‘Afsluiting alleen op werkdagen van 07.00 - 16.00 uur’');
+    assert.ok(at > 0, lines.join(' | '));
+    assert.ok(at < lines.findIndex((l) => l.startsWith('Omleiding')));
+    // One line of this kind: why we say less than was filed comes first.
+    const both = asText(item({}, { chk: [{ c: 'tekst-fietspad', q: 'Afsluiting fietspad' }, { c: 'correctie', q: 'De brug is niet dicht.' }] }));
+    assert.deepEqual(both.filter((l) => l.startsWith('Let op')), ['Let op: De brug is niet dicht.']);
+  });
+
   // 2026-12-24: 276 streets read "Weg dicht" while the label said one direction.
   it('says it when the wegbeheerder reports one direction, without guessing which', () => {
     const one = item({}, { gevolg: 'Weg dicht in een richting' });

@@ -156,10 +156,15 @@ export function onlyForLabel(veh: readonly Vehicle[]): string {
   return uniq.length === 1 ? (uniq[0] ?? '') : `alleen ${vehicleNouns(veh)}`;
 }
 
+/** "brug voor fietsers en brommers", "spoorbrug": whose bridge it is that is open for a ship (data/bridge-over.ts). */
+function bridgeOfLabel(veh: readonly Vehicle[]): string {
+  return veh.every((v) => v === 'other') ? 'spoorbrug' : `brug voor ${vehicleNouns(veh)}`;
+}
+
 /** The verdict for a mode that the list of a measure does not hold. */
-function verdictForOthers(veh: readonly Vehicle[], mode: VehicleMode): Verdict {
+function verdictForOthers(veh: readonly Vehicle[], mode: VehicleMode, cat: Category): Verdict {
   if (leavesUnnamed(veh, mode)) return { level: 'nvt', label: MODE_NOT_NAMED[mode], detail: `gemeld voor ${vehicleNouns(veh)}` };
-  return { level: 'nvt', label: MODE_NOT_FOR[mode], detail: onlyForLabel(veh) };
+  return { level: 'nvt', label: MODE_NOT_FOR[mode], detail: cat === 'brug' ? bridgeOfLabel(veh) : onlyForLabel(veh) };
 }
 
 /** True for the `nvt` of a list that names cars and not the mode (`leavesUnnamed`). */
@@ -195,8 +200,10 @@ export interface VerdictInput {
   per?: boolean | 0 | 1 | null;
   spd?: number | null;
   lc?: number | null;
-  /** `samen`: another melding shuts the other direction (`ItemProperties.both`); an index row does not say. */
+  /** `samen`: another melding shuts the other direction (`ItemProperties.both`). */
   both?: 'melding' | 'samen' | null;
+  /** Shut for these groups in the publisher's own words only (`ItemProperties.ban`). */
+  ban?: readonly Vehicle[] | null;
 }
 
 export interface VerdictDetail {
@@ -212,6 +219,8 @@ export interface VerdictDetail {
   tl?: unknown;
   /** Contract v4 (`ItemDetail.tlTo`): past this moment the timeline is not known. */
   tlTo?: string | null;
+  /** The detail is loaded: the times that are not in here, nobody gave. */
+  hasDetail?: boolean;
   /** The moment the question is asked; defaults to "no moment" (period check skipped). */
   now?: number;
   /**
@@ -237,6 +246,13 @@ const DELAY_TEXT: Record<DelayBand, string | null> = {
  * what is meant. Not "werktijden" either: it also covers events.
  */
 export const PERIOD_HINT = 'niet de hele tijd; tijden in het detail';
+/** The same of a measure whose detail is there and holds no times: whoever opened the Hamelweg for them found none. */
+const NO_TIMES_HINT = 'niet de hele tijd';
+
+/** "niet de hele tijd", with where the times are when this copy of the measure does not say that there are none. */
+export const unknownTimesHint = (isDetailKnown: boolean): string => (isDetailKnown ? NO_TIMES_HINT : PERIOD_HINT);
+
+export const isPeriodHint = (text: string | undefined): boolean => text === PERIOD_HINT || text === NO_TIMES_HINT;
 
 function kmLabel(metres: number): string {
   if (metres < 1000) return `${Math.round(metres / 50) * 50} m`;
@@ -278,6 +294,7 @@ export function sideClosureLabel(sub: string | null | undefined): string | null 
 export function verdictMeaning(v: Verdict, item: VerdictInput, d: Pick<VerdictDetail, 'to' | 'both'> = {}, road?: string | null): string {
   const theRoad = road ? `de ${road}` : 'de weg';
   if (v.level === 'dicht') {
+    if (item.cat === 'brug') return 'Even wachten: de brug staat open voor de scheepvaart.';
     return d.both ? 'De weg is in beide richtingen dicht. Je kunt er niet langs; volg de omleiding.' : 'Je kunt er niet langs; volg de omleiding.';
   }
   if (v.level === 'rijbaan') {
@@ -373,8 +390,10 @@ function impactVerdict(
   d: VerdictDetail,
   per: string | undefined,
 ): Verdict {
-  if (veh && veh.length > 0 && !appliesToMode(veh, mode)) return verdictForOthers(veh, mode);
-  switch (imp) {
+  if (veh && veh.length > 0 && !appliesToMode(veh, mode)) return verdictForOthers(veh, mode, item.cat);
+  // "Weg dicht voor fietsers", and no record of it: for a cyclist at no moment "Doorrijden mogelijk".
+  const isShutInWords = (imp === 'hinder' || imp === 'geen') && (item.ban ?? []).length > 0 && appliesToMode(item.ban, mode);
+  switch (isShutInWords ? 'onbekend' : imp) {
     case 'dicht':
       // "Weg dicht · richting Utrecht" read as one direction for a road that is shut both ways.
       return { level: 'dicht', label: 'Weg dicht', detail: join(d.both ? 'beide richtingen' : d.to ? `richting ${d.to}` : undefined, per) };
@@ -410,7 +429,7 @@ function timelineVerdict(item: VerdictInput, mode: VehicleMode, d: VerdictDetail
     const inside = segmentsIn(segments, d.window.from, d.window.to);
     if (inside.length === 0) return { level: 'geen', label: 'Geen hinder', detail: outsideHours(derived, d.window.from) };
     const forMode = inside.filter((s) => !s.veh || appliesToMode(s.veh, mode));
-    if (forMode.length === 0) return verdictForOthers(Array.from(new Set(inside.flatMap((s) => s.veh ?? []))), mode);
+    if (forMode.length === 0) return verdictForOthers(Array.from(new Set(inside.flatMap((s) => s.veh ?? []))), mode, item.cat);
     const worst = forMode.reduce(heavier);
     return impactVerdict(worst.imp, worst.veh, item, mode, d, per);
   }
@@ -450,7 +469,7 @@ export function verdictFor(item: VerdictInput, mode: VehicleMode, d: VerdictDeta
   // `veh` on the item is everyone the measure concerns in any of its stretches, so a mode outside
   // it is `nvt` at every moment — also past the end of what the timeline knows.
   const veh = item.veh && item.veh.length > 0 ? item.veh : null;
-  if (veh && !appliesToMode(veh, mode)) return verdictForOthers(veh, mode);
+  if (veh && !appliesToMode(veh, mode)) return verdictForOthers(veh, mode, item.cat);
   const tlToMs = d.tlTo ? Date.parse(d.tlTo) : Number.NaN;
   const knowsUntil = Number.isFinite(tlToMs) ? tlToMs : Number.NaN;
   const askedFrom = typeof d.now === 'number' ? d.now : d.window?.from;
@@ -480,10 +499,20 @@ function knownVerdict(item: VerdictInput, mode: VehicleMode, d: VerdictDetail): 
   if (periods.length > 0 && typeof d.now !== 'number' && d.window && !touchesPeriod(periods, d.window.from, d.window.to)) {
     return { level: 'geen', label: 'Geen hinder', detail: outsideHours(d.periods, d.window.from) };
   }
-  const per = hasPer ? periodHint(d.periods, d.now ?? d.window?.from) : undefined;
+  const per = hasPer ? timesHint(d) : undefined;
   const imp: Impact = isImpact(item.imp) ? item.imp : 'onbekend';
   // The mode check on `veh` already happened in verdictFor, so it is not repeated here.
   return impactVerdict(imp, null, item, mode, d, per);
+}
+
+/**
+ * What to say of the times of a measure that comes and goes. One whose detail has a horizon and no
+ * timeline is the same all of that time and changes only after it: nothing.
+ */
+function timesHint(d: VerdictDetail): string | undefined {
+  const isWithoutTimes = d.hasDetail === true && (d.periods ?? []).length === 0 && !d.tl;
+  if (!isWithoutTimes) return periodHint(d.periods, d.now ?? d.window?.from);
+  return d.tlTo ? undefined : unknownTimesHint(true);
 }
 
 /** Worse of two levels (`nvt` loses against everything). */

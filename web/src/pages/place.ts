@@ -18,9 +18,10 @@ import { parseCoord } from '../data/entity';
 import { placeBbox } from '../data/place-view';
 import { slugFromPath } from '../data/entity-file';
 import { normalizeText } from '../data/filter';
+import type { ForecastItem } from '../data/forecast';
 import { itemsInGemeente, itemsInWoonplaats, loadIndexAll, loadIndexProv, rowsToItems, type IndexItem } from '../data/index';
 import { loadLive } from '../data/load';
-import type { EntityItem, IndexFile } from '../data/types';
+import type { IndexFile } from '../data/types';
 import { slugify } from '../data/types';
 import { readUrlState } from '../data/url-state';
 import { renderEntityNotice, renderEntitySkeleton } from '../ui/entity-list';
@@ -82,8 +83,8 @@ async function main(): Promise<void> {
   // /gemeente/<slug>/ → that file; /plaats/<slug>/ → the file of the gemeente, filtered.
   const gemeenteSlug = kind === 'gemeente' ? (slugFromPath(window.location.pathname, '/gemeente/') ?? slugify(name)) : gemeente ? slugify(gemeente) : null;
   const w = normalizeText(name);
-  const filter = kind === 'woonplaats' ? (it: EntityItem): boolean => it.f.properties.woonplaats !== undefined && normalizeText(it.f.properties.woonplaats) === w : undefined;
-  const source = (await loadEntitySource('gemeente', gemeenteSlug, filter)) ?? (await fallbackSource(name));
+  const inPlace = (it: ForecastItem): boolean => it.f.properties.woonplaats !== undefined && normalizeText(it.f.properties.woonplaats) === w;
+  const source = (await loadEntitySource('gemeente', gemeenteSlug, kind === 'woonplaats' ? { keep: inPlace } : {})) ?? (await fallbackSource(name));
   if (!source) {
     showListNotice(listEl, DATA_NOTICE, renderEntityNotice);
     return;

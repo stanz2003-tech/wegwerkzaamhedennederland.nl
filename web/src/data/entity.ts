@@ -48,6 +48,7 @@ function propsFromIndexItem(it: IndexItem): ItemProperties {
     imp: it.imp,
   };
   if (it.veh && it.veh.length > 0) p.veh = [...it.veh];
+  if (it.ban && it.ban.length > 0) p.ban = [...it.ban];
   if (it.per) p.per = true;
   if (it.spd !== null) p.spd = it.spd;
   if (it.lc !== null) p.lc = it.lc;
@@ -184,12 +185,6 @@ export function countCategories(items: readonly IndexItem[]): Map<Category, numb
   const counts = new Map<Category, number>();
   for (const it of items) counts.set(it.cat, (counts.get(it.cat) ?? 0) + 1);
   return counts;
-}
-
-/** Deduplicates index items by id, keeping the first occurrence. */
-export function dedupeItems(items: readonly IndexItem[]): IndexItem[] {
-  const seen = new Set<string>();
-  return items.filter((it) => (seen.has(it.id) ? false : (seen.add(it.id), true)));
 }
 
 /* ------------------------------ along the road ------------------------------ */

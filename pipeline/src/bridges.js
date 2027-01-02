@@ -14,13 +14,18 @@ import { slugify } from './slug.js';
 import { openingsWithin } from './time.js';
 
 export const DEFAULT_REGISTRY_PATH = fileURLToPath(new URL('../static/bruggen.json', import.meta.url));
+/** The bridges in the feed that have no page, so no entry in the registry: see `uitleg` in the file. */
+export const DEFAULT_BRIDGE_CODES_PATH = fileURLToPath(new URL('../static/brugcodes.json', import.meta.url));
 export const OPENINGS_DAYS = 7;
 export const MAX_OPENINGS = 50;
 
 /**
  * @typedef {object} RegistryEntry
- * @property {string} id
+ * @property {string} id         RIS code, or "VILD-<nr>" for a bridge the feed has never had
+ * @property {string[]=} also    its other RIS codes, when it has more than one
+ * @property {string=} nr        its number in the VILD table, when the code lies too far from that point to match
  * @property {string} slug
+ * @property {string[]=} was     slugs of pages that it took over: they redirect to this one
  * @property {string} name
  * @property {string=} road
  * @property {string=} water
@@ -30,8 +35,11 @@ export const MAX_OPENINGS = 50;
  * @property {string=} provCode
  * @property {number} lon
  * @property {number} lat
- * @property {true=} hand   its name and its road were set by hand: a rebuild keeps them
+ * @property {Over=} over        what goes over it, when that is not cars
+ * @property {true=} hand        its name and its road (or that it has none) were set by hand: a rebuild keeps them
  */
+
+/** @typedef {'fiets'|'bus'|'spoor'} Over   cyclists and pedestrians; buses too; trains */
 
 /**
  * @typedef {object} SeenBridge
@@ -52,6 +60,22 @@ export function loadRegistry(path = DEFAULT_REGISTRY_PATH) {
   const parsed = JSON.parse(readFileSync(path, 'utf8'));
   if (!parsed || !Array.isArray(parsed.bridges)) throw new Error(`Invalid bridge registry: ${path}`);
   return parsed;
+}
+
+/**
+ * @typedef {object} BridgeCode
+ * @property {string} name
+ * @property {Over=} over
+ */
+
+/**
+ * @param {string} [path]
+ * @returns {Record<string, BridgeCode>}  by waterway code
+ */
+export function loadBridgeCodes(path = DEFAULT_BRIDGE_CODES_PATH) {
+  const parsed = JSON.parse(readFileSync(path, 'utf8'));
+  if (!parsed?.codes) throw new Error(`Invalid bridge codes: ${path}`);
+  return parsed.codes;
 }
 
 /**
@@ -77,6 +101,7 @@ export function loadSeen(path) {
  */
 export function createBridgeBook({ registry, seenPath, nowMs, vild }) {
   const byId = new Map(registry.bridges.map((b) => [b.id, b]));
+  const ownCode = new Map(registry.bridges.flatMap((b) => (b.also ?? []).map((code) => [code, b.id])));
   /** @type {Map<string, { lon: number, lat: number, alertC?: string, openNow: boolean, openings: { start?: string, end?: string }[] }>} */
   const observed = new Map();
   const seen = seenPath ? loadSeen(seenPath) : [];
@@ -94,11 +119,12 @@ export function createBridgeBook({ registry, seenPath, nowMs, vild }) {
    * @param {boolean} input.openNow     true = bridgeSwingInOperation active now (live feed)
    */
   function note({ ris, point, alertC, start, end, openNow }) {
-    const entry = observed.get(ris) ?? { lon: point[0], lat: point[1], alertC, openNow: false, openings: [] };
+    const bridge = ownCode.get(ris) ?? ris;
+    const entry = observed.get(bridge) ?? { lon: point[0], lat: point[1], alertC, openNow: false, openings: [] };
     if (openNow) entry.openNow = true;
     if (alertC && !entry.alertC) entry.alertC = alertC;
     if (start) entry.openings.push({ start, end });
-    observed.set(ris, entry);
+    observed.set(bridge, entry);
 
     const iso = new Date(nowMs).toISOString();
     const known = seenById.get(ris);
@@ -146,7 +172,7 @@ export function createBridgeBook({ registry, seenPath, nowMs, vild }) {
     const where = place?.woonplaats ?? place?.gemeente;
     if (row && row.type === 'P3.2' && row.name1) {
       const vildName = /** @type {string} */ (canonicalBridgeName(row.name1));
-      return compact({ id, slug: `${slugify(vildName)}-${id.slice(-4).toLowerCase()}`, name: vildName, road: row.road || undefined, water: row.name2 || undefined, gemeente: place?.gemeente, woonplaats: place?.woonplaats, prov: place?.prov, lon, lat });
+      return compact({ id, slug: `${slugify(vildName)}-${id.slice(-4).toLowerCase()}`, name: vildName, road: row.road || undefined, water: canonicalWater(row.name2), gemeente: place?.gemeente, woonplaats: place?.woonplaats, prov: place?.prov, lon, lat });
     }
     const name = bridgeFallbackName({ id, street: place?.straat, place: where, road: normalizeVildRoad(row?.road) });
     return compact({ id, slug: `${slugify(name)}-${id.slice(-4).toLowerCase()}`, name, road: normalizeVildRoad(row?.road), gemeente: place?.gemeente, woonplaats: place?.woonplaats, prov: place?.prov, lon, lat });
@@ -182,6 +208,7 @@ function orderedEntry(e, openNow, openings) {
     prov: e.prov,
     lon: e.lon,
     lat: e.lat,
+    over: e.over,
     openNow,
     openings,
   });
@@ -232,9 +259,9 @@ export const GENERIC_STREET_FUNCTION = Object.freeze({
  * Clean a raw VILD bridge name for use in a title: whitespace collapsed, a
  * letter typed three times in a row reduced to two ("Zuid-Willlemsvaart" ->
  * "Zuid-Willemsvaart"; Dutch has no triple letters) and a capital at the start.
- * The source spelling is never overwritten in the data - `water` keeps it and
- * only the title uses this. Trailing numbers are kept on purpose: the three
- * "brug over de Drentse Hoofdvaart hm 408/369/118" rows are three bridges.
+ * The table keeps the source spelling; the register and the pages have this one.
+ * Trailing numbers are kept on purpose: the three "brug over de Drentse
+ * Hoofdvaart hm 408/369/118" rows are three bridges.
  * @param {string | undefined} raw
  * @returns {string | undefined}
  */
@@ -246,6 +273,15 @@ export function canonicalBridgeName(raw) {
     .trim();
   if (text.length === 0) return undefined;
   return /^[a-z]/.test(text) ? text[0].toUpperCase() + text.slice(1) : text;
+}
+
+/**
+ * The same for the water under a bridge, which the table once calls "Brug over het Winschoterdiep".
+ * @param {string | undefined} raw
+ * @returns {string | undefined}
+ */
+export function canonicalWater(raw) {
+  return canonicalBridgeName(raw?.replace(/^brug over (?:de|het) /i, ''));
 }
 
 /**
@@ -407,6 +443,69 @@ export function matchVildBridge(candidates, ris) {
     if (!best || m < best.m) best = { bridge, m };
   }
   return best;
+}
+
+/**
+ * The bridge of the table that a code belongs to: by the number in the register or the feed, else by place.
+ * The part of the Haringvlietbrug that opens lies 620 metres from the point that the table has for it.
+ * @param {VildBridge[]} table
+ * @param {{ lon: number, lat: number, road?: string, alertC?: string }} ris
+ * @param {{ nr?: string }=} existing
+ * @returns {{ bridge: VildBridge, m: number } | undefined}
+ */
+export function matchOfTable(table, ris, existing) {
+  const nr = existing?.nr ?? ris.alertC;
+  const bridge = nr ? table.find((b) => b.nrs.includes(String(nr))) : undefined;
+  return bridge ? { bridge, m: 0 } : matchVildBridge(table, ris);
+}
+
+/**
+ * The register with the codes under which the feed has since seen its bridges. A bridge of the table
+ * waits for its code with a page that cannot say "nu open": on 2 January 2027 that were 97 pages, the
+ * Van Brienenoordbrug among them. Only the id changes, for the pages are indexed by their slug. Of two
+ * codes the one seen last is the bridge's own and the others go in `also`.
+ *
+ * The feed gives the number of the table with the code; without it the place decides, by the rule of
+ * matchVildBridge() and only for a bridge in the same road: a bridge in the street beside a motorway
+ * would shut that motorway. Of several codes with one number those in the road, if any, are the bridge:
+ * the Langmanbrug in Groningen has the number of the bridge in the N7 beside it.
+ * @param {object} input
+ * @param {RegistryEntry[]} input.bridges
+ * @param {SeenBridge[]} input.seen
+ * @param {import('./vild.js').Vild} input.vild
+ * @param {import('./road-course.js').RoadCourses} input.courses
+ * @returns {RegistryEntry[]}
+ */
+export function linkCodes({ bridges, seen, vild, courses }) {
+  const known = new Set(bridges.flatMap((b) => [b.id, ...(b.also ?? [])]));
+  const codeOf = new Map(seen.map((s) => [s.id, s]));
+  const table = vildBridges(vild, normalizeVildRoad);
+  /** @type {Map<string, SeenBridge[]>} by the number of the table */
+  const found = new Map();
+  for (const s of seen) {
+    if (known.has(s.id)) continue;
+    const byNumber = s.alertC ? table.find((b) => b.nrs.includes(String(s.alertC))) : undefined;
+    const bridge = byNumber ?? matchVildBridge(table, { lon: s.lon, lat: s.lat, road: normalizeVildRoad(vild.lookup(s.alertC)?.road) })?.bridge;
+    if (!bridge) continue;
+    if (!byNumber && bridge.road && courses.isOn({ type: 'Point', coordinates: [s.lon, s.lat] }, bridge.road) === false) continue;
+    for (const nr of bridge.nrs) found.set(nr, [...(found.get(nr) ?? []), s]);
+  }
+  /** @param {SeenBridge[]} codes @param {string | undefined} road */
+  const inTheRoad = (codes, road) => {
+    const own = codes.filter((s) => road && courses.isOn({ type: 'Point', coordinates: [s.lon, s.lat] }, road));
+    return own.length > 0 ? own : codes;
+  };
+  return bridges.map((b) => {
+    const own = [b.id, ...(b.also ?? [])].map((code) => codeOf.get(code)).filter((s) => s !== undefined);
+    const nr = b.id.startsWith('VILD-') ? b.id.slice(5) : b.nr ?? own.map((s) => s.alertC).find(Boolean);
+    const codes = inTheRoad([...own, ...(found.get(String(nr)) ?? [])], b.road)
+      .filter((s) => !own.includes(s))
+      .sort((x, y) => (x.lastSeen < y.lastSeen ? 1 : x.lastSeen > y.lastSeen ? -1 : metersBetween(x, b) - metersBetween(y, b)));
+    if (codes.length === 0) return b;
+    const [id, ...rest] = b.id.startsWith('VILD-') ? codes.map((c) => c.id) : [b.id, ...codes.map((c) => c.id)];
+    const also = [...(b.also ?? []), ...rest].sort();
+    return also.length > 0 ? { ...b, id, also } : { ...b, id };
+  });
 }
 
 /**

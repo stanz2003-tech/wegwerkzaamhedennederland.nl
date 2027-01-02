@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { classify } from '../src/classify.js';
-import { impactOf, sentencesOf, vehicleGroup } from '../src/impact.js';
+import { impactOf, vehicleGroup } from '../src/impact.js';
+import { sentencesOf } from '../src/sentences.js';
 import { mergeSituation } from '../src/merge.js';
 import { parseFixture } from './helpers.js';
 
@@ -549,6 +550,22 @@ test('2026-12-24: a tube that takes the traffic of both directions is no closed 
   assert.equal(work(['Zeeburgertunnel Westbuis dicht. Tegenverkeer in de Oostbuis.']), 'hinder');
   assert.equal(work(['Zeeburgertunnel Westbuis dicht. Beide richtingen door de Oostbuis.']), 'hinder');
   assert.equal(work(['Zeeburgertunnel Westbuis dicht. Verkeer wordt omgeleid via de Coentunnel.']), 'rijbaan');
+});
+
+test('2026-10-05: a motorway of which one carriageway takes the traffic of both directions is not shut (A6 Ketelbrug)', () => {
+  const measures = [reroute(), WORK];
+  const ctx = { cat: 'werk', road: 'A6', roadType: 'A', delay: 'betweenTenMinutesAndThirtyMinutes' };
+  const title = '4-0 systeem op het werkvak Ketelbrug - Urk';
+  // The two carriageways are two situations with the same words: both read "dicht" for two times eleven days.
+  for (const words of ['Verkeer rijdt door systeem op HRR . HRL is afgesloten', 'Verkeer rijdt door systeem op HRL . HRR is afgesloten']) {
+    assert.deepEqual(impactOf(measures, { ...ctx, texts: [title, words] }), { imp: 'hinder' });
+    // What the records and the label say still counts.
+    assert.equal(impactOf([...measures, lane('carriagewayClosures')], { ...ctx, texts: [title, words] }).imp, 'rijbaan');
+    assert.equal(impactOf(measures, { ...ctx, texts: [title, words], gevolg: 'weg dicht in beide richtingen' }).imp, 'dicht');
+  }
+  // The name of the system alone does not open the road: the N247 and the N261 were shut to build one (September 2026).
+  assert.equal(impactOf(measures, { ...ctx, texts: [title, 'HRL is afgesloten'] }).imp, 'rijbaan');
+  assert.equal(impactOf(measures, { ...ctx, texts: ['De A6 is afgesloten: het verkeer wordt omgezet naar een 4-0 systeem op HRL.'] }).imp, 'rijbaan');
 });
 
 test('2026-12-24: the word "omgeleid" does not back a stretch in which the detour record is not in force', () => {

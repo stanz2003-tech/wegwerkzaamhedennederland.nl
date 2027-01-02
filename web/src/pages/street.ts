@@ -48,7 +48,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const source = await loadEntitySource('gemeente', gemeenteSlug, onStreet(street, place));
+  const source = await loadEntitySource('gemeente', gemeenteSlug, { keep: onStreet(street, place), lastingOnly: true });
   if (!source) {
     showListNotice(listEl, DATA_NOTICE, renderEntityNotice);
     return;

@@ -73,6 +73,9 @@ describe('detail at a chosen moment', () => {
     assert.doesNotMatch(html, /weg afgesloten/);
     const closed = render({ at: NOW });
     assert.match(closed, /<span>Afsluiting<\/span>/);
+    // An open bridge stays one, also for those who never ride over it.
+    const open = { ...props, cat: 'brug', sub: 'bridgeSwingInOperation', veh: ['bicycle', 'moped'], per: false };
+    assert.match(render({ props: open, detail: { id: 'kk' }, at: NOW }), /<span>Brugopening · brug open<\/span>/);
   });
 
   it('a tlTo ends the rows with "werktijden nog niet bekend"', () => {

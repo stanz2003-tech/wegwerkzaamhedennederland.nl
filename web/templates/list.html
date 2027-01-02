@@ -25,7 +25,7 @@
   </header>
 
   <section class="list-page" aria-label="{{heading}}">
-    <div id="list-items" class="list-items entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}>{{{snapshotList}}}</div>
+    <div id="list-items" class="list-items entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}{{#if isLive}}{{#unless hasSnapshot}} aria-busy="true"{{/unless}}{{/if}}>{{{snapshotList}}}</div>
     <div id="list-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
   </section>
 

@@ -10,8 +10,10 @@ import {
   DEFAULT_REGISTRY_PATH,
   disambiguateNames,
   GENERIC_STREET_FUNCTION,
+  linkCodes,
   loadRegistry,
   loadSeen,
+  matchOfTable,
   matchVildBridge,
   MAX_OPENINGS,
   metersBetween,
@@ -19,7 +21,8 @@ import {
   RIS_MATCH_M,
   vildBridges,
 } from '../src/bridges.js';
-import { assignSlugs, registryEntry } from '../bin/build-bruggen.js';
+import { assignSlugs, registryEntry, serialize } from '../bin/build-bruggen.js';
+import { createRoadCourses } from '../src/road-course.js';
 import { normalizeVildRoad } from '../src/roads.js';
 import { loadVild } from '../src/vild.js';
 import { slugify } from '../src/slug.js';
@@ -71,6 +74,18 @@ test('RIS-code lookup: registry entry wins over the fallback name', () => {
   assert.deepEqual(entry.openings, [['2026-09-10T14:00:00Z', '2026-09-10T14:10:00Z']]);
   // key order follows the BridgeEntry contract
   assert.deepEqual(Object.keys(entry), ['id', 'slug', 'name', 'road', 'water', 'gemeente', 'prov', 'lon', 'lat', 'openNow', 'openings']);
+});
+
+test('an opening says what goes over the bridge when that is not cars', () => {
+  const entryOf = (/** @type {object} */ more) => {
+    const registry = /** @type {any} */ ({ bridges: [{ id: 'NLXXX000000000000001', slug: 'x', name: 'Fietsbrug', hand: true, lon: 5, lat: 52, ...more }] });
+    const book = createBridgeBook({ registry, nowMs: NOW, vild });
+    book.note({ ris: 'NLXXX000000000000001', point: [5, 52], start: iso(NOW), openNow: true });
+    return book.build()[0];
+  };
+  assert.equal(entryOf({ over: 'fiets' }).over, 'fiets');
+  // For all traffic nothing is said, and how the name came into the register is nobody's business.
+  assert.deepEqual(Object.keys(entryOf({})).filter((key) => ['over', 'hand'].includes(key)), []);
 });
 
 test('openings: one swing reported by several sensors becomes one row, not three', () => {
@@ -389,10 +404,56 @@ test('registryEntry: VILD name wins, road/water come along, place from the geoco
   assert.equal(repaired.slug, 'brug-in-de-ringersbrug-bij-alkmaar', 'the indexed slug survives the rename');
 });
 
-test('registryEntry: a name and a road that were set by hand stay', () => {
-  const existing = { id: 'NLX', slug: 'calandbrug', name: 'Calandbrug', road: 'N15', hand: true, lon: 4.2264, lat: 51.90114 };
-  const entry = registryEntry({ obs: { id: 'NLX', lon: 4.2275, lat: 51.9013 }, vild: { id: 'VILD-1', name: 'Calandkanaal', road: 'A15', lon: 4.2275, lat: 51.9013 }, existing });
-  assert.deepEqual([entry.name, entry.road, entry.hand], ['Calandbrug', 'N15', true]);
+test('registryEntry: a name, a road and a kind that were set by hand stay', () => {
+  // VILD 10575 is the bridge in the A9, 94 metres away: in the weekends that only the A9 was shut (September 2026) both were called shut.
+  const inTheA9 = { id: 'VILD-10575', nr: '10575', nrs: ['10575'], name: 'Schipholbrug', road: 'A9', water: 'Ringvaart Haarlemmermeer', lon: 4.81586, lat: 52.31247 };
+  const geo = { straat: 'Schipholweg', woonplaats: 'Schiphol', gemeente: 'Haarlemmermeer', prov: 'Noord-Holland', at: '2026-09-09T00:00:00Z' };
+  const existing = { id: 'NLSPL002120533100119', slug: 'brug-in-de-schipholweg-bij-schiphol', name: 'Schipholdraaibrug, Schiphol', hand: true, over: 'fiets', lon: 4.81528, lat: 52.3117 };
+  const entry = registryEntry({ obs: { id: existing.id, lon: existing.lon, lat: existing.lat }, vild: inTheA9, geo, existing });
+  assert.deepEqual([entry.name, entry.water, 'road' in entry, entry.hand, entry.over], ['Schipholdraaibrug, Schiphol', 'Ringvaart Haarlemmermeer', false, true, 'fiets']);
+  assert.equal(registryEntry({ obs: { id: 'NLSPL002120532600117', lon: 4.81586, lat: 52.31247 }, vild: inTheA9, geo }).road, 'A9');
+  const caland = { id: 'NLX', slug: 'calandbrug', name: 'Calandbrug', road: 'N15', hand: true, lon: 4.2264, lat: 51.90114 };
+  const kept = registryEntry({ obs: { id: 'NLX', lon: 4.2275, lat: 51.9013 }, vild: { id: 'VILD-1', name: 'Calandkanaal', road: 'A15', lon: 4.2275, lat: 51.9013 }, existing: caland });
+  assert.deepEqual([kept.name, kept.road, kept.hand], ['Calandbrug', 'N15', true]);
+});
+
+test('registryEntry: a name of water reads like one', () => {
+  const entry = (/** @type {string} */ water) => registryEntry({ obs: { id: 'VILD-1', lon: 5.6, lat: 51.5 }, vild: { id: 'VILD-1', nr: '1', nrs: ['1'], name: 'Sontbrug', water, lon: 5.6, lat: 51.5 } }).water;
+  // "over Brug over het Winschoterdiep" on the page of the Sontbrug; the table has it like that.
+  assert.equal(entry('Brug over het Winschoterdiep'), 'Winschoterdiep');
+  assert.equal(entry('brug over de Zuid-Willlemsvaart'), 'Zuid-Willemsvaart');
+  assert.equal(entry('IJssel'), 'IJssel');
+});
+
+test('registryEntry: the number in the table and the pages that a bridge took over stay', () => {
+  const existing = { id: 'NLX', nr: '10132', was: ['brug-over-de-lorentzsluis'], slug: 'x', name: 'Brug bij Kornwerderzand', road: 'A7', water: 'Lorentzsluizen', hand: true, lon: 5.3, lat: 53.1 };
+  const entry = registryEntry({ obs: { id: 'NLX', lon: 5.3, lat: 53.1 }, vild: { id: 'VILD-10132', nr: '10132', nrs: ['10132'], name: 'Brug over de Lorentzsluis', road: 'A7', water: 'IJsselmeer', lon: 5.33, lat: 53.07 }, existing });
+  assert.deepEqual([entry.nr, entry.was, entry.water, entry.name], ['10132', ['brug-over-de-lorentzsluis'], 'Lorentzsluizen', 'Brug bij Kornwerderzand']);
+});
+
+test('a bridge that opens far from its point in the table has one page (2 January 2027)', () => {
+  // The part of the Haringvlietbrug that opens lies 620 metres from its point, past the 150 of RIS_MATCH_M: its page
+  // could not say "nu open". The Erasmusbrug and the bridge at Kornwerderzand had two pages, one of them without openings.
+  const { bridges } = loadRegistry(DEFAULT_REGISTRY_PATH);
+  const bySlug = new Map(bridges.map((b) => [b.slug, b]));
+  const of = (/** @type {string} */ slug) => { const b = bySlug.get(slug); return b && [b.id, b.name, b.road, b.nr, b.also, b.was]; };
+  assert.deepEqual(of('haringvlietbrug'), ['NLNUD001170495100031', 'Haringvlietbrug', 'A29', '8672', undefined, undefined]);
+  assert.deepEqual(of('volkerakbrug'), ['NLWIS001430522800025', 'Volkerakbrug', 'A29', '8668', undefined, undefined]);
+  assert.deepEqual(of('brug-in-de-afsluitdijk-bij-kornwerderzand'), ['NLKWZ003010404100552', 'Brug bij Kornwerderzand', 'A7', '10132', ['NLKWZ003010403800552'], ['brug-over-de-lorentzsluis']]);
+  assert.deepEqual(of('brug-in-de-erasmusbrug-bij-rotterdam'), ['NLRTM0102C0357800016', 'Erasmusbrug', undefined, '26307', undefined, ['erasmusbrug']]);
+  const gone = bridges.flatMap((b) => b.was ?? []);
+  assert.ok(gone.length > 0 && gone.every((slug) => !bySlug.has(slug)), 'an address that redirects is no page');
+  const numbers = new Set(bridges.map((b) => b.nr).filter(Boolean));
+  assert.ok(bridges.every((b) => !numbers.has(b.id.replace('VILD-', ''))), 'nor does the bridge have a second page under its number');
+});
+
+test('a rebuild finds a bridge by the number that the register holds, and makes no second page', () => {
+  const table = vildBridges(loadVild(), normalizeVildRoad);
+  const haringvliet = loadRegistry(DEFAULT_REGISTRY_PATH).bridges.find((b) => b.slug === 'haringvlietbrug');
+  const observed = { id: haringvliet.id, lon: 4.40271, lat: 51.71878 };
+  assert.equal(matchOfTable(table, observed, haringvliet)?.bridge.name, 'Haringvlietbrug');
+  assert.equal(matchOfTable(table, observed, { ...haringvliet, nr: undefined }), undefined, '620 metres is too far for the place');
+  assert.equal(matchOfTable(table, { ...observed, alertC: '8672' }, undefined)?.bridge.name, 'Haringvlietbrug', 'the number of the feed');
 });
 
 test('registryEntry: the railway bridge over the Spaarne stays out of the N200 beside it', () => {
@@ -402,14 +463,34 @@ test('registryEntry: the railway bridge over the Spaarne stays out of the N200 b
   assert.deepEqual([entry.name, entry.road, entry.slug], ['Spaarnespoorbrug, Haarlem', undefined, existing.slug]);
 });
 
-test('registryEntry: the Schipholbrug in the Schipholweg does not get the number of the A9 beside it', () => {
-  // VILD 10575 is the bridge in the A9, 94 metres away: in the weekends that only the A9 was shut (September 2026) both were called shut.
-  const inTheA9 = { id: 'VILD-10575', nr: '10575', nrs: ['10575'], name: 'Schipholbrug', road: 'A9', water: 'Ringvaart Haarlemmermeer', lon: 4.81586, lat: 52.31247 };
-  const geo = { straat: 'Schipholweg', woonplaats: 'Schiphol', gemeente: 'Haarlemmermeer', prov: 'Noord-Holland', at: '2026-09-09T00:00:00Z' };
-  const entry = registryEntry({ obs: { id: 'NLSPL002120533100119', lon: 4.81528, lat: 52.3117 }, vild: inTheA9, geo });
-  assert.deepEqual([entry.name, entry.water, 'road' in entry], ['Schipholbrug', 'Ringvaart Haarlemmermeer', false]);
-  assert.equal(registryEntry({ obs: { id: 'NLSPL002120532600117', lon: 4.81586, lat: 52.31247 }, vild: inTheA9, geo }).road, 'A9');
-  assert.equal(loadRegistry(DEFAULT_REGISTRY_PATH).bridges.find((b) => b.id === 'NLSPL002120533100119')?.road, undefined);
+test('a rebuild writes back everything that the registry holds', () => {
+  const { bridges } = loadRegistry(DEFAULT_REGISTRY_PATH);
+  assert.ok(bridges.some((b) => b.hand && b.over) && bridges.some((b) => b.also), 'the fields that are seldom there');
+  assert.deepEqual(serialize(bridges).map((b) => JSON.stringify(b)), bridges.map((b) => JSON.stringify(b)));
+});
+
+test('the committed registry has the names that people search for', () => {
+  // "koudekerksebrug", "meerkerksebrug" and "alblasserdamse brug" (Search Console, December 2026) found a page
+  // that said "Brug Bruggestraat", "Brug Weverwijk" and "Brug over de Noord".
+  const bySlug = new Map(loadRegistry(DEFAULT_REGISTRY_PATH).bridges.map((b) => [b.slug, b]));
+  const of = (slug) => [bySlug.get(slug)?.name, bySlug.get(slug)?.road];
+  assert.deepEqual(of('brug-in-de-bruggestraat-bij-koudekerk-aan-den-rijn'), ['Koudekerksebrug, Koudekerk aan den Rijn', undefined]);
+  assert.deepEqual(of('brug-in-de-weverwijk-bij-meerkerk'), ['Meerkerksebrug, Meerkerk', undefined]);
+  assert.deepEqual(of('brug-over-de-noord'), ['Alblasserdamsebrug', 'N915']);
+  // "Nijkerkerbrug N301", "brug A9 Spaarndam": as Rijkswaterstaat has them in its news; our pages said what lies under them.
+  assert.deepEqual(of('brug-over-het-nijkerkernauw'), ['Nijkerkerbrug', 'N301']);
+  assert.deepEqual(of('brug-over-het-zijkanaal-c'), ['Brug bij Spaarndam', 'A9']);
+  assert.deepEqual(of('brug-over-stevinsluizen'), ['Brug Stevinsluizen bij Den Oever', 'A7']);
+  assert.deepEqual(of('brug-over-de-beukersgracht'), ['Brug Beukerssluis', 'N375']);
+  assert.deepEqual(of('brug-over-de-afgedamde-maas'), ['Brug Wilhelminasluis bij Andel', 'N322']);
+  assert.deepEqual(of('brug-in-de-miedweg-bij-stroobos'), ['Brug Stroobos', undefined]);
+  assert.deepEqual(of('stolperbasculebrug'), ['Stolperbasculebrug', 'N248']);
+  // The course of the road says which one it is in, not the nearest point of the table.
+  assert.deepEqual(of('brug-in-de-sloeweg-bij-vlissingen'), ['Sloebrug bij Vlissingen', 'N288']);
+  assert.deepEqual(of('brug-in-de-schipholweg-bij-schiphol'), ['Schipholdraaibrug, Schiphol', undefined]);
+  // Two bridges over one lock were "Brug Buitenhaven, Terneuzen" and the same with "(2)"; the register of waterways has both.
+  assert.deepEqual(of('brug-in-de-buitenhaven-bij-terneuzen-terneuzen-0005'), ['Brug over de Oostsluis (binnenhoofd), Terneuzen', undefined]);
+  assert.deepEqual(of('brug-in-de-buitenhaven-bij-terneuzen-terneuzen-0009'), ['Brug over de Oostsluis (buitenhoofd), Terneuzen', undefined]);
 });
 
 test('slugs of bridges already in the registry are frozen, new ones stay unique', () => {
@@ -437,6 +518,85 @@ test('the committed registry: every slug unique and stable, no nonsense names', 
     assert.equal(b.slug, slugify(b.slug), `${b.slug} is not slugify()-stable`);
     assert.ok(!/^Brug in de \S*(brug|burg|sluis)\b/i.test(b.name), `double bridge in "${b.name}"`);
     assert.ok(!/^Brug in de (Fiets|Voet|Wandel|Loop|Ruiter)pad/i.test(b.name), `broken grammar in "${b.name}"`);
-    assert.ok(!/lll|nnn|ttt/i.test(b.name), `uncorrected typo in "${b.name}"`);
+    assert.ok(!/lll|nnn|ttt/i.test(`${b.name} ${b.water}`), `uncorrected typo in "${b.name}", "${b.water}"`);
+    assert.ok(!/^brug\b/i.test(b.water ?? ''), `no water: "${b.water}"`);
   }
+});
+
+/** Bridges of the table as the register had them on 1 January 2027, with a page that could not say "nu open". */
+const WITHOUT_CODE = [
+  { id: 'VILD-7627', slug: 'van-brienenoordbrug', name: 'Van Brienenoordbrug', road: 'A16', woonplaats: 'Rotterdam', lon: 4.54339, lat: 51.90357 },
+  { id: 'VILD-10198', slug: 'brug-over-het-winschoterdiep-bij-groningen', name: 'Brug over het Winschoterdiep bij Groningen', road: 'N7', lon: 6.59931, lat: 53.21392 },
+  { id: 'VILD-10130', slug: 'brug-over-stevinsluizen', name: 'Brug over Stevinsluizen', road: 'A7', lon: 5.04342, lat: 52.93511 },
+];
+const linked = (/** @type {any[]} */ bridges, /** @type {any[]} */ seen) => linkCodes({ bridges, seen, vild: loadVild(), courses: createRoadCourses() });
+
+test('a bridge of the table gets the code under which the feed has seen it open, and keeps its page', () => {
+  const [brienenoord] = linked(WITHOUT_CODE, [{ id: 'NLRTM001020374200058', lon: 4.5432, lat: 51.9035, alertC: '7627', firstSeen: '2026-09-13T14:55:42.356Z', lastSeen: '2026-12-23T10:00:00.000Z' }]);
+  assert.deepEqual(brienenoord, { ...WITHOUT_CODE[0], id: 'NLRTM001020374200058' });
+});
+
+test('a bridge with two codes has the one seen last as its own, and the other one beside it', () => {
+  // The two swing bridges at Den Oever, one in each carriageway of the A7.
+  const seen = [
+    { id: 'NLWRG003020404400327', lon: 5.04211, lat: 52.93417, alertC: '10130', firstSeen: '2026-09-17T09:56:26.331Z', lastSeen: '2026-12-30T10:00:00.000Z' },
+    { id: 'NLWRG003020404700328', lon: 5.04167, lat: 52.93448, alertC: '10130', firstSeen: '2026-09-24T09:54:35.135Z', lastSeen: '2026-12-31T10:00:00.000Z' },
+  ];
+  const found = linked(WITHOUT_CODE, seen)[2];
+  assert.deepEqual([found.id, found.also], ['NLWRG003020404700328', ['NLWRG003020404400327']]);
+  // The next run finds both of them in the register, and a third one joins them.
+  const again = linked([found], [...seen, { ...seen[0], id: 'NLWRG003020404700329', firstSeen: '2027-01-04T00:00:00.000Z', lastSeen: '2027-01-04T10:00:00.000Z' }]);
+  assert.deepEqual(again, [{ ...found, also: ['NLWRG003020404400327', 'NLWRG003020404700329'] }]);
+});
+
+test('of two bridges with one number in the table only the one in the road gets its page', () => {
+  // The Langmanbrug in Groningen lies beside the N7; the feed gives it the number of the bridge in the N7.
+  const euvelgunne = { id: 'NLGRQ000130331300009', lon: 6.59968, lat: 53.21403, alertC: '10198', firstSeen: '2026-09-30T10:13:01.821Z', lastSeen: '2026-12-21T10:56:09.845Z' };
+  const langman = { id: 'NLGRQ000135923600009', lon: 6.59984, lat: 53.21385, alertC: '10198', firstSeen: '2026-09-13T14:41:56.964Z', lastSeen: '2026-12-31T13:22:04.824Z' };
+  const found = linked(WITHOUT_CODE, [langman, euvelgunne])[1];
+  assert.deepEqual(found, { ...WITHOUT_CODE[1], id: euvelgunne.id });
+  assert.deepEqual(linked([found], [langman, euvelgunne]), [found], 'nor does it join later');
+});
+
+test('a bridge whose road has been renumbered still gets its code', () => {
+  // The N445 has gone round Leiden since; the Zijlbrug is the same bridge.
+  const zijlbrug = { id: 'VILD-22095', slug: 'zijlbrug', name: 'Zijlbrug', road: 'N445', lon: 4.51551, lat: 52.16945 };
+  const seen = [{ id: 'NLLID002010537400132', lon: 4.51548, lat: 52.1695, alertC: '22095', firstSeen: '2026-09-24T09:54:35.135Z', lastSeen: '2026-12-28T09:55:53.012Z' }];
+  assert.deepEqual(linked([zijlbrug], seen), [{ ...zijlbrug, id: 'NLLID002010537400132' }]);
+});
+
+test('without the number of the table the place decides: close by, and in the same road', () => {
+  const at = (/** @type {number} */ lon, /** @type {number} */ lat) => [{ id: 'NLWRG003020404400327', lon, lat, firstSeen: '2026-09-13T00:00:00.000Z', lastSeen: '2027-01-01T10:00:00.000Z' }];
+  const idOf = (/** @type {any[]} */ seen) => linked(WITHOUT_CODE, seen)[2].id;
+  const a7 = createRoadCourses();
+  const [lon, lat] = [WITHOUT_CODE[2].lon, WITHOUT_CODE[2].lat];
+  const inTheRoad = [0.0004, 0.0008, 0.0012].flatMap((d) => [[lon + d, lat + d * 0.6], [lon - d, lat - d * 0.6], [lon + d, lat], [lon, lat + d]]).find((p) => a7.roadAt(/** @type {any} */ (p), 15) === 'A7');
+  assert.ok(inTheRoad, 'a point in the A7 near the bridge');
+  assert.equal(idOf(at(inTheRoad[0], inTheRoad[1])), 'NLWRG003020404400327');
+  // A bridge in a street 60 metres beside the motorway is another bridge: its openings would shut the A7.
+  const beside = [0.0007, 0.0009, 0.0011].flatMap((d) => [[lon + d, lat - d], [lon - d, lat + d]]).find((p) => a7.roadAt(/** @type {any} */ (p), 40) === undefined && metersBetween({ lon: p[0], lat: p[1] }, { lon, lat }) < RIS_MATCH_M);
+  assert.ok(beside, 'a point beside the A7 near the bridge');
+  assert.equal(idOf(at(beside[0], beside[1])), 'VILD-10130');
+  assert.equal(idOf(at(lon + 0.01, lat)), 'VILD-10130', 'too far');
+});
+
+test('the openings under two codes are those of one bridge', () => {
+  const bridge = { id: 'NLGRQ000135923600009', also: ['NLGRQ000130331300009'], slug: 'brug', name: 'Brug', road: 'N7', lon: 6.6136, lat: 53.1989 };
+  const book = createBridgeBook({ registry: { bridges: [bridge] }, nowMs: NOW, vild });
+  book.note({ ris: 'NLGRQ000130331300009', point: [6.6135, 53.1989], start: iso(NOW + HOUR), end: iso(NOW + 2 * HOUR), openNow: false });
+  book.note({ ris: 'NLGRQ000135923600009', point: [6.6131, 53.1988], start: iso(NOW + 3 * HOUR), end: iso(NOW + 4 * HOUR), openNow: true });
+  const entries = book.build();
+  assert.equal(entries.length, 1);
+  assert.deepEqual([entries[0].id, entries[0].openNow, entries[0].openings.length], ['NLGRQ000135923600009', true, 2]);
+  assert.ok(!('also' in entries[0]), 'the published entry is the contract\'s');
+});
+
+test('the committed registry: no code belongs to two bridges, and the Van Brienenoordbrug has one', () => {
+  const { bridges } = loadRegistry(DEFAULT_REGISTRY_PATH);
+  const codes = bridges.flatMap((b) => [b.id, ...(b.also ?? [])]);
+  assert.equal(new Set(codes).size, codes.length);
+  const bySlug = new Map(bridges.map((b) => [b.slug, b]));
+  for (const slug of ['van-brienenoordbrug', 'herebrug', 'hoornbrug', 'binckhorstbrug']) assert.ok(!bySlug.get(slug)?.id.startsWith('VILD-'), slug);
+  assert.equal(bySlug.get('brug-over-het-winschoterdiep-bij-groningen')?.id, 'NLGRQ000130331300009', 'the bridge in the N7, not the Langmanbrug beside it');
+  assert.ok(!codes.includes('NLGRQ000135923600009'));
 });

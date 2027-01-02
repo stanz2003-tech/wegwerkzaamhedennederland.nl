@@ -209,6 +209,9 @@ describe('on the map, without the working times', () => {
     assert.equal(streetPhraseIn([map({ per: true }), map({ per: true, imp: 'rijbaan' })], 'auto', window.from, window.to), HINT);
     assert.equal(phraseInAny([map({ per: true, start: '2026-12-26T18:00:00Z' })], 'auto', window.from, window.to), HINT);
     assert.equal(phraseInAny([map({})], 'auto', window.from, window.to), 'hele dag');
+    const known = { ...map({ per: true }), d: { id: 'x' } };
+    assert.equal(phraseInAny([known], 'auto', window.from, window.to), 'niet de hele tijd', 'its detail has no times either');
+    assert.equal(phraseInAny([known, map({ per: true })], 'auto', window.from, window.to), HINT);
   });
 
   it('unless another melding shuts it all of that time', () => {

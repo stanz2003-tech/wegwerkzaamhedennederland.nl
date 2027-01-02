@@ -19,9 +19,10 @@
  * Deferred files: the entity files `roads/*.json` and `gemeenten/*.json` are only uploaded on
  * runs in which the planning feed changed — `<out>/meta.json` says `sources.planning.reused:
  * true` when NDW answered 304 and the previous parse was replayed, and on such a run every
- * change in those files comes from the actueel feed, which the road/gemeente pages do not need
- * at 5-minute freshness. That is the default (`--entities-when-planning-changed`, switch off
- * with `--no-entities-when-planning-changed`); `--skip-prefix a/,b/` defers other prefixes
+ * change in those files comes from the actueel feed: queues, accidents, open bridges and what the
+ * traffic centre shut, which the pages take from live.geojson (web/src/data/live-items.ts),
+ * uploaded every run. That is the default (`--entities-when-planning-changed`, switch off with
+ * `--no-entities-when-planning-changed`); `--skip-prefix a/,b/` defers other prefixes
  * unconditionally. A deferred file keeps its previous hash in the uploaded manifest.json, so
  * the manifest always describes what is really in R2 and the next non-deferring run uploads
  * exactly the files R2 is missing. A file R2 does not have at all is never deferred.

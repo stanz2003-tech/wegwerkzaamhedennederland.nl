@@ -123,6 +123,7 @@ export function shutsBothWays({ f, d }: ForecastItem): boolean {
 export function itemVerdict(item: ForecastItem, mode: VehicleMode, at?: number, window?: { from: number; to: number }): Verdict {
   const d = item.d ?? null;
   return verdictFor(item.f.properties, mode, {
+    ...(d ? { hasDetail: true } : {}),
     ...(d?.to ? { to: d.to } : {}),
     ...(shutsBothWays(item) ? { both: true } : {}),
     ...(d?.delay ? { delay: d.delay } : {}),

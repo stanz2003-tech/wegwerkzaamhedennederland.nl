@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 import { PAGE_TYPES, buildEntityManifest, buildModel, renderPage } from '../scripts/lib/pages.mjs';
 import { loadPartials, loadTemplates } from '../scripts/lib/render.mjs';
-import { TITLE_MAX } from '../scripts/lib/text.mjs';
-import { bridgeWithArticle, crossingHref } from '../scripts/lib/bridge-pages.mjs';
+import { TITLE_MAX, bridgeWithArticle } from '../scripts/lib/text.mjs';
+import { crossingHref } from '../scripts/lib/bridge-pages.mjs';
 import { bridgeSelect, crossing, whenWords } from './helpers/src.mjs';
 
 const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');

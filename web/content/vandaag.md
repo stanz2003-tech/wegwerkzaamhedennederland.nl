@@ -17,11 +17,11 @@ In deze lijst staan alle meldingen die op dit moment gelden of die later vandaag
 
 ## Vanavond en vannacht
 
-Op snelwegen wordt het meeste werk 's nachts gedaan, meestal tussen 21:00 en 05:00 uur, zodat de weg in de ochtendspits weer open is. Een melding die vanavond begint, staat in deze lijst met de starttijd erbij. Let op: bij veel meldingen loopt de opgegeven periode over meerdere nachten, terwijl overdag gewoon gereden kan worden. De precieze werktijden staan dan in de beschrijving van de melding.
+Op snelwegen wordt het meeste werk 's nachts gedaan, meestal tussen 21:00 en 05:00 uur, zodat de weg in de ochtendspits weer open is. Een melding die vanavond begint, staat onder **Start later vandaag**. Let op: bij veel meldingen loopt de opgegeven periode over meerdere nachten, terwijl overdag gewoon gereden kan worden. De precieze werktijden staan dan in de beschrijving van de melding.
 
 ## Files van dit moment
 
-De files en incidenten die nu bij NDW bekend zijn, staan ook in de lijst, na de wegen die dicht zijn. Tik op een file voor de lengte en de verwachte vertraging, als die bekend zijn. Deze gegevens worden elke {{refreshMinutes}} minuten vernieuwd; de planning van werkzaamheden ongeveer elk kwartier. Alleen de files en incidenten bij elkaar vind je op [files](/files/).
+De files en incidenten die nu bij NDW bekend zijn, staan ook in de lijst, na de wegen die dicht zijn. Bij een file staan de lengte en de verwachte vertraging, als die bekend zijn. Deze gegevens worden elke {{refreshMinutes}} minuten vernieuwd; de planning van werkzaamheden ongeveer elk kwartier. Alleen de files en incidenten bij elkaar vind je op [files](/files/).
 
 ## Per weg of plaats kijken
 

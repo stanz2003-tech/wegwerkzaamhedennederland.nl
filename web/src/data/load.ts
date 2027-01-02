@@ -3,12 +3,14 @@
  * and a Dutch error message. Essential at start: meta.json + werk-actueel.geojson; live.geojson
  * is optional (a warning), werk-gepland.geojson is lazy.
  */
-import type { BridgeFile, EntityFile, IndexFile, IndexRow, ItemCollection, ItemFeature, Meta } from './types';
+import type { BridgeFile, EntityFile, IndexFile, IndexRow, ItemCollection, ItemFeature, LiveFeature, LiveFile, Meta } from './types';
 import { DATA_FILES } from './types';
 import { setHorizonFromMeta } from './horizon';
 import { reloadIfDataNewer } from './version';
 
 const FETCH_TIMEOUT_MS = 20_000;
+/** How long a page that has its own file waits for live.geojson: without it, it is as right as that file. */
+export const LIVE_WAIT_MS = 3_000;
 
 export class DataLoadError extends Error {
   readonly file: string;
@@ -68,7 +70,7 @@ export function isMeta(v: unknown): v is Meta {
   return isRecord(v) && typeof v.generated === 'string' && isRecord(v.counts);
 }
 
-/** Accepts both the 17-column v2 row and the 22-column v3 row (positions 17–21 are optional). */
+/** Accepts both the 17-column v2 row and the 24-column v3 row (positions 17–23 are optional). */
 export function isIndexRow(r: unknown): r is IndexRow {
   return Array.isArray(r) && r.length >= 17 && typeof r[0] === 'string' && typeof r[1] === 'string' && typeof r[4] === 'string';
 }
@@ -128,8 +130,34 @@ export async function loadCollection(file: string, signal?: AbortSignal): Promis
   return sanitizeFeatures(fc);
 }
 
-export async function loadLive(signal?: AbortSignal): Promise<ItemFeature[]> {
-  return loadCollection(DATA_FILES.live, signal);
+/** live.geojson with the members that are not of GeoJSON; absent in data of before 2027-01-02. */
+export function liveFileOf(fc: ItemCollection & { generated?: unknown; closures?: unknown }): LiveFile {
+  return {
+    generated: typeof fc.generated === 'string' ? fc.generated : null,
+    features: sanitizeFeatures(fc),
+    closures: Array.isArray(fc.closures) ? sanitizeFeatures({ type: 'FeatureCollection', features: fc.closures }) : [],
+  };
+}
+
+export async function loadLiveFile(signal?: AbortSignal): Promise<LiveFile> {
+  return liveFileOf(await fetchJson(DATA_FILES.live, isItemCollection, signal));
+}
+
+export async function loadLive(signal?: AbortSignal): Promise<LiveFeature[]> {
+  return (await loadLiveFile(signal)).features;
+}
+
+/** What `promise` gives, or null when that takes longer than `ms`. */
+export async function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function loadActueel(signal?: AbortSignal): Promise<ItemFeature[]> {

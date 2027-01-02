@@ -85,5 +85,7 @@ export function indexItemFromFeature(f: ItemFeature, activeNow: number = Date.no
     per: p.per === true,
     spd: typeof p.spd === 'number' ? p.spd : null,
     lc: typeof p.lc === 'number' ? p.lc : null,
+    both: p.both ?? null,
+    ban: cleanVehicles(p.ban),
   };
 }

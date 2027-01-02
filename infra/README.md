@@ -319,11 +319,11 @@ Behaviour:
   and per-gemeente pages) are uploaded only on runs in which the planning feed changed. The
   uploader reads `<out>/meta.json` itself: `sources.planning.reused: true` means NDW answered
   304 and the pipeline replayed the previous parse, so every change in those files comes from
-  the actueel feed — which the road/gemeente pages do not need at 5-minute freshness. On such a
-  run a changed entity file is *deferred*: not uploaded, and the uploaded `manifest.json`
-  keeps the hash of the version R2 still holds, so the manifest always describes what is
-  really in R2 and the next run with a changed planning feed uploads exactly the files R2 is
-  missing. A file R2 does not have at all is never deferred (a new gemeente/road page never
+  the actueel feed — queues, accidents, open bridges and what the traffic centre shut, which the
+  pages take from `live.geojson` since January 2027. On such a run a changed entity file is
+  *deferred*: not uploaded, and the uploaded `manifest.json` keeps the hash of the version R2
+  still holds, so the manifest always describes what is really in R2 and the next run with a
+  changed planning feed uploads exactly the files R2 is missing. A file R2 does not have at all is never deferred (a new gemeente/road page never
   points at a 404). Default on; `--no-entities-when-planning-changed` uploads them every run,
   `--skip-prefix a/,b/` defers other prefixes unconditionally, `--dry-run` shows
   `deferred=<n>`. A missing `meta.json` or a missing flag never defers.

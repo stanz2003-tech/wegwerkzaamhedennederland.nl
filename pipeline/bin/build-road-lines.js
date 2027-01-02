@@ -26,14 +26,23 @@ const ROAD_FILE = /^[an]\d+[a-z]?\.json$/;
 const RETRIES = 2;
 const TIMEOUT_MS = 60_000;
 
+/** @param {string} property @param {string} value */
+const is = (property, value) => `<PropertyIsEqualTo><ValueReference>${property}</ValueReference><Literal>${value}</Literal></PropertyIsEqualTo>`;
+
 /**
  * FES filter: the road number as the hectometre signs show it ("A2", "N9", "N210") and the main
  * carriageway only. `wegnummer` would mix the A9 and the N9 (both rijksweg 009).
+ *
+ * Through a town an N-road often belongs to the council and has no such signs, one in six of all its
+ * sections: the N206 stopped on one side of Leiden and went on at the other. There the NWB has the
+ * number of the signposted route, the second one where two roads share a street.
  * @param {string} road
  */
 export function nwbFilter(road) {
-  const codes = MAIN_BST_CODES.map((c) => `<PropertyIsEqualTo><ValueReference>bstCode</ValueReference><Literal>${c}</Literal></PropertyIsEqualTo>`).join('');
-  return `<Filter xmlns="http://www.opengis.net/fes/2.0"><And><PropertyIsEqualTo><ValueReference>wegnrHmp</ValueReference><Literal>${road}</Literal></PropertyIsEqualTo><Or>${codes}</Or></And></Filter>`;
+  const route = /^N(\d+)$/.exec(road)?.[1];
+  const signs = is('wegnrHmp', road);
+  const number = route ? `<Or>${signs}<And>${is('routeltr', 'N')}${is('routenr', route)}</And><And>${is('routeltr2', 'N')}${is('routenr2', route)}</And></Or>` : signs;
+  return `<Filter xmlns="http://www.opengis.net/fes/2.0"><And>${number}<Or>${MAIN_BST_CODES.map((c) => is('bstCode', c)).join('')}</Or></And></Filter>`;
 }
 
 /** @param {string} road @param {number} start */

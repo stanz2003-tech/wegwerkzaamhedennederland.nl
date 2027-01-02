@@ -198,3 +198,16 @@ test('an opened measure that names its opened twin is not the project of it', ()
   rollUpRelatedImpact([a, b, project]);
   assert.deepEqual([a.qa, b.qa, project.qa], [{ ledPast: {} }, { ledPast: {} }, { ledPastRelative: true }]);
 });
+
+test('2027-01-02: a road that the words shut takes only a closure from its family', () => {
+  const inWords = (rel) => ({ ...item('P', 'onbekend', { rel }), qa: { words: { kind: 'sluit', q: 'Molenbrug dicht' } } });
+  const parent = inWords(['C']);
+  rollUpRelatedImpact([parent, item('C', 'hinder')]);
+  assert.equal(parent.props.imp, 'onbekend', 'no "Doorrijden mogelijk"');
+  const shut = inWords(['C', 'D']);
+  rollUpRelatedImpact([shut, item('C', 'hinder'), item('D', 'rijbaan')]);
+  assert.equal(shut.props.imp, 'rijbaan');
+  const silent = item('P', 'onbekend', { rel: ['C'] });
+  rollUpRelatedImpact([silent, item('C', 'hinder')]);
+  assert.equal(silent.props.imp, 'hinder', 'as before');
+});

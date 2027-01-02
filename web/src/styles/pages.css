@@ -459,8 +459,10 @@
   margin: 0 0 var(--s-6);
 }
 
-.list-items {
-  min-height: var(--s-12);
+/* Until the rows are in (/files/ has none in its HTML): the text under the list stood on top and jumped off the screen.
+   Not by `:empty`: a page without this list, or a quiet province, got 560 px of nothing. */
+.list-items[aria-busy='true'] {
+  min-height: 560px;
 }
 
 @media (min-width: 1024px) {
@@ -559,6 +561,9 @@
   gap: var(--s-2);
   font-variant-numeric: tabular-nums;
 }
+
+/* The times of a day are a list in the list: each had a circle on the green edge. */
+.bridge-openings__slots { list-style: none; }
 
 .bridge-openings li {
   padding: var(--s-3) var(--s-4);

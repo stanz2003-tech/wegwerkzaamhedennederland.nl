@@ -24,7 +24,7 @@ import {
 } from './bridge-pages.mjs';
 import {
   PLANNING_REFRESH_MINUTES,
-  bridgeDescription, bridgeFaq, bridgeIntro, bridgeTitle, bridgeVariants,
+  bridgeDescription, bridgeFaq, bridgeInWords, bridgeIntro, bridgeTitle, bridgeVariants,
   clampText, fmtDate, fmtDateTime, hasSameNameKern, mapHref,
   placeDescription, placeHeading, placeIntro, placeTitle, publisherVars,
   roadDescription, roadIntro, roadKind, roadTitle, todayLabel, waterWithArticle, weekendLabel, weekendListDescription, weekendListTitle,
@@ -189,6 +189,8 @@ export function buildModel({ webRoot, repoRoot, listsDir, activity = null, index
   }
   const bridgeExtras = loadBridgeExtras(webRoot, warn);
   for (const b of lists.bridges) {
+    // A bridge that had two pages has one: the address of the other leads here.
+    for (const slug of b.was ?? []) redirects.push({ from: `/brug/${slug}/`, to: crossingHref(b) });
     // A bridge in a road reads its road's file and the file of its gemeente (snapshot.mjs, bridge-road.ts).
     const road = isRoadBridge(b) ? roadByNumber.get(b.road.toUpperCase()) ?? null : null;
     const gemeente = b.gemeente ? gemeenteByName.get(b.gemeente.toLowerCase()) ?? null : null;
@@ -668,9 +670,10 @@ function bridgeContext(model, page) {
   return {
     ...common,
     isRoadBridge: false,
+    theName: bridgeInWords(b),
     hasSnapshot: Boolean(snap),
     snapshotOpenings: snap?.openingsHtml ?? '',
-    emptyHtml: `<p><strong>Geen openingen aangemeld.</strong> Voor ${escapeHtml(b.name)} zijn bij NDW op dit moment geen geplande openingen bekend. Dat betekent niet dat de brug niet opengaat: veel bruggen draaien op aanvraag van de scheepvaart. Kijk op <a href="${escapeHtml(href)}">de kaart</a> voor de actuele situatie in de omgeving.</p>`,
+    emptyHtml: `<p><strong>Geen openingen aangemeld.</strong> Voor ${escapeHtml(bridgeInWords(b))} zijn bij NDW op dit moment geen geplande openingen bekend. Dat betekent niet dat de brug niet opengaat: veel bruggen draaien op aanvraag van de scheepvaart. Kijk op <a href="${escapeHtml(href)}">de kaart</a> voor de actuele situatie in de omgeving.</p>`,
     ...baseContext(model, page, {
       title: bridgeTitle(b, variant),
       description: bridgeDescription(b, variant),
@@ -681,7 +684,7 @@ function bridgeContext(model, page) {
     heading: `Brugopeningen ${b.name}${variant ? ` (${variant})` : ''}`,
     kicker: [
       b.road ? `Brug in de ${b.road}` : 'Beweegbare brug',
-      b.water ? `over ${b.water}` : '',
+      b.water ? `over ${waterWithArticle(b.water)}` : '',
       variant ? variant.charAt(0).toUpperCase() + variant.slice(1) : '',
       b.prov ?? '',
     ].filter(Boolean).join(' · '),

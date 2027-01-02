@@ -288,9 +288,15 @@ export function absorb(survivor, dropped) {
   const hadLabel = survivor.detail.gevolg !== undefined;
   const hadRoute = survivor.detail.detourGeom !== undefined;
   // `imp` is always set; only an actual measure that says nothing ("onbekend")
-  // takes the verdict of the planning object it replaces.
-  if (survivor.props.imp === 'onbekend' && dropped.props.imp !== undefined && dropped.props.imp !== 'onbekend') {
+  // takes the verdict of the planning object it replaces. One that its own words shut takes only a closure.
+  const isClosing = CLOSED.has(/** @type {string} */ (dropped.props.imp));
+  if (survivor.props.imp === 'onbekend' && dropped.props.imp !== undefined && dropped.props.imp !== 'onbekend' && (isClosing || !isShutInWords(survivor))) {
     survivor.props.imp = dropped.props.imp;
+    filled = true;
+  }
+  if (isShutInWords(dropped) && ['hinder', 'geen'].includes(/** @type {string} */ (survivor.props.imp))) {
+    survivor.props.imp = 'onbekend';
+    if (survivor.qa) Object.assign(survivor.qa, { imp: 'onbekend', words: dropped.qa?.words });
     filled = true;
   }
   for (const key of ABSORB_PROPS) {
@@ -338,6 +344,11 @@ export function absorb(survivor, dropped) {
   }
   return filled;
 }
+
+const CLOSED = new Set(['dicht', 'rijbaan']);
+
+/** "Weg gestremd", and no record of it (own-words.js). @param {import('./item.js').Item} item */
+const isShutInWords = (item) => item.qa?.words?.kind === 'sluit';
 
 /** @param {Record<string, unknown>} props */
 const leavesOutCars = ({ veh }) => Array.isArray(veh) && !veh.includes('car');

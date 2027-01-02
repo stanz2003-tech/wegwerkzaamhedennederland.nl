@@ -31,6 +31,12 @@
  * | `paar-beide`      | yes   | both directions are published as separate situations for the same times;       |
  * |                   |       | `q` = the id of the other one (both-ways.js)                                   |
  * | `tekst-fietspad`  | yes   | closed for cars, while the text only names a cycle/foot path as closed          |
+ * | `tekst-sluit`     | yes   | their own words shut the street and no record does: the verdict is `onbekend`   |
+ * |                   |       | (this one and the next four: own-words.js)                                      |
+ * | `tekst-groep`     | yes   | their own words shut the road for one kind of traffic, and no record does       |
+ * | `tekst-soms`      | yes   | closed, while the words say at what hours, or for some minutes at a time        |
+ * | `tekst-deel`      | yes   | closed, while the words only shut a parallel road or a ramp                     |
+ * | `tekst-langs`     | yes   | closed, while the words say that traffic gets past                              |
  * | `gevolg-geen`     | yes   | closed, while the label says "Geen gevolgen voor verkeer"                       |
  * | `gevolg-langzaam` | yes   | closed for cars, while the label says "Beperking voor langzaam verkeer"         |
  * | `gevolg-fiets`    | no    | the label says "weg dicht", the closure record only lists bicycles or mopeds    |
@@ -39,9 +45,10 @@
  */
 
 import { withoutContactDetails } from './contact.js';
-import { bothWaysClosedSentence, closureSentence, sentencesOf } from './impact.js';
+import { bothWaysClosedSentence, closureSentence } from './impact.js';
+import { sentencesOf } from './sentences.js';
 
-/** @typedef {'correctie'|'langs-werk'|'langs-werk-project'|'gevolg-dicht'|'gevolg-auto'|'gevolg-periode'|'jaarmelding'|'tekst-dicht'|'tekst-beide'|'paar-beide'|'tekst-fietspad'|'gevolg-geen'|'gevolg-langzaam'|'gevolg-fiets'|'hinderklasse'|'snelheid'} CheckCode */
+/** @typedef {'correctie'|'langs-werk'|'langs-werk-project'|'gevolg-dicht'|'gevolg-auto'|'gevolg-periode'|'jaarmelding'|'tekst-dicht'|'tekst-beide'|'paar-beide'|'tekst-fietspad'|`tekst-${import('./own-words.js').WordsKind}`|'gevolg-geen'|'gevolg-langzaam'|'gevolg-fiets'|'hinderklasse'|'snelheid'} CheckCode */
 /** @typedef {{ c: CheckCode, q?: string, v?: string[] }} Check */
 /** @typedef {{ key: string, text: string }} Gevolg */
 
@@ -57,12 +64,13 @@ import { bothWaysClosedSentence, closureSentence, sentencesOf } from './impact.j
  * @property {boolean=} periode                  the label filled an umbrella period (buildTimeline())
  * @property {Gevolg=} gevolg
  * @property {(string | undefined)[]} texts     the publisher's comments, description, cause
+ * @property {import('./own-words.js').OwnWords=} words   the sentence that says more than the data
  * @property {string=} hind
  * @property {number=} spd
  */
 
 /** @type {ReadonlySet<CheckCode>} */
-export const VISIBLE_CHECKS = new Set(['correctie', 'langs-werk', 'langs-werk-project', 'gevolg-dicht', 'gevolg-auto', 'gevolg-periode', 'jaarmelding', 'tekst-dicht', 'tekst-beide', 'paar-beide', 'tekst-fietspad', 'gevolg-geen', 'gevolg-langzaam']);
+export const VISIBLE_CHECKS = new Set(['correctie', 'langs-werk', 'langs-werk-project', 'gevolg-dicht', 'gevolg-auto', 'gevolg-periode', 'jaarmelding', 'tekst-dicht', 'tekst-beide', 'paar-beide', 'tekst-fietspad', 'tekst-sluit', 'tekst-groep', 'tekst-soms', 'tekst-deel', 'tekst-langs', 'gevolg-geen', 'gevolg-langzaam']);
 
 /** Melvin's six "gevolg voor het verkeer" labels, heaviest first (title.js demotes the same six). */
 const GEVOLG_LABELS = [
@@ -74,6 +82,8 @@ const GEVOLG_LABELS = [
   'geen gevolgen voor verkeer',
 ];
 const CLOSED = new Set(['dicht', 'rijbaan']);
+/** The kinds of own-words.js that stand over a closure; the others over a road that reads as passable. */
+const ABOUT_CLOSURE = new Set(['soms', 'deel', 'langs']);
 const LABEL_CLOSED = new Set(['weg dicht in beide richtingen', 'weg dicht in een richting']);
 
 /** A sentence that closes a cycle or foot path ("afsluiting fietspad …", "het voetpad is dicht"). */
@@ -122,7 +132,7 @@ export function gevolgOf(texts) {
  * @returns {Check[]}
  */
 export function checkItem(input) {
-  const { imp, veh, by, gevolg, hind, spd, overruled, periode, pair, quote, road } = input;
+  const { imp, veh, by, gevolg, hind, spd, overruled, periode, pair, quote, road, words } = input;
   const text = input.texts.filter(Boolean).join('\n');
   const closed = CLOSED.has(imp);
   const forCars = !veh || veh.includes('car');
@@ -144,6 +154,10 @@ export function checkItem(input) {
     const sentence = pathSentence(text);
     if (sentence) out.push({ c: 'tekst-fietspad', q: sentence });
   }
+  // The verdict may have been raised since; and "Fietspad/parallelweg afgesloten" is quoted once.
+  if (words && ABOUT_CLOSURE.has(words.kind) === closed && !(words.kind === 'deel' && out.some(({ c }) => c === 'tekst-fietspad'))) {
+    out.push({ c: `tekst-${words.kind}`, q: words.q });
+  }
   if (closed && gevolg?.key === 'geen gevolgen voor verkeer') out.push({ c: 'gevolg-geen', q: gevolg.text });
   if (closed && forCars && gevolg?.key === 'beperking voor langzaam verkeer') out.push({ c: 'gevolg-langzaam', q: gevolg.text });
 
@@ -156,7 +170,7 @@ export function checkItem(input) {
 
 /** @param {string} text */
 function pathSentence(text) {
-  return sentencesOf(text).find((s) => PATH_CLOSED_RE.test(s) && !NEGATED_RE.test(s));
+  return sentencesOf(text).find((s) => PATH_CLOSED_RE.test(s) && !NEGATED_RE.test(s))?.replace(/[\s,;:]+$/, '');
 }
 
 /** The quote as a page may show it: a sentence that is about a person is no quote. */
@@ -181,7 +195,7 @@ export function annotateConsistency(items) {
   /** @type {Partial<Record<CheckCode, string[]>>} */
   const ids = {};
   for (const item of items) {
-    const qa = /** @type {{ texts: (string|undefined)[], gevolg?: Gevolg, by?: 'gevolg'|'tekst'|'beide'|'jaar', imp?: string, overruled?: string[], periode?: boolean, pair?: string, quote?: string, ledPast?: { q?: string }, ledPastRelative?: true } | undefined} */ (item.qa);
+    const qa = /** @type {{ texts: (string|undefined)[], gevolg?: Gevolg, by?: 'gevolg'|'tekst'|'beide'|'jaar', imp?: string, overruled?: string[], periode?: boolean, pair?: string, quote?: string, ledPast?: { q?: string }, ledPastRelative?: true, words?: import('./own-words.js').OwnWords } | undefined} */ (item.qa);
     if (!qa) continue;
     const p = item.props;
     const isClosed = CLOSED.has(/** @type {string} */ (p.imp));
@@ -203,6 +217,7 @@ export function annotateConsistency(items) {
       periode: qa.periode,
       pair: qa.pair,
       quote: qa.quote,
+      words: qa.words,
       road: /** @type {string | undefined} */ (p.road),
     }));
     for (const { c } of checks) {

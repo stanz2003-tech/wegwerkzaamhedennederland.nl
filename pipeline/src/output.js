@@ -34,6 +34,7 @@ export const DATA_VERSION = '4';
  * @property {string=} prov
  * @property {number} lon
  * @property {number} lat
+ * @property {import('./bridges.js').Over=} over   what goes over it, when that is not cars
  * @property {boolean} openNow
  * @property {[string, string][]} openings
  */
@@ -68,6 +69,15 @@ export function featureOf(item) {
   };
 }
 
+const SHUT_OR_UNSURE = new Set(['dicht', 'rijbaan', 'onbekend']);
+
+/**
+ * The traffic centre shut a road, outside the planning. Not the works and the ramps of the live feed: those have a
+ * planned twin, which the file of the road holds already.
+ * @param {Item} item
+ */
+const isLiveClosure = ({ role, props }) => role === 'live' && SHUT_OR_UNSURE.has(/** @type {string} */ (props.imp));
+
 /**
  * @param {Item} item
  * @param {0|1} active
@@ -98,6 +108,8 @@ export function indexRowOf(item, active) {
     p.per ? 1 : 0,
     p.spd ?? null,
     p.lc ?? null,
+    p.both ?? null,
+    p.ban ?? null,
   ];
 }
 
@@ -163,7 +175,11 @@ export function writeOutputs({ outDir, generated, actueel, gepland, live, bridge
 
   put('werk-actueel.geojson', collection(actueel));
   put('werk-gepland.geojson', collection(gepland));
-  put('live.geojson', collection(live));
+  // The one file of these that goes up in every run (infra/upload-r2.mjs): with the detail of each
+  // item, so that a road or place page has the queue, the open bridge or the closure of now
+  // (web/src/data/live-items.ts). The map reads `features` only: it has the closures from werk-actueel.
+  const withDetail = (/** @type {Item} */ item) => ({ ...featureOf(item), d: item.detail });
+  put('live.geojson', { type: 'FeatureCollection', generated, features: live.map(withDetail), closures: actueel.filter(isLiveClosure).map(withDetail) });
 
   /** @type {unknown[][]} */
   const rows = [];

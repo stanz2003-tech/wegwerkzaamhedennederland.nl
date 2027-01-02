@@ -21,7 +21,7 @@ import { itemVerdict, periodsOf, type ForecastItem } from './forecast';
 import { dailyWord, summarizePeriods } from './periods';
 import { DAY_PARTS, dayWindow, itemInterval, localDateKey, startOfDay, toMs, zonedParts } from './time';
 import { parseTimeline, segmentAt, segmentsIn, type TimeSegment } from './timeline';
-import { PERIOD_HINT, VERDICT_META, VERDICT_SEVERITY, appliesToMode, type Verdict, type VehicleMode, type VerdictLevel } from './verdict';
+import { VERDICT_META, VERDICT_SEVERITY, appliesToMode, unknownTimesHint, type Verdict, type VehicleMode, type VerdictLevel } from './verdict';
 
 /** Said when the wegbeheerder gave no end. */
 export const OPEN_END_PHRASE = 'einde niet opgegeven';
@@ -466,7 +466,7 @@ export function untilPhrase(own: ForecastItem, street: readonly ForecastItem[], 
   if (stays) return `${until}, daarna ${stays.label.toLowerCase()}${level === 'dicht' && stays.level === 'rijbaan' ? returnPhrase(after, mode, run, true) : ''}`;
   const again = returnPhrase(after, mode, run, false);
   if (again) return `${until}${again}`;
-  return `${part}${factPhrase(fact)}${hasUnknownTimes(last.item) ? ` (${PERIOD_HINT})` : ''}`;
+  return `${part}${factPhrase(fact)}${hasUnknownTimes(last.item) ? ` (${unknownTimesHint(Boolean(last.item.d))})` : ''}`;
 }
 
 /**
@@ -630,7 +630,7 @@ function ownPeriod(run: ClosedStretch, edges: readonly number[]): string {
 /** How far ahead the returning closures of a measure without an end are looked up. */
 const RETURN_LOOK_MS = 365 * DAY_MS;
 
-/** The measure has working times, but this copy of it does not hold them (the map: `d: null`). */
+/** The measure has working times, but this copy of it does not hold them (the map: `d: null`), or nobody gave them. */
 function hasUnknownTimes(item: ForecastItem): boolean {
   return Boolean(item.f.properties.per) && !Number.isFinite(knownUntilOf(item)) && periodsOf(item).length === 0 && parseTimeline(item.d?.tl).length === 0;
 }
@@ -738,7 +738,7 @@ export function phraseInAny(items: readonly ForecastItem[], mode: VehicleMode, f
   const merged = level === 'dicht' || level === 'rijbaan' ? mergeStretches(inWindow.map((s) => ({ start: s.start, end: opensAt(others, mode, s.end, level) }))) : inWindow;
   const whole = namedWindow(from, to);
   if (merged.some((s) => isWholeWindow(s, whole.from, to))) return whole.label;
-  if (isVague) return PERIOD_HINT;
+  if (isVague) return unknownTimesHint(heaviest.every((item) => item.d));
   if (merged.length === 0) return unknownTail ? `na ${dayTimeLabel(knownUntil)} nog niet bekend` : '';
   const text = stretchesLabel(merged, from, to);
   return unknownTail ? `${text}, daarna nog niet bekend` : text;

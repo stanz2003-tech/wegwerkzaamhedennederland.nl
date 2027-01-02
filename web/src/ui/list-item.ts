@@ -18,7 +18,7 @@ import { MS, startOfDay, toMs } from '../data/time';
 import { closesLaterPhrase, phraseAt, phraseIn, runLeft } from '../data/time-phrase';
 import { itemPlaceName } from '../data/way-name';
 import type { Category, Hindrance, Impact, ItemDetail, ItemFeature, ItemProperties, RoadType, Vehicle } from '../data/types';
-import { PERIOD_HINT, cleanVehicles, hoursOutsideOf, isImpact, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
+import { cleanVehicles, hoursOutsideOf, isImpact, isPeriodHint, verdictFor, type Verdict, type VehicleMode } from '../data/verdict';
 import { roadBadge } from './badge';
 import { CATEGORY_META } from './categories';
 import { esc, fmtDayTimeYear, fmtTime, kindLabel, statusLine, whenLabel } from './format';
@@ -42,6 +42,8 @@ export interface ListItemModel {
   /** Contract v3 impact data (v2: `onbekend`, nulls). */
   imp: Impact;
   veh: Vehicle[] | null;
+  /** Shut for these groups in the publisher's own words only (`ItemProperties.ban`). */
+  ban?: Vehicle[] | null;
   per: boolean;
   spd: number | null;
   lc: number | null;
@@ -67,6 +69,7 @@ export function modelFromProps(p: ItemProperties): ListItemModel {
     src: p.src,
     imp: isImpact(p.imp) ? p.imp : 'onbekend',
     veh: cleanVehicles(p.veh),
+    ban: cleanVehicles(p.ban),
     per: p.per === true,
     spd: typeof p.spd === 'number' ? p.spd : null,
     lc: typeof p.lc === 'number' ? p.lc : null,
@@ -91,6 +94,7 @@ export function modelFromIndexItem(it: IndexItem): ListItemModel {
     src: null,
     imp: it.imp,
     veh: it.veh,
+    ban: it.ban ?? null,
     per: it.per,
     spd: it.spd,
     lc: it.lc,
@@ -113,6 +117,8 @@ export interface ListItemOptions {
   index?: number;
   /** Vehicle mode the verdict pill is computed for (default: auto). */
   mode?: VehicleMode;
+  /** The caller has the detail: the times that are not in these options, nobody gave. */
+  hasDetail?: boolean;
   /** Recurring periods when the caller has them (EntityFile / detail shard). */
   periods?: readonly (readonly [string, string])[] | null;
   /** Direction / section from the detail, when known. */
@@ -173,6 +179,7 @@ export function sectionOf(m: Pick<ListItemModel, 'title' | 'road'>): string {
 export function listItemVerdict(m: ListItemModel, now: number, opts: ListItemOptions = {}): Verdict {
   return verdictFor(m, opts.mode ?? 'auto', {
     periods: opts.periods ?? null,
+    ...(opts.hasDetail ? { hasDetail: true } : {}),
     ...(opts.tl ? { tl: opts.tl } : {}),
     ...(opts.tlTo ? { tlTo: opts.tlTo } : {}),
     ...(opts.window ? { window: opts.window } : opts.judge ? { window: opts.judge } : { now: opts.at ?? now }),
@@ -192,7 +199,7 @@ function forecastItemOf(m: ListItemModel, opts: ListItemOptions): ForecastItem {
     ...(opts.to ? { to: opts.to } : {}),
   };
   const properties = { ...m, sub: m.sub ?? undefined, end: m.end ?? undefined } as unknown as ItemProperties;
-  return { f: { type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties }, d: Object.keys(d).length > 0 ? (d as ItemDetail) : null };
+  return { f: { type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties }, d: opts.hasDetail || Object.keys(d).length > 0 ? (d as ItemDetail) : null };
 }
 
 /** Within a minute of now counts as now (the panel passes `at = now` for "Nu"). */
@@ -248,7 +255,7 @@ function rowWhen(m: ListItemModel, now: number, opts: ListItemOptions, verdict: 
   if (opts.window) {
     const text = opts.whenText ?? phraseIn(forecastItemOf(m, opts), mode, opts.window.from, opts.window.to);
     // The pill already says that the times are in the detail; the dates of the works are then the news.
-    return { text: text && text !== PERIOD_HINT ? text : whenLabel(span, opts.window.from), ref: opts.window.from };
+    return { text: text && !isPeriodHint(text) ? text : whenLabel(span, opts.window.from), ref: opts.window.from };
   }
   const at = opts.at ?? now;
   if (opts.whenText !== undefined) return { text: opts.whenText, ref: at };

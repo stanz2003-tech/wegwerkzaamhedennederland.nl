@@ -213,3 +213,31 @@ test('2026-12-24: a year notice that is not read as a closure says why', () => {
   assert.deepEqual(checkItem({ imp: 'onbekend', gevolg, texts: [] }), []);
   assert.ok(VISIBLE_CHECKS.has('jaarmelding'));
 });
+
+test('2027-01-02: the sentence of the publisher goes along while it still fits the verdict', () => {
+  const words = (kind) => ({ kind, q: 'Afsluiting parallelweg' });
+  for (const kind of ['soms', 'deel', 'langs']) {
+    assert.ok(VISIBLE_CHECKS.has(`tekst-${kind}`));
+    for (const imp of ['dicht', 'rijbaan']) assert.deepEqual(checkItem({ imp, texts: [], words: words(kind) }), [{ c: `tekst-${kind}`, q: 'Afsluiting parallelweg' }], `${kind} ${imp}`);
+    assert.deepEqual(checkItem({ imp: 'hinder', texts: [], words: words(kind) }), [], kind);
+  }
+  for (const kind of ['sluit', 'groep']) {
+    assert.ok(VISIBLE_CHECKS.has(`tekst-${kind}`));
+    for (const imp of ['hinder', 'geen', 'onbekend']) assert.deepEqual(checkItem({ imp, texts: [], words: words(kind) }), [{ c: `tekst-${kind}`, q: 'Afsluiting parallelweg' }], `${kind} ${imp}`);
+    // Raised since by the closure of a related melding: then the verdict says it.
+    assert.deepEqual(checkItem({ imp: 'dicht', texts: [], words: words(kind) }), [], kind);
+  }
+});
+
+test('one sentence is not quoted twice', () => {
+  const text = 'Fietspad/parallelweg afgesloten';
+  assert.deepEqual(checkItem({ imp: 'dicht', texts: [text], words: { kind: 'deel', q: text } }), [{ c: 'tekst-fietspad', q: text }]);
+  assert.deepEqual(
+    checkItem({ imp: 'dicht', texts: [`${text}.`, 'Kortdurende stremming'], words: { kind: 'soms', q: 'Kortdurende stremming' } }).map((x) => x.c),
+    ['tekst-fietspad', 'tekst-soms'],
+  );
+});
+
+test('a quote does not end in a comma', () => {
+  assert.deepEqual(checkItem({ imp: 'dicht', texts: ['Fietspad Nieuweveensepad afgesloten,'] }), [{ c: 'tekst-fietspad', q: 'Fietspad Nieuweveensepad afgesloten' }]);
+});

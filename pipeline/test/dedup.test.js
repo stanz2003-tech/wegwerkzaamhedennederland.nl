@@ -327,3 +327,31 @@ test('a vehicle list the planning melding was not believed on is not believed on
   absorb(narrow, planning(list));
   assert.deepEqual(narrow.props, { imp: 'hinder', veh: list });
 });
+
+test('2027-01-02: a road that the words shut does not read "Doorrijden mogelijk" again through its twin', () => {
+  const words = { kind: 'sluit', q: 'Molenbrug dicht' };
+  const melding = (role, imp, said) => ({ id: `RWS01_X_D2${role === 'live' ? '_WWA' : ''}`, role, props: { imp }, detail: {}, qa: { texts: [], imp, ...(said ? { words } : {}) } });
+  // The live one has the words, the planning one only its speed limit.
+  for (const imp of ['hinder', 'geen']) {
+    const live = melding('live', 'onbekend', true);
+    absorb(live, melding('planning', imp, false));
+    assert.equal(live.props.imp, 'onbekend', imp);
+  }
+  const shut = melding('live', 'onbekend', true);
+  absorb(shut, melding('planning', 'dicht', false));
+  assert.equal(shut.props.imp, 'dicht');
+  // Without words an unknown effect is taken from the twin, as before.
+  const silent = melding('live', 'onbekend', false);
+  absorb(silent, melding('planning', 'hinder', false));
+  assert.equal(silent.props.imp, 'hinder');
+
+  // The planning one has the words: the sentence comes along.
+  const live = melding('live', 'hinder', false);
+  assert.equal(absorb(live, melding('planning', 'onbekend', true)), true);
+  assert.equal(live.props.imp, 'onbekend');
+  annotateConsistency([live]);
+  assert.deepEqual(live.detail.chk, [{ c: 'tekst-sluit', q: 'Molenbrug dicht' }]);
+  const closed = melding('live', 'rijbaan', false);
+  absorb(closed, melding('planning', 'onbekend', true));
+  assert.equal(closed.props.imp, 'rijbaan');
+});

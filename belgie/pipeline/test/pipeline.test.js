@@ -21,7 +21,8 @@ const ALL_FROM_FILE = { ...FROM_FILE, awv: join(FIXTURES, 'awv-innames.json'), '
 /** No test may reach the network: whatever is asked answers 404. */
 const offline = routedFetch([]);
 const DETAIL_SHARDS = 32;
-const INDEX_ROW_LENGTH = 22;
+/** The row of the Dutch pipeline (pipeline/src/output.js). Its last two, `both` and `ban`, have no Belgian source: they stay null. */
+const INDEX_ROW_LENGTH = 24;
 const noSleep = async () => {};
 
 function tempDir() {
@@ -105,7 +106,7 @@ test('the three collections split the items by role and state, and every feature
   assert.ok(!JSON.stringify([actueel, gepland, live]).match(/@|voorbeeld\.be|Janssens|Pieters|470123456|0470\/|Contact/), 'no contact details');
 });
 
-test('the index has 22 positions per row and its province files add up to it', async () => {
+test('the index has 24 positions per row and its province files add up to it', async () => {
   const { outDir } = await runFromFixtures();
 
   const all = readJson(outDir, 'index/all.json');
@@ -115,7 +116,7 @@ test('the index has 22 positions per row and its province files add up to it', a
   for (const row of all.rows) assert.equal(row.length, INDEX_ROW_LENGTH);
   assert.deepEqual(perProvince, [6, 6, 1, 5, 3, 0]);
   const asse = all.rows.find((/** @type {any[]} */ row) => row[0] === 'GIPOD_21032898');
-  assert.deepEqual(asse, ['GIPOD_21032898', 'afsluiting', 'roadClosed', 3, 'Asse', null, 'lokaal', 'Asse', null, 'Vlaams-Brabant', '2026-11-26T23:00:00Z', '2026-12-11T22:59:00Z', asse[12], asse[13], 1, null, 1, 'dicht', null, 0, null, null]);
+  assert.deepEqual(asse, ['GIPOD_21032898', 'afsluiting', 'roadClosed', 3, 'Asse', null, 'lokaal', 'Asse', null, 'Vlaams-Brabant', '2026-11-26T23:00:00Z', '2026-12-11T22:59:00Z', asse[12], asse[13], 1, null, 1, 'dicht', null, 0, null, null, null, null]);
   const planned = all.rows.find((/** @type {any[]} */ row) => row[0] === 'GIPOD_21070682');
   assert.equal(planned[16], 0, 'not active yet');
   assert.equal(all.generated, '2026-12-07T20:06:00Z', 'the latest update among the rows, not the run time');

@@ -10,6 +10,7 @@
  */
 import type { AnsweredItem } from '../data/forecast';
 import { roadKey } from '../data/entity';
+import type { ItemProperties } from '../data/types';
 import { VERDICT_META, type VerdictLevel } from '../data/verdict';
 import { roadBadge } from './badge';
 import { closedMotorwaysLead } from './copy';
@@ -24,6 +25,21 @@ export interface ClosedRoad {
   /** Normalised road number ("A27"). */
   road: string;
   level: Extract<VerdictLevel, 'dicht' | 'rijbaan'>;
+  /** Two meldingen shut a direction each, and at this moment it can be one of them: an index row has no direction. */
+  canBeOneSide?: true;
+}
+
+/** `both` at a melding that shuts one direction: it shuts the other one too, or another melding does. */
+function closedRoad(road: string, level: ClosedRoad['level'], both: ItemProperties['both']): ClosedRoad {
+  if (level === 'dicht' || both === undefined) return { road, level };
+  return both === 'melding' ? { road, level: 'dicht' } : { road, level: 'dicht', canBeOneSide: true };
+}
+
+const rankOf = ({ level, canBeOneSide }: ClosedRoad): number => (level === 'rijbaan' ? 2 : canBeOneSide ? 1 : 0);
+
+/** What a badge says of its road; the words for two directions are those of the sentence on /vandaag/ (motorway-block.ts). */
+function stateOf({ level, canBeOneSide }: ClosedRoad): string {
+  return canBeOneSide ? 'een stuk dicht, in één of beide richtingen' : VERDICT_META[level].label.toLowerCase();
 }
 
 function isMotorway(x: AnsweredItem): boolean {
@@ -34,18 +50,20 @@ function isMotorway(x: AnsweredItem): boolean {
 
 /** Motorways with a closure among `items`, "weg dicht" first, then by number. */
 export function closedMotorways(items: readonly AnsweredItem[], max = MAX_CLOSED_ROADS): ClosedRoad[] {
-  const worst = new Map<string, ClosedRoad['level']>();
+  const worst = new Map<string, ClosedRoad>();
   for (const x of items) {
     const level = x.verdict.level;
     if (level !== 'dicht' && level !== 'rijbaan') continue;
     if (!isMotorway(x)) continue;
-    const road = roadKey(x.item.f.properties.road);
+    const { road: number, both } = x.item.f.properties;
+    const road = roadKey(number);
     if (!road) continue;
-    if (worst.get(road) !== 'dicht') worst.set(road, level);
+    const found = closedRoad(road, level, both);
+    const had = worst.get(road);
+    if (!had || rankOf(found) < rankOf(had)) worst.set(road, found);
   }
   const num = (r: string): number => Number(r.slice(1)) || 0;
-  return [...worst.entries()]
-    .map(([road, level]) => ({ road, level }))
+  return [...worst.values()]
     .sort((a, b) => (a.level === b.level ? num(a.road) - num(b.road) : a.level === 'dicht' ? -1 : 1))
     .slice(0, max);
 }
@@ -72,7 +90,7 @@ export function renderClosedRoads(
   const lead = closedMotorwaysLead(whenLabel);
   const buttons = roads
     .map((r) => {
-      const verdict = `${r.road}: ${VERDICT_META[r.level].label.toLowerCase()}.`;
+      const verdict = `${r.road}: ${stateOf(r)}.`;
       const badge = roadBadge(r.road, 'A', { size: 'md' });
       const href = hrefOf?.(r.road) ?? null;
       if (href) {

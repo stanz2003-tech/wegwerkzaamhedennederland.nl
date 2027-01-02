@@ -32,7 +32,8 @@ export function roadOutlineLayer(theme: BasemapTheme): LayerSpecification {
     id: ROAD_OUTLINE_LAYER,
     type: 'line',
     source: SRC_ROAD_OUTLINE,
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    // Straight ends: round ones lie over each other, and a see-through line gets a dark dot at every joint.
+    layout: { 'line-cap': 'butt', 'line-join': 'round' },
     paint: {
       'line-color': OUTLINE_HEX[theme],
       'line-opacity': theme === 'dark' ? 0.3 : 0.24,

@@ -102,6 +102,24 @@ describe('impact levels', () => {
   });
 });
 
+describe('the publisher shuts it for one kind of traffic, in words only', () => {
+  // 't Zand in De Meern, 2 January 2027: "Doorrijden mogelijk" for a cyclist, above "Weg dicht voor fietsers en voetgangers".
+  const banned = (over = {}) => item({ ban: ['bicycle'], ...over });
+  it('for them the effect is not clear, for the others nothing changes', () => {
+    assert.equal(verdictFor(banned(), 'fiets').label, 'Gevolgen onduidelijk');
+    assert.equal(verdictFor(banned({ imp: 'geen' }), 'fiets').level, 'onbekend');
+    assert.equal(verdictFor(banned(), 'auto').level, 'hinder');
+    assert.equal(verdictFor(banned({ ban: ['lorry', 'agricultural'] }), 'vracht').level, 'onbekend');
+    assert.equal(verdictFor(banned({ ban: null }), 'fiets').level, 'hinder');
+  });
+  it('a closure stays a closure, and outside the hours there is none', () => {
+    assert.equal(verdictFor(banned({ imp: 'dicht' }), 'fiets').level, 'dicht');
+    const nightly = { now: NOW, periods: [['2026-09-09T20:00:00Z', '2026-09-10T03:00:00Z']] };
+    assert.equal(verdictFor(banned({ per: true }), 'fiets', nightly).level, 'geen');
+    assert.equal(verdictFor(banned({ per: true }), 'fiets', { ...nightly, now: Date.parse('2026-09-09T21:00:00Z') }).level, 'onbekend');
+  });
+});
+
 describe('recurring periods', () => {
   const periods = [
     ['2026-09-09T19:00:00Z', '2026-09-10T03:00:00Z'],
@@ -112,6 +130,16 @@ describe('recurring periods', () => {
   it('without loaded periods `per` only adds the hint', () => {
     assert.equal(verdictFor(item({ imp: 'dicht', per: true }), 'auto').detail, 'niet de hele tijd; tijden in het detail');
     assert.equal(verdictFor(item({ imp: 'dicht', per: 1 }), 'auto', { now: NOW }).level, 'dicht');
+  });
+
+  // Hamelweg in Wijhe, 2 January 2027: whoever opened it for the times read that the publisher gives none.
+  it('sends nobody to the detail for times that are not there', () => {
+    const shut = item({ imp: 'dicht', per: true });
+    assert.equal(verdictFor(shut, 'auto', { hasDetail: true }).detail, 'niet de hele tijd');
+    assert.equal(verdictFor(shut, 'auto', { hasDetail: true, tlTo: '2026-09-20T22:00:00Z' }).detail, undefined, 'the same all the time that is known');
+    const irregular = { hasDetail: true, periods: [['2026-09-09T19:00:00Z', '2026-09-10T03:00:00Z']] };
+    assert.equal(verdictFor(shut, 'auto', irregular).detail, 'niet de hele tijd; tijden in het detail');
+    assert.equal(verdictFor(shut, 'auto', { hasDetail: true, tl: [['2026-09-09T19:00:00Z', '2026-09-10T03:00:00Z', 'dicht']] }).detail, 'niet de hele tijd; tijden in het detail');
   });
 
   it('with periods and a moment: dicht inside, geen outside', () => {
@@ -262,6 +290,12 @@ describe('verdictMeaning: the verdict in one plain sentence (detail view)', () =
     const item = closure('dicht');
     assert.equal(verdictMeaning(verdictFor(item, 'auto'), item, {}, 'N57'), 'Je kunt er niet langs; volg de omleiding.');
     assert.match(verdictMeaning(verdictFor(item, 'auto', { both: true }), item, { both: true }, 'N57'), /^De weg is in beide richtingen dicht\./);
+  });
+
+  // Nobody is sent round for a bridge that is open for a ship; until January 2027 the panel did.
+  it('a bridge that is open for a ship: wait', () => {
+    const open = { cat: 'brug', sub: 'bridgeSwingInOperation', imp: 'dicht' };
+    assert.equal(verdictMeaning(verdictFor(open, 'auto'), open, {}, 'A29'), 'Even wachten: de brug staat open voor de scheepvaart.');
   });
 
   it('says nothing where the pill already says it all', () => {

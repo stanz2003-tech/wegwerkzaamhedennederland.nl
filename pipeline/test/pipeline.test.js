@@ -143,12 +143,12 @@ test('end to end: exit 0, every output file, counts and manifest', async () => {
   assert.equal(meta.sources.actueel.publicationTime, '2026-09-08T16:00:00Z');
   assert.ok(meta.runMs >= 0 && meta.peakRssMb > 0);
 
-  // index/all.json has one row per feature and the rows are (id, cat, …, imp, veh, per, spd, lc) tuples of 22
+  // index/all.json has one row per feature and the rows are (id, cat, …, imp, veh, per, spd, lc, both) tuples of 23
   const all = readJson(join(outDir, 'index/all.json'));
   assert.equal(all.rows.length, actueel.features.length + gepland.features.length + live.features.length);
   assert.equal(all.generated, NOW);
   for (const row of all.rows) {
-    assert.equal(row.length, 22);
+    assert.equal(row.length, 24);
     assert.ok(['dicht', 'rijbaan', 'hinder', 'geen', 'onbekend'].includes(row[17]), `imp ${row[17]}`);
     assert.ok(row[18] === null || Array.isArray(row[18]));
     assert.ok(row[19] === 0 || row[19] === 1);
@@ -268,7 +268,53 @@ test('an opening in a motorway is published with its number: only a waterway cod
   assert.ok(live.some((p) => p.id.includes('NLHAR')) && live.filter((p) => p.id.includes('NLHAR')).every((p) => p.road === undefined), 'a bridge in a street keeps its street');
 });
 
-test('a closure in a street that crosses a motorway keeps no number: the course of a road is for open bridges only', async () => {
+test('a railway bridge shuts no road, and a bridge for cyclists only shuts theirs (2 January 2027)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wegwerk-fietsbrug-'));
+  /** @param {string} code @param {number} lat @param {number} lon */
+  const open = (code, lat, lon) => fixture('bridge.xml').replaceAll('NLHAR000220358500022', code).replace('53.177433', String(lat)).replace('5.4436', String(lon));
+  const extra = open('NLHAA002020469800079', 52.38556, 4.64639) + open('NLALK002346696900415', 52.64, 4.752);
+  const { exitCode, summary, outDir } = await run({ sources: 'actueel', fromFile: { actueel: writeFeed(dir, 'actueel.xml', LIVE_FIXTURES, 12, extra) }, registryPath: undefined });
+  assert.equal(exitCode, 0, summary);
+  const live = readJson(join(outDir, 'live.geojson')).features.map((f) => f.properties);
+  assert.equal(live.find((p) => p.id.includes('NLHAA002020469800079')), undefined, 'the Spaarnespoorbrug');
+  const cycling = live.find((p) => p.id.includes('NLALK002346696900415'));
+  assert.deepEqual([cycling?.title, cycling?.veh], ['Victoriebrug', ['bicycle', 'moped']]);
+});
+
+test('a melding is judged with the course of the roads, the tunnels and the bridges of the register', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wegwerk-weg-'));
+  /** @param {string} id @param {string} posList @param {{ words: string, roadNr: string }} [works] */
+  const situation = (id, posList, works) => {
+    const shut = fixture('afsl.xml').replaceAll('NDW18_ea0f089c-b919-4295-9407-22ec20a2008d', id).replace('52.507878 6.099497 52.507208 6.100443', posList);
+    if (!works) return shut;
+    // As Rijkswaterstaat files them: works and a detour, and what is shut in the words only.
+    const [record] = /<sit:situationRecord .*<\/sit:situationRecord>/s.exec(shut) ?? [''];
+    /** @param {string} type @param {string} of @param {string} has */
+    const recordOf = (type, of, has) =>
+      record
+        .replace('RoadOrCarriagewayOrLaneManagement"', `${type}"`)
+        .replace(`id="${id}"`, `id="${id}_${of}"`)
+        .replace(/<sit:roadOrCarriagewayOrLaneManagementType>.*?<\/sit:roadOrCarriagewayOrLaneManagementType>/, '')
+        .replace('<sit:locationReference', `${has}<sit:locationReference`);
+    const said = `<sit:generalPublicComment><sit:comment><com:values><com:value lang="nl">${works.words}</com:value></com:values></sit:comment></sit:generalPublicComment>`;
+    const number = `<sit:roadOrJunctionNumber>${works.roadNr}</sit:roadOrJunctionNumber>`;
+    return shut.replace(record, () => recordOf('MaintenanceWorks', '01', said) + recordOf('ReroutingManagement', '02', number));
+  };
+  const extra = [
+    situation('NDW18_heerbaan', '51.86021 6.05836 51.86021 6.05922'),
+    situation('NDW18_sluiskil', '51.29183 3.82466 51.29369 3.81548 51.29507 3.81138', { roadNr: 'N62', words: 'Westerscheldetunnel dicht. Verkeer wordt gedoseerd toegelaten en/of wordt omgeleid via Antwerpen' }),
+    situation('NDW18_molenbrug', '52.54253 5.93298 52.5426 5.9333', { roadNr: 'N764', words: 'Molenbrug dicht' }),
+  ].join('');
+  const { exitCode, summary, outDir } = await run({ sources: 'planning', fromFile: { planning: writeFeed(dir, 'planning.xml', PLANNING_FIXTURES, 200, extra) }, registryPath: undefined });
+  assert.equal(exitCode, 0, summary);
+  const now = readJson(join(outDir, 'werk-actueel.geojson')).features.map((f) => f.properties);
+  const verdictOf = (/** @type {string} */ id) => { const p = now.find((x) => x.id.includes(id)); return [p?.road, p?.imp]; };
+  assert.deepEqual(verdictOf('heerbaan'), ['N840', 'dicht'], 'the number comes from the course, and makes a closed street no lighter');
+  assert.deepEqual(verdictOf('sluiskil'), ['N62', 'hinder'], 'the tunnel is seven kilometres further on');
+  assert.deepEqual(verdictOf('molenbrug'), ['N764', 'onbekend'], 'the bridge in this road is shut by their own words');
+});
+
+test('a closure in a street that crosses a motorway keeps no number', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'wegwerk-straat-'));
   // 40 metres either side of the A28 north of Zwolle.
   const street = fixture('afsl.xml').replaceAll('NDW18_ea0f089c-b919-4295-9407-22ec20a2008d', 'NDW18_over-de-snelweg').replace('52.507878 6.099497 52.507208 6.100443', '52.529463 6.141324 52.528767 6.141626');

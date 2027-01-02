@@ -33,7 +33,7 @@
   </nav>
 
   <section class="list-page" aria-label="Vandaag in de provincie {{prov}}">
-    <div id="list-items" class="list-items entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}>{{{snapshotList}}}</div>
+    <div id="list-items" class="list-items entity-list"{{#if hasSnapshot}} data-snapshot{{/if}}{{#unless hasSnapshot}} aria-busy="true"{{/unless}}>{{{snapshotList}}}</div>
     <div id="list-empty" class="entity-empty" hidden data-empty="{{emptyHtml}}"></div>
   </section>
 

@@ -41,7 +41,8 @@
 import { CLOSURE_TYPES } from './classify.js';
 import { baseId } from './dedup.js';
 import { metersApart } from './geometry.js';
-import { sentencesOf, sidePartsOf } from './impact.js';
+import { sidePartsOf } from './impact.js';
+import { sentencesOf } from './sentences.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const MIN_LENGTH_MS = 10 * DAY_MS;

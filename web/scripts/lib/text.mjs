@@ -492,27 +492,20 @@ export function placeIntro(place, kind, woonplaatsen) {
 /* Bridges                                                                                    */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Words that precede the head noun in Dutch water names and never carry the gender. */
-const WATER_MODIFIERS = new Set([
-  'nieuw', 'nieuwe', 'oud', 'oude', 'groot', 'grote', 'klein', 'kleine', 'hoog', 'hoge', 'laag', 'lage',
-  'zuid', 'zuider', 'noord', 'noorder', 'oost', 'ooster', 'west', 'wester', 'buiten', 'binnen',
-  'voor', 'achter', 'boven', 'beneden', 'hollands', 'hollandsch', 'noordhollands', 'noordhollandsch',
-  'zuidhollands', 'zuidhollandsch', 'van', 'den', 'der', 'ter', 'te',
-]);
-
-const WATER_NEUTER_RE = /(kanaal|diep|meer|water|gat|ij|spui|wiel|zwin|spaarne|scheur|vaarwater|wad|gouw|dok|ei|ie)$/i;
+const WATER_NEUTER_RE = /(kanaal|diep|meer|water|gat|ij|spui|wiel|zwin|spaarne|scheur|wad|gouw|dok|ei|nauw|volkerak|haringvliet)$/i;
+/** "Ringvaart Haarlemmermeer": the noun comes first, the lake is a name. */
+const WATER_COMMON_RE = /(vaart|haven|gracht|singel|maas|rijn)$/i;
 
 /**
- * Rough Dutch article for water names. The gender follows the head noun: the first word that is
- * not a directional or adjectival modifier. "het Kanaal door Walcheren", "de Ringvaart
- * Haarlemmermeer", "het Nieuwe Meer", "het Van Starkenborghkanaal", "de Oude Rijn".
+ * Rough Dutch article for water names. The gender follows the noun for a water: the first word that
+ * is one. "het Kanaal door Walcheren", "de Ringvaart Haarlemmermeer", "het Prinses Margrietkanaal",
+ * "de Oude Rijn".
  */
 export function waterWithArticle(water) {
   let w = String(water).trim().replace(/^brug\s+(over|in)\s+(de\s+|het\s+)?/i, '');
   if (/^(de|het)\s/i.test(w)) return w;
-  const words = w.split(/[\s,]+/).filter(Boolean);
-  const head = words.find((x) => !WATER_MODIFIERS.has(x.toLowerCase())) ?? words[0] ?? w;
-  return WATER_NEUTER_RE.test(head) ? `het ${w}` : `de ${w}`;
+  const noun = w.split(/[\s,]+/).find((x) => WATER_NEUTER_RE.test(x) || WATER_COMMON_RE.test(x)) ?? '';
+  return WATER_NEUTER_RE.test(noun) ? `het ${w}` : `de ${w}`;
 }
 
 /**
@@ -548,6 +541,25 @@ export function bridgeVariants(bridges) {
   return variants;
 }
 
+/** Same as bridgeWithArticle in web/src/data/bridge-select.ts: "de Merwedebrug bij Gorinchem", "De Mark". */
+export function bridgeWithArticle(name) {
+  if (/^(de|het)\s/i.test(name)) return name;
+  if (/^sluiscomplex\s/i.test(name)) return `het ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  if (/^(brug|tunnel)\s/i.test(name)) return `de ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  return `de ${name}`;
+}
+
+/**
+ * A bridge in a sentence, with its place once: "de Erasmusbrug in Rotterdam" for "Erasmusbrug, Rotterdam" of the
+ * register. One in a numbered road is known without its town.
+ */
+export function bridgeInWords({ name, road, woonplaats, gemeente }) {
+  const [, bare = name, ownPlace] = /^(.+), ([^,]+)$/.exec(name) ?? [];
+  const town = woonplaats || gemeente || '';
+  const place = ownPlace ?? (road || / bij /.test(name) || name.includes(town) ? '' : town);
+  return `${bridgeWithArticle(bare)}${place ? ` in ${place}` : ''}`;
+}
+
 /**
  * The variant label keeps two same-named bridges apart, so every title variant keeps it. A place
  * the name already carries ("Hefbrug, Alphen aan den Rijn") is not repeated in brackets.
@@ -559,42 +571,37 @@ export function bridgeTitle(bridge, variant = '') {
   return fitTitle([`${base}: vandaag en deze week`, base]);
 }
 
+/** What people type: "is de Erasmusbrug open". The variant label tells two same-named bridges apart: it is never dropped. */
 export function bridgeDescription(bridge, variant = '') {
-  const paren = (...bits) => {
-    const list = bits.filter(Boolean);
-    return list.length ? ` (${list.join(', ')})` : '';
-  };
-  // The variant label is what makes two same-named bridges distinguishable: never drop it.
-  const wheres = [
-    paren(bridge.road, bridge.woonplaats || bridge.gemeente, variant),
-    paren(bridge.road || bridge.woonplaats || bridge.gemeente, variant),
-    paren(variant),
-  ];
+  const ask = `Staat ${bridgeInWords(bridge)}${variant ? ` (${variant})` : ''}`;
   const tails = [
     ' open? Actuele status en de geplande openingen voor de komende 7 dagen, met de werkzaamheden in de buurt. Open data van NDW.',
     ' open? Actuele status en de geplande openingen voor de komende 7 dagen. Open data van NDW.',
     ' open? Actuele status en de geplande openingen. Open data van NDW.',
   ];
-  const variants = [];
-  for (const tail of tails) for (const where of wheres) variants.push(`Staat ${bridge.name}${where}${tail}`);
-  return fitText(variants);
+  return fitText(tails.map((tail) => `${ask}${tail}`));
 }
+
+/** A bridge that carries no cars (`over` in bruggen.json); web/src/data/bridge-over.ts has its traffic. */
+const BRIDGE_WITHOUT_CARS = {
+  fiets: 'beweegbare brug voor fietsers en voetgangers',
+  bus: 'beweegbare brug voor bussen, fietsers en voetgangers',
+  spoor: 'beweegbare spoorbrug',
+};
 
 /** Where the bridge is. When openings are announced and how fresh the data is: the FAQ and the footer. */
 export function bridgeIntro(bridge) {
-  const name = escapeHtml(bridge.name);
-  const bits = [];
-  if (bridge.road) bits.push(`in de ${escapeHtml(bridge.road)}`);
-  if (bridge.water) bits.push(`over ${escapeHtml(waterWithArticle(bridge.water))}`);
-  if (bridge.woonplaats && bridge.woonplaats !== bridge.gemeente) bits.push(`bij ${escapeHtml(bridge.woonplaats)}`);
-  let where = bits.length ? ` ${bits.join(' ')}` : '';
-  if (bridge.gemeente) {
-    const inGem = bridge.woonplaats && bridge.woonplaats !== bridge.gemeente ? `gemeente ${escapeHtml(bridge.gemeente)}` : `in ${escapeHtml(bridge.gemeente)}`;
-    where += bridge.prov ? ` (${inGem}, ${escapeHtml(bridge.prov)})` : ` (${inGem})`;
-  } else if (bridge.prov) {
-    where += ` (${escapeHtml(bridge.prov)})`;
-  }
-  return `<p>${name} is een beweegbare brug${where}. Gaat de brug open voor de scheepvaart, dan staat het wegverkeer erover stil; op deze pagina zie je of de brug nu open is en welke openingen voor de komende zeven dagen bij het Nationaal Dataportaal Wegverkeer (NDW) zijn aangemeld.</p>`;
+  const { water, woonplaats, gemeente, prov } = bridge;
+  const the = bridgeInWords(bridge);
+  const isSaid = gemeente === woonplaats || the.endsWith(` in ${gemeente}`);
+  const region = [gemeente && !isSaid ? `gemeente ${gemeente}` : '', prov && !the.endsWith(` in ${prov}`) ? prov : ''].filter(Boolean).join(', ');
+  const name = escapeHtml(`${the.charAt(0).toUpperCase()}${the.slice(1)}${region ? ` (${region})` : ''}`);
+  const over = water ? ` over ${escapeHtml(waterWithArticle(water))}` : '';
+  const withoutCars = BRIDGE_WITHOUT_CARS[bridge.over];
+  const traffic = withoutCars
+    ? 'Auto&#39;s rijden er niet over. Op deze pagina zie je'
+    : 'Gaat de brug open voor de scheepvaart, dan staat het wegverkeer erover stil; op deze pagina zie je';
+  return `<p>${name} is een ${withoutCars ?? 'beweegbare brug'}${over}. ${traffic} of de brug nu open is en welke openingen voor de komende zeven dagen bij het Nationaal Dataportaal Wegverkeer (NDW) zijn aangemeld.</p>`;
 }
 
 /** The central answer on what an opening means for traffic (web/content/veelgestelde-vragen.md). */
@@ -605,11 +612,12 @@ export const BRIDGE_OPENING_FAQ_HREF = '/veelgestelde-vragen/#wat-gebeurt-er-met
  * count, first, openNow), stamped with the moment of the data. Until 2026-11-09 every bridge page
  * carried the same two answers; what an opening means for traffic and why not every opening is
  * announced now stands once, in the FAQ.
- * @param {{ name: string }} bridge
+ * @param {{ name: string, road?: string, woonplaats?: string, gemeente?: string }} bridge
  * @param {{ opening?: { count: number, first: string, openNow: boolean } | null, asOf?: string } | null} [data]
  */
 export function bridgeFaq(bridge, data = null) {
-  const name = escapeHtml(bridge.name);
+  const words = bridgeInWords(bridge);
+  const name = escapeHtml(words);
   const o = data?.opening ?? null;
   const at = data?.asOf ? `Op ${escapeHtml(data.asOf)} ` : '';
   // "stond er één opening" / "stonden er 24 openingen".
@@ -628,7 +636,7 @@ export function bridgeFaq(bridge, data = null) {
   }
   return [
     {
-      q: `Wanneer gaat ${bridge.name} open?`,
+      q: `Wanneer gaat ${words} open?`,
       a: `${answer} Waarom niet elke opening vooraf bekend is en wat een opening voor het verkeer betekent, lees je bij de <a href="${BRIDGE_OPENING_FAQ_HREF}">veelgestelde vragen</a>.`,
     },
   ];
